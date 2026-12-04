@@ -138,7 +138,7 @@ const mothScene = ({ lamp = true } = {}) => { const g = new THREE.Group(); road(
   return { g, m, fog, cone }; };
 const mothUpd = (S, poseFn) => (t, cam) => { S.m.pose(poseFn(t)); S.m.update(t); S.fog.userData.update(t, cam); if (S.cone) S.cone.userData.update(t); };
 ITEMS.push({ id: 'monsters_c_moth_hero', cat: 'monsters_c', title: 'The Moth Saint', note: 'makeMothSaint() ~4.2 m hovering fur-robed saint: eye-spot moth wings, ring of baby teeth for a halo, feathered antennae, loom pose', stage: NAVE, post: POST_M,
-  build() { const S = mothScene(); return { obj: S.g, cam: { pos: [0.3, 1.3, 9.6], target: [0, 2.7, 0], fov: 46, keyDist: 10 }, update: mothUpd(S, MOTH_POSES.loom) }; } });
+  build() { const S = mothScene(); return { obj: S.g, cam: { pos: [0.3, 1.3, 11.4], target: [0, 2.6, 0], fov: 46, keyDist: 10 }, update: mothUpd(S, MOTH_POSES.loom) }; } });
 ITEMS.push({ id: 'monsters_c_moth_scale', cat: 'monsters_c', title: 'The Moth Saint, scale shot', note: 'R6 hero (1.95 m) on the road looking up at it', stage: NAVE, post: POST_M,
   build() { const S = mothScene(); const h = hero(1.7, 4.2, Math.PI + 0.5, 'frozen'); S.g.add(h.root);
     return { obj: S.g, cam: { pos: [-4.4, 1.0, 11.5], target: [0.6, 2.5, 1.6], fov: 52, keyDist: 10 }, update: mothUpd(S, MOTH_POSES.idle) }; } });

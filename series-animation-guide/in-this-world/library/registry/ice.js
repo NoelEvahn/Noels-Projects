@@ -29,3 +29,8 @@ ITEMS.push({ id: 'ice_village_hero', cat: 'ice', title: 'Icy mountain village (d
     const w = iceWorld();
     return { obj: w.g, cam: { pos: [-16, 3.6, 42], target: [8, 6.5, -16], fov: 62, keyDist: 120 }, update: w.update };
   } });
+const villageShot = (id, title, note, cam, o = {}) => ITEMS.push({ id, cat: 'ice', title, note, stage: { ...VDAY, ...(o.stage ?? {}) }, post: o.post ?? GRADE.sunny,
+  build({ stage }) { tune(stage, o.ext ?? 40, 300); stage.keyDir = o.keyDir ?? [-0.5, 0.75, 0.5]; const w = iceWorld({ mood: o.mood ?? 'normal', steamLift: o.lift ?? 0 }); return { obj: w.g, cam: { ...cam, keyDist: 80 }, update: (t, c) => w.update(t + (o.t0 ?? 0), c) }; } });
+villageShot('ice_village_pit', 'Ice-digging pit (day)', 'stepped pit, diggers swinging pickaxes, ladder, hoist, sleds', { pos: [-10, 7, 22], target: [-27, -1, 8], fov: 58 });
+villageShot('ice_village_benches', "Collectors' benches (day)", 'shaping ice blocks into balls; crates of finished balls', { pos: [-1, 3, 17], target: [-2, 1.3, 5], fov: 50 });
+villageShot('ice_village_shrine', 'The drop-hole shrine (day)', 'droppers carry balls up the chute and into the hole', { pos: [10, 3.2, 12], target: [16, 1.5, -5], fov: 55 });

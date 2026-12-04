@@ -17,20 +17,20 @@ const [HW, HH, HD] = R6_DIM.head;
 
 // ---- crack textures (alpha canvases): impact cracks, frosted panes, a few dark chipped panes
 const _ct = new Map();
-export function crackTex(seed) {
-  if (_ct.has(seed)) return _ct.get(seed);
+export function crackTex(seed, hits = 1, w0 = 1.0) {
+  const key = seed + ':' + hits + ':' + w0; if (_ct.has(key)) return _ct.get(key);
   const R = rng(seed * 977 + 11), W = 256, c = document.createElement('canvas'); c.width = c.height = W; const g = c.getContext('2d');
   g.fillStyle = 'rgba(176,206,232,0.07)'; g.fillRect(0, 0, W, W);
   for (let k = 0; k < 7; k++) { g.fillStyle = `rgba(${R() < 0.3 ? '8,14,24' : '190,215,240'},${R() < 0.3 ? 0.28 : 0.12})`; g.beginPath(); const x0 = R() * W, y0 = R() * W; g.moveTo(x0, y0); for (let j = 0; j < 4; j++) g.lineTo(x0 + (R() - 0.5) * 120, y0 + (R() - 0.5) * 120); g.closePath(); g.fill(); }
   const crack = (x, y, a, len, w, depth) => {
     const pts = [[x, y]]; let px = x, py = y, aa = a;
-    for (let s = 0; s < len; s += 9 + R() * 8) { aa += (R() - 0.5) * 0.7; px += cos(aa) * (9 + R() * 8); py += sin(aa) * (9 + R() * 8); pts.push([px, py]); if (depth < 2 && R() < 0.26) crack(px, py, aa + (R() < 0.5 ? 1 : -1) * (0.5 + R() * 0.8), len * 0.5, w * 0.7, depth + 1); }
+    for (let s = 0; s < len; s += 9 + R() * 8) { aa += (R() - 0.5) * 0.7; px += cos(aa) * (9 + R() * 8); py += sin(aa) * (9 + R() * 8); pts.push([px, py]); if (depth < 2 && R() < 0.15) crack(px, py, aa + (R() < 0.5 ? 1 : -1) * (0.5 + R() * 0.8), len * 0.5, w * 0.7, depth + 1); }
     for (const [col, ww, off] of [['rgba(4,8,14,0.55)', w + 1.6, 1.2], ['rgba(225,242,255,0.95)', w, 0]]) { g.strokeStyle = col; g.lineWidth = ww; g.lineCap = 'round'; g.beginPath(); pts.forEach(([X, Y], i) => (i ? g.lineTo(X + off, Y + off) : g.moveTo(X + off, Y + off))); g.stroke(); }
   };
-  for (let h = 0; h < 2; h++) { const ix = (0.2 + R() * 0.6) * W, iy = (0.2 + R() * 0.6) * W, n = 6 + Math.floor(R() * 4);
-    for (let k = 0; k < n; k++) crack(ix, iy, k / n * TAU + R() * 0.4, 70 + R() * 110, 1.5, 0);
+  for (let h = 0; h < hits; h++) { const ix = (0.2 + R() * 0.6) * W, iy = (0.2 + R() * 0.6) * W, n = 6 + Math.floor(R() * 4);
+    for (let k = 0; k < n; k++) crack(ix, iy, k / n * TAU + R() * 0.4, 60 + R() * 100, 1.5 * w0, 0);
     g.strokeStyle = 'rgba(225,242,255,0.7)'; g.lineWidth = 1; for (let rr = 14; rr < 60; rr += 20) { g.beginPath(); for (let k = 0; k <= 12; k++) { const a = k / 12 * TAU, q = rr * (0.8 + R() * 0.4); (k ? g.lineTo : g.moveTo).call(g, ix + cos(a) * q, iy + sin(a) * q); } g.stroke(); } }
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; _ct.set(seed, t); return t;
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; _ct.set(key, t); return t;
 }
 // the face: black glossy eyes are real meshes; this decal holds the too-wide smile and the cracks through it
 function smileTex() {
@@ -54,7 +54,7 @@ export function makeReflection(opts = {}) {
   const root = new THREE.Group(); root.name = 'reflection'; const inner = new THREE.Group(); root.add(inner); inner.add(r6.root);
   if (o.mirror) inner.scale.x = -1;                                   // a mirror swaps left and right: the cap logo, the hoodie pocket, the parting
   // ---- cold silvered palette: clone every material on the body (r6 caches and shares them) and tint it
-  const tint = new THREE.Color(o.tint), cl = (m) => { const c = m.clone(); c.color.multiply(tint); c.emissive = new THREE.Color(0x0c141e); c.emissiveIntensity = 0.55; c.roughness = Math.min(c.roughness, 0.5); return c; };
+  const tint = new THREE.Color(o.tint), cl = (m) => { const c = m.clone(); c.color.multiply(tint); c.emissive = new THREE.Color(0x0c141e); c.emissiveIntensity = 0.22; c.roughness = Math.min(c.roughness, 0.5); return c; };
   r6.root.traverse((m) => { if (m.isMesh) m.material = Array.isArray(m.material) ? m.material.map(cl) : cl(m.material); });
   P.face.visible = false;
   // ---- the face: black glossy lens eyes + the smile decal
@@ -62,14 +62,14 @@ export function makeReflection(opts = {}) {
   const glintM = new THREE.MeshBasicMaterial({ color: 0xcfe4ff });
   const eyes = [];
   for (const s of [-1, 1]) {
-    const e = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 16), eyeM); e.scale.set(0.082, 0.112, 0.04); e.position.set(s * HW * 0.23, HH * 0.6, HD / 2 + 0.003); e.rotation.z = -s * 0.1; P.head.add(e); eyes.push(e);
+    const e = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 16), eyeM); e.scale.set(0.07, 0.1, 0.04); e.position.set(s * HW * 0.23, HH * 0.6, HD / 2 + 0.003); e.rotation.z = -s * 0.1; P.head.add(e); eyes.push(e);
     const gl = new THREE.Mesh(new THREE.SphereGeometry(1, 8, 6), glintM); gl.scale.set(0.012, 0.018, 0.006); gl.position.set(s * HW * 0.23 - 0.02, HH * 0.6 + 0.038, HD / 2 + 0.031); P.head.add(gl);
   }
   const mouth = new THREE.Mesh(new THREE.PlaneGeometry(HW * 0.98, HW * 0.49), new THREE.MeshStandardMaterial({ map: smileTex(), transparent: true, roughness: 0.5, polygonOffset: true, polygonOffsetFactor: -2, depthWrite: false }));
   mouth.position.set(0, HH * 0.22, HD / 2 + 0.007); mouth.renderOrder = 3; P.head.add(mouth);
   // ---- glass shells with cracks over every box, and shards standing off the body
   const glass = [], shards = [];
-  const shellMats = [0, 1, 2, 3].map((k) => new THREE.MeshPhysicalMaterial({ map: crackTex(o.seed + k), transparent: true, depthWrite: false, roughness: 0.06, metalness: 0.2, clearcoat: 1, clearcoatRoughness: 0.03, polygonOffset: true, polygonOffsetFactor: -1 }));
+  const shellMats = [0, 1, 2, 3].map((k) => new THREE.MeshPhysicalMaterial({ map: crackTex(o.seed + k, 1, 0.8), transparent: true, depthWrite: false, roughness: 0.06, metalness: 0.2, clearcoat: 1, clearcoatRoughness: 0.03, polygonOffset: true, polygonOffsetFactor: -1 }));
   const shardM = new THREE.MeshPhysicalMaterial({ color: 0xc8dcf0, roughness: 0.05, metalness: 0.3, clearcoat: 1, flatShading: true, transparent: true, opacity: 0.62, emissive: 0x16243a, emissiveIntensity: 0.7 });
   const boxes = [[P.headMesh, R6_DIM.head], [P.torsoMesh, R6_DIM.torso], [P.armL.children[0], R6_DIM.limb], [P.armR.children[0], R6_DIM.limb], [P.legL.children[0], R6_DIM.limb], [P.legR.children[0], R6_DIM.limb]];
   const shardG = (() => { const g = new THREE.ConeGeometry(0.5, 1, 3); g.translate(0, 0.5, 0); g.scale(1, 1, 0.28); return g; })();
@@ -87,7 +87,7 @@ export function makeReflection(opts = {}) {
     im.frustumCulled = false; mesh.parent.add(im); shards.push(im);
   });
   // a cold light inside it so it reads in a dark room (a reflection has no light of its own)
-  const glow = new THREE.PointLight(0x8fb4ff, 5 * o.light, 3.2, 2); glow.position.set(0, 1.15, 0.5); root.add(glow);
+  const glow = new THREE.PointLight(0x8fb4ff, 1.6 * o.light, 3.2, 2); glow.position.set(0, 1.15, 0.5); root.add(glow);
 
   // ---- pose / update
   const S = { follow: null, lag: o.lag, last: null };

@@ -58,7 +58,7 @@ function wingTex(kind, seed) {
     const ang = Math.atan2(v - (kind === 'fore' ? 0.42 : 0.62), u + 0.0001); if (Math.abs(sin(ang * 19)) > 0.965 && u > 0.12) c = mix(c, VEIN, 0.3);   // radiating veins
     c = c.map((q) => q * (0.9 + 0.2 * fine));                                                     // powdery scales
     // eye spots
-    let em = [0, 0, 0];
+    let em = c.map((q) => q * 0.1);
     for (const [eu, ev, er, asp] of EYES) {
       const dx = (u - eu) / (er * 0.82 * asp), dy = (v - ev) / er, d = Math.hypot(dx, dy);
       if (d < 1) { // rings: black rim, pale gold ring, umber, black pupil with a catchlight
@@ -70,7 +70,7 @@ function wingTex(kind, seed) {
   }
   cg.putImageData(ic, 0, 0); eg.putImageData(ie, 0, 0);
   const tx = (c, srgb) => { const t = new THREE.CanvasTexture(c); t.anisotropy = 4; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t; };
-  const m = new THREE.MeshStandardMaterial({ map: tx(col, true), emissiveMap: tx(emi, true), emissive: 0xffffff, emissiveIntensity: 0.55, roughness: 0.92, metalness: 0, side: THREE.DoubleSide, alphaTest: 0.5 });
+  const m = new THREE.MeshStandardMaterial({ map: tx(col, true), emissiveMap: tx(emi, true), emissive: 0xffffff, emissiveIntensity: 0.55, roughness: 0.92, metalness: 0, side: THREE.DoubleSide, alphaTest: 0.5 }); m.emissiveIntensity = 0.9;
   _wing.set(key, m); return m;
 }
 // a wing: plane in XY with the root at the origin (x grows outward), cupped backwards and rippled a little
@@ -92,6 +92,14 @@ function antennaGeo(s, L = 1.0) {
   return mergeGeometries(parts.map((g) => g.index ? g.toNonIndexed() : g));
 }
 
+// ---------------------------------------------------------------- hanging ribbons of tattered fur-cloth (robe tiers, sleeves, hair): pinned at the top, a ragged point at the bottom
+function ribbon(w, L, seed, taper = 0.7) {
+  const r = rng(seed), sh = new THREE.Shape(), n = 6, left = [], right = [];
+  for (let i = 0; i <= n; i++) { const t = i / n, ww = w / 2 * (1 - t * taper) * (0.85 + r() * 0.3), yy = -L * t * (i === n ? 1 : 0.94 + 0.06 * r()); left.push([-ww + (r() - 0.5) * w * 0.12, yy]); right.push([ww + (r() - 0.5) * w * 0.12, yy - (i === n ? 0 : r() * L * 0.06)]); }
+  sh.moveTo(left[0][0], 0); for (const [x, y] of right) sh.lineTo(x, y); sh.lineTo(0, -L * 1.04); for (let i = n; i >= 0; i--) sh.lineTo(left[i][0], left[i][1]); sh.closePath();
+  const g = new THREE.ShapeGeometry(sh), uv = g.attributes.uv, p = g.attributes.position; for (let i = 0; i < uv.count; i++) uv.setXY(i, p.getX(i) * 2.2, p.getY(i) * 2.2); return g;
+}
+
 // ---------------------------------------------------------------- the Moth Saint
 export function makeMothSaint(opts = {}) {
   const o = { seed: 31, detail: 'high', swarm: true, ...opts }, low = o.detail === 'low', r = rng(o.seed);
@@ -101,6 +109,9 @@ export function makeMothSaint(opts = {}) {
   const skin = surface('skinPale', { size: 256, repeat: [2, 2], color: 0xe4dccf, dark: 0xb4aca0, vein: 0x7a8498 });
   const wax = surface('wax', { size: 256, repeat: [1, 1], color: 0xefe6d6, dark: 0xd0c4aa });
   const furBase = surface('fur', { size: 256, repeat: [3, 4], color: 0xb4ab98, dark: 0x4a4438, normal: 0.8 });
+  const cloth = surface('fur', { size: 256, repeat: [1, 1], color: 0xe2dac8, dark: 0x8a8272, normal: 0.7, side: THREE.DoubleSide }), clothPale = surface('fur', { size: 128, repeat: [2, 2], color: 0xf0e8d8, dark: 0x9a9282, normal: 0.5, seed: 9, side: THREE.DoubleSide });
+  const hang = [];   // ribbons that always hang straight down in world space, whatever the body does
+  const ribbons = (parent, items, m) => { for (const [x, y, z, w, L, yaw, seed] of items) { const mm = new THREE.Mesh(ribbon(w, L, seed), m); mm.position.set(x, y, z); mm.castShadow = false; parent.add(mm); hang.push({ m: mm, par: parent, yaw, ph: r() * 6, a: 0.04 + 0.05 * r() }); } };
   const black = mat(0x020203, { rough: 0.5 }), cavity = mat(0x070405, { rough: 1, side: THREE.BackSide });
   const FUR = { color: 0x544c40, tip: 0xf0e8d6 };
   const winds = [];
@@ -127,11 +138,13 @@ export function makeMothSaint(opts = {}) {
   const robe = put(torso, robeG, furBase); robe.scale.set(1, 1, 0.85);
   put(torso, robeG, mat(0x14110e, { rough: 1, side: THREE.BackSide })).scale.set(0.97, 0.99, 0.82);
   { const sh = furShells(robe, { layers: low ? 5 : 10, length: 0.1, color: 0x6c6456, tip: 0xece4d2, density: 90, wind: 0.02 }); torso.add(sh); winds.push(sh); }
-  fur(robe, 1500, 0.55, { gravity: 0.985, width: 0.032, lenVar: 0.6, jitter: 0.12, droop: 0.5 });
-  const hem = put(torso, new THREE.TorusGeometry(0.62, 0.08, 8, 40), furBase, 0, -0.38, 0, PI / 2); hem.scale.set(1, 0.9, 1.3); fur(hem, 520, 0.8, { gravity: 0.995, width: 0.04, jitter: 0.15, lenVar: 0.7, droop: 0.5 });
+  const hem = put(torso, new THREE.TorusGeometry(0.62, 0.08, 8, 40), furBase, 0, -0.38, 0, PI / 2); hem.scale.set(1, 0.9, 1.3); { const sh2 = furShells(hem, { layers: low ? 4 : 8, length: 0.12, color: 0x6c6456, tip: 0xece4d2, density: 70, wind: 0.02 }); torso.add(sh2); winds.push(sh2); }
+  { const items = [], rr = (y) => { for (let i = 1; i < PROF.length; i++) if (y <= PROF[i][0]) { const a = PROF[i - 1], b = PROF[i]; return a[1] + (b[1] - a[1]) * (y - a[0]) / (b[0] - a[0]); } return PROF[PROF.length - 1][1]; };
+    [[1.45, 1.5, 22, 0.3], [0.95, 1.5, 22, 0.32], [0.4, 1.3, 20, 0.36], [-0.1, 1.0, 20, 0.4]].forEach(([y, L, n, w], ti) => { for (let i = 0; i < n; i++) { const a = (i + (ti % 2) * 0.5 + (r() - 0.5) * 0.3) / n * PI * 2, q = rr(y) * 1.02; items.push([sin(a) * q, y, cos(a) * q * 0.85, w * (0.8 + r() * 0.5), L * (0.75 + r() * 0.5), a, 200 + ti * 50 + i]); } });
+    ribbons(torso, items, cloth); }
   // shoulder mantle + ruff round the neck (the fuzzy moth thorax)
-  const mantle = put(torso, new THREE.TorusGeometry(0.34, 0.14, 8, 28), furBase, 0, 1.62, 0, PI / 2); mantle.scale.set(1.4, 1.1, 0.95); fur(mantle, 700, 0.5, { gravity: 0.985, width: 0.035, jitter: 0.12, droop: 0.5 });
-  const ruff = put(torso, new THREE.TorusGeometry(0.19, 0.09, 8, 20), furBase, 0, 1.78, 0.02, PI / 2); fur(ruff, 300, 0.3, { gravity: 0.8, width: 0.035, jitter: 0.2 });
+  const mantle = put(torso, new THREE.TorusGeometry(0.34, 0.14, 8, 28), furBase, 0, 1.62, 0, PI / 2); mantle.scale.set(1.4, 1.1, 0.95); { const sh3 = furShells(mantle, { layers: low ? 5 : 10, length: 0.13, color: 0x70685a, tip: 0xf2eadb, density: 60, wind: 0.02 }); torso.add(sh3); winds.push(sh3); }
+  const ruff = put(torso, new THREE.TorusGeometry(0.19, 0.09, 8, 20), furBase, 0, 1.78, 0.02, PI / 2); { const sh4 = furShells(ruff, { layers: low ? 5 : 10, length: 0.12, color: 0x70685a, tip: 0xf2eadb, density: 70, wind: 0.02 }); torso.add(sh4); winds.push(sh4); }
 
   // ---------------- neck + head
   const neck = grp(torso, 0, TORSO_H, 0);
@@ -179,7 +192,8 @@ export function makeMothSaint(opts = {}) {
   // nose: two small slits and a ridge
   { const [nx0, ny0, nz0] = fp(0, -0.12, -0.01); put(head, new THREE.SphereGeometry(1, 10, 8), wax, nx0, ny0, nz0).scale.set(0.04, 0.1, 0.04); const [, ny1, nz1] = fp(0, -0.25, 0.012); for (const s of [-1, 1]) put(head, new THREE.SphereGeometry(1, 6, 6), black, s * 0.02, ny1, nz1).scale.set(0.008, 0.013, 0.007); }
   // hair: long pale fur falling from a skullcap on both sides of the face, to the waist
-  { const capG = new THREE.SphereGeometry(1, 28, 16, PI / 2 + 0.7, PI * 2 - 1.4, 0, 0.62 * PI), cap = put(head, capG, furBase, 0, 0.0, -0.02); cap.scale.set(HS[0] * 1.07, HS[1] * 1.04, HS[2] * 1.08); fur(cap, 600, 1.0, { gravity: 0.995, width: 0.032, jitter: 0.1, lenVar: 0.5, droop: 0.2 });
+  { const capG = new THREE.SphereGeometry(1, 28, 16, PI / 2 + 0.7, PI * 2 - 1.4, 0, 0.62 * PI), cap = put(head, capG, clothPale, 0, 0.0, -0.02); cap.scale.set(HS[0] * 1.07, HS[1] * 1.04, HS[2] * 1.08); const items = []; for (let i = 0; i < (low ? 24 : 54); i++) { const a = PI / 2 + 0.75 + (PI * 2 - 1.5) * (i + r() * 0.6) / (low ? 24 : 54), th = 0.3 + r() * 0.8; items.push([-Math.cos(a) * HS[0] * 1.05 * sin(th), HS[1] * 1.0 * cos(th) - 0.02, sin(a) * HS[2] * 1.07 * sin(th) - 0.02, 0.07 + r() * 0.06, 1.1 + r() * 1.1, a - PI / 2, 700 + i]); }
+    ribbons(head, items, clothPale);
     // parted at the front: nothing on the face (the front cap is carved by the hairline y)
   }
   // ---------------- antennae
@@ -201,11 +215,12 @@ export function makeMothSaint(opts = {}) {
   const A = {};
   for (const [k, s] of [['L', 1], ['R', -1]]) {
     const arm = grp(torso, s * 0.5, 1.6, 0), fore = grp(arm, 0, -L_UP, 0), hand = grp(fore, 0, -L_FORE, 0);
-    const sl = put(arm, new THREE.CylinderGeometry(0.17, 0.3, L_UP * 0.94, 16, 4, true), furBase, 0, -L_UP * 0.47, 0); sl.material = furBase.clone(); sl.material.side = THREE.DoubleSide; fur(sl, 450, 0.6, { gravity: 0.99, width: 0.035, jitter: 0.12, lenVar: 0.6, droop: 0.5 });
+    const sl = put(arm, new THREE.CylinderGeometry(0.17, 0.3, L_UP * 0.94, 16, 4, true), furBase, 0, -L_UP * 0.47, 0); sl.material = furBase.clone(); sl.material.side = THREE.DoubleSide; { const shs = furShells(sl, { layers: low ? 4 : 8, length: 0.08, color: 0x6c6456, tip: 0xece4d2, density: 80, wind: 0.02 }); arm.add(shs); winds.push(shs); }
+    { const items = []; for (let i = 0; i < 14; i++) { const a = i / 14 * PI * 2; items.push([sin(a) * 0.3, -L_UP * 0.92, cos(a) * 0.3, 0.17 + r() * 0.1, 0.6 + r() * 0.9, a, 900 + i + (s > 0 ? 0 : 40)]); } ribbons(arm, items, cloth); }
     put(arm, new THREE.CylinderGeometry(0.06, 0.055, L_UP, 8), skin, 0, -L_UP / 2, 0);
     put(fore, new THREE.SphereGeometry(0.06, 10, 8), skin);
     put(fore, new THREE.CylinderGeometry(0.056, 0.04, L_FORE, 10), skin, 0, -L_FORE / 2, 0);
-    const cuff = put(fore, new THREE.TorusGeometry(0.1, 0.05, 6, 14), furBase, 0, -L_FORE * 0.9, 0, PI / 2); fur(cuff, 80, 0.26, { gravity: 0.99, jitter: 0.12, width: 0.03 });
+    const cuff = put(fore, new THREE.TorusGeometry(0.1, 0.05, 6, 14), furBase, 0, -L_FORE * 0.9, 0, PI / 2); { const shc = furShells(cuff, { layers: 5, length: 0.05, color: 0x6c6456, tip: 0xece4d2, density: 90 }); fore.add(shc); winds.push(shc); }
     put(hand, new RoundedBoxGeometry(0.13, 0.19, 0.045, 2, 0.015), skin, 0, -0.08, 0);
     const fing = [];
     [[-0.05, 0.4, -0.12], [-0.017, 0.54, -0.04], [0.017, 0.58, 0.03], [0.05, 0.5, 0.1]].forEach(([x, L, sp], i) => {
@@ -235,7 +250,7 @@ export function makeMothSaint(opts = {}) {
   // ---------------- API
   const P = { root, hover, torso, neck, head, jaw, armL: A.L.arm, armR: A.R.arm, foreL: A.L.fore, foreR: A.R.fore, handL: A.L.hand, handR: A.R.hand, legL: legs.L.leg, legR: legs.R.leg, shinL: legs.L.shin, shinR: legs.R.shin,
     wingL: wings.L.fw, wingR: wings.R.fw, hindL: wings.L.hw, hindR: wings.R.hw, antL: ants[1], antR: ants[0], halo: haloG, halo2, eyes, proboscis: probG, swarm };
-  const state = { p: {} }, V3 = new THREE.Vector3();
+  const state = { p: {} }, V3 = new THREE.Vector3(), QP = new THREE.Quaternion(), QW = new THREE.Quaternion();
   function pose(p = {}) {
     state.p = p; const g = (k) => p[k] ?? 0;
     hover.position.y = HOVER + g('bob'); torso.rotation.set(g('lean'), g('twist'), g('roll')); neck.rotation.set(g('hx'), g('hy'), g('hz')); jaw.rotation.x = g('jaw');
@@ -252,6 +267,7 @@ export function makeMothSaint(opts = {}) {
   function update(t) {
     const p = state.p, wo = p.wo ?? 0.7, wa = p.wa ?? 0.06, wf = p.wf ?? 0.5, hr = p.hr ?? 0;
     for (const s of winds) s.userData.update(t);
+    { let lastP = null; for (const h of hang) { if (h.par !== lastP) { h.par.getWorldQuaternion(QP).invert(); lastP = h.par; } QW.setFromEuler(EE.set(h.a * sin(t * 1.1 + h.ph) + 0.03, h.yaw, h.a * 0.7 * sin(t * 0.8 + h.ph * 2))); h.m.quaternion.copy(QP).multiply(QW); } }
     haloG.rotation.z = t * 0.2 + hr; halo2.rotation.z = -t * 0.33 - hr * 1.5;
     haloLight.intensity = 1.5 * (0.92 + 0.08 * sin(t * 1.7));
     ants[0].rotation.z = 0.1 + 0.05 * sin(t * 2.3) + 0.03 * sin(t * 7.1); ants[1].rotation.z = -0.1 + 0.05 * sin(t * 2.1 + 1) + 0.03 * sin(t * 6.3);

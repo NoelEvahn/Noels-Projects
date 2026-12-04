@@ -141,7 +141,7 @@ const monScene = (make, posefn, { camera, victim, extra, lampX = -2.4, fogK = 0.
 // A real mirror image of a figure at (x, z) facing -Z is the same figure at (x, -z) facing +Z with left and right swapped (which is what makeReflection does).
 function mirrorSet({ glassOn = true, hole = false } = {}) {
   const g = new THREE.Group();
-  const wood = surface('wood', { repeat: [6, 6], color: 0x4a3626, dark: 0x140d08 });
+  const wood = surface('concrete', { repeat: [8, 8], color: 0x3a3836, dark: 0x1a1918 });
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), wood); floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; g.add(floor);
   const back = new THREE.Mesh(new THREE.PlaneGeometry(40, 12), surface('plaster', { repeat: [6, 2], color: 0x5a6070, dark: 0x2a2e3a })); back.position.set(0, 6, -9); g.add(back);   // the far wall of the mirror world
   const frameM = surface('rottenWood', { repeat: [1, 3], color: 0x5a3e28, dark: 0x1a100a });
@@ -152,10 +152,10 @@ function mirrorSet({ glassOn = true, hole = false } = {}) {
   for (const y of [0.1, FH]) { const bar = new THREE.Mesh(new THREE.BoxGeometry(FW, T, 0.14), frameM); bar.position.set(0, y + 0.05, 0); bar.castShadow = true; g.add(bar); }
   const trim = new THREE.Mesh(new THREE.BoxGeometry(FW - 2 * T + 0.02, 0.02, 0.16), brass); trim.position.set(0, FH - T / 2 + 0.05, 0); g.add(trim);
   if (glassOn) {
-    const pane = new THREE.Mesh(new THREE.PlaneGeometry(FW - 2 * T, FH - T - 0.1), new THREE.MeshPhysicalMaterial({ map: crackTex(21), transparent: true, depthWrite: false, roughness: 0.04, metalness: 0.15, clearcoat: 1, color: 0xb8d0e8, opacity: 0.9 }));
+    const pane = new THREE.Mesh(new THREE.PlaneGeometry(FW - 2 * T, FH - T - 0.1), new THREE.MeshPhysicalMaterial({ map: crackTex(21, 2, 0.7), transparent: true, depthWrite: false, roughness: 0.04, metalness: 0.15, clearcoat: 1, color: 0xb8d0e8, opacity: 0.9 }));
     pane.position.set(0, (FH + 0.1) / 2 + 0.05, 0.002); pane.renderOrder = 5; g.add(pane);
     // a second layer of cracks, mirrored and offset, so the glass looks fractured through
-    const pane2 = pane.clone(); pane2.material = pane.material.clone(); pane2.material.map = crackTex(22); pane2.material.opacity = 0.75; pane2.position.z = -0.002; pane2.scale.x = -1; g.add(pane2);
+    const pane2 = pane.clone(); pane2.material = pane.material.clone(); pane2.material.map = crackTex(22, 1, 0.6); pane2.material.opacity = 0.75; pane2.position.z = -0.002; pane2.scale.x = -1; g.add(pane2);
   }
   return g;
 }
@@ -168,8 +168,8 @@ function refScene({ ref = {}, refPoseFn, followFn, hero = true, heroPoseFn, came
     if (followFn) m.follow(followFn, 1);
     let h = null; if (hero) { h = heroR6(heroPos[0], heroPos[1], Math.PI, heroFace); g.add(h.root); }
     g.add(spot(0xffb878, keyK, [3.2, 3.2, 5.2], [-0.2, 1.3, 1.2], 0.7, true));                 // the warm lamp of the real room, on the hero
-    g.add(spot(0x7aa0ff, 90, [-2.6, 3.4, -4.6], [refPos[0], 1.4, refPos[1]], 0.6));              // cold from the mirror world
-    g.add(spot(0x88b0ff, 60, [2.4, 2.6, -4.4], [refPos[0], 1.4, refPos[1]], 0.6));
+    g.add(spot(0x7aa0ff, 50, [-2.6, 3.4, -4.6], [refPos[0], 1.4, refPos[1]], 0.5));              // cold from the mirror world
+    g.add(spot(0x88b0ff, 30, [2.4, 2.6, -4.4], [refPos[0], 1.4, refPos[1]], 0.5));
     const fog = fogCards({ count: 12, area: [12, 8], y: [0.1, 1.2], size: 3.6, opacity: 0.12, color: 0x5a6a88 }); fog.position.z = -2; g.add(fog);
     if (extra) extra(g, m, h);
     return { obj: g, cam: camera ?? { pos: [2.4, 1.55, 4.9], target: [-0.1, 1.45, -0.6], fov: 40 }, update: (t, c) => { if (refPoseFn) m.pose(refPoseFn(t)); m.update(t); if (h && heroPoseFn) h.pose(heroPoseFn(t)); fog.userData.update(t, c); } };
@@ -177,15 +177,15 @@ function refScene({ ref = {}, refPoseFn, followFn, hero = true, heroPoseFn, came
 }
 {
   const mk = (id, title, note, o) => ITEMS.push({ id, cat: 'monsters_a', title, note, ...refScene(o) });
-  mk('monsters_a_reflection_hero', 'The Reflection: hero shot', 'he reaches for the glass; his reflection does not move', { refPoseFn: (t) => REFLECTION_POSES.still(t), heroPoseFn: (t) => ({ ...R6_POSES.reach(t), head: [0.05, 0, 0] }), camera: { pos: [2.6, 1.5, 4.8], target: [-0.1, 1.4, -0.8], fov: 40 } });
-  mk('monsters_a_reflection_lag', 'The Reflection: one second late', 'follow(heroPose, 1): the mirror copy lags the real hero by one second', { followFn: (t) => ({ ...R6_POSES.listenAtDoor(t), head: [0.05, 0.3 * Math.sin(t * 1.3), 0] }), heroPoseFn: (t) => ({ ...R6_POSES.listenAtDoor(t), head: [0.05, 0.3 * Math.sin(t * 1.3), 0] }), camera: { pos: [2.6, 1.5, 4.8], target: [-0.1, 1.4, -0.8], fov: 40 } });
+  mk('monsters_a_reflection_hero', 'The Reflection: hero shot', 'he reaches for the glass; his reflection does not move', { refPoseFn: (t) => REFLECTION_POSES.still(t), heroPoseFn: (t) => ({ ...R6_POSES.reach(t), head: [0.05, 0, 0] }), camera: { pos: [2.3, 1.55, 6.0], target: [0.1, 1.4, -0.8], fov: 42 } });
+  mk('monsters_a_reflection_lag', 'The Reflection: one second late', 'follow(heroPose, 1): the mirror copy lags the real hero by one second', { followFn: (t) => ({ ...R6_POSES.listenAtDoor(t), head: [0.05, 0.3 * Math.sin(t * 1.3), 0] }), heroPoseFn: (t) => ({ ...R6_POSES.listenAtDoor(t), head: [0.05, 0.3 * Math.sin(t * 1.3), 0] }), camera: { pos: [2.3, 1.55, 6.0], target: [0.1, 1.4, -0.8], fov: 42 } });
   mk('monsters_a_reflection_reach', 'The Reflection: reach', 'reach(t): one arm straight out through the cracked glass, palm to the viewer', { hero: false, glassOn: true, refPos: [0, 0.35], refPoseFn: (t) => REFLECTION_POSES.reach(1.5 + 0.1 * Math.sin(t)), camera: { pos: [0.5, 1.4, 4.0], target: [0, 1.35, 0], fov: 42 } });
   ITEMS.push({ id: 'monsters_a_reflection_scale', cat: 'monsters_a', title: 'The Reflection: scale shot with the hero', note: 'still next to makeR6(R6_PRESETS.hero), no glass between them',
     stage: refStage, post: refPost,
     build() {
-      const g = new THREE.Group(); const floor = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), surface('wood', { repeat: [6, 6], color: 0x4a3626, dark: 0x140d08 })); floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; g.add(floor);
+      const g = new THREE.Group(); const floor = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), surface('concrete', { repeat: [8, 8], color: 0x3a3836, dark: 0x1a1918 })); floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; g.add(floor);
       const m = makeReflection({}); m.root.position.set(0.55, 0, 0); g.add(m.root); const h = heroR6(-0.65, 0.3, 0.35, 'scared'); g.add(h.root);
-      g.add(spot(0xffb878, 60, [-3.2, 3, 5], [0, 1.2, 0], 0.7, true)); g.add(spot(0x7aa0ff, 110, [2.5, 3.4, -3.2], [0.4, 1.3, 0], 0.6)); g.add(spot(0x88b0ff, 50, [3.4, 2, 4], [0.5, 1.2, 0], 0.6));
+      g.add(spot(0xffb878, 60, [-3.2, 3, 5], [0, 1.2, 0], 0.7, true)); g.add(spot(0x7aa0ff, 70, [2.5, 3.4, -3.2], [0.4, 1.3, 0], 0.6)); g.add(spot(0x88b0ff, 25, [3.4, 2, 4], [0.5, 1.2, 0], 0.6));
       return { obj: g, cam: { pos: [0, 1.35, 5.8], target: [0, 1.15, 0], fov: 40 }, update: (t) => { m.pose(REFLECTION_POSES.still(t)); h.pose({ ...R6_POSES.frozen(t), head: [0.05, -0.5, 0] }); } };
     } });
   mk('monsters_a_reflection_face', 'The Reflection: face', 'close-up: black glossy lens eyes, too-wide smile, cracked glass', { hero: false, glassOn: false, refPos: [0, 0.8], refPoseFn: (t) => ({ ...REFLECTION_POSES.idle(t), head: [0.02, 0.08, 0.2] }), keyK: 30, camera: { pos: [0.1, 1.74, 2.35], target: [0, 1.7, 0.8], fov: 22 } });
