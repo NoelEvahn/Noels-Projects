@@ -21,16 +21,16 @@ import { rng, lerp, clamp, smooth } from '/lib/util.js';
 const L = lerp, TAU = Math.PI * 2, PI = Math.PI;
 const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 
-const NSEG = 14, SEGLEN = 0.3;
+const NSEG = 13, SEGLEN = 0.3;
 // the silhouette: wide wet foot, a belly swelling, a narrow neck, a flared head
-const radiusAt = (i) => { const s = i / (NSEG - 1); return 0.30 + 0.62 * Math.pow(1 - s, 1.6) + 0.16 * Math.exp(-(((s - 0.42) / 0.12) ** 2)) + 0.26 * Math.exp(-(((s - 0.95) / 0.07) ** 2)) + (i === 0 ? 0.32 : 0); };
+const radiusAt = (i) => { const s = i / (NSEG - 1); return 0.40 + 0.78 * Math.pow(1 - s, 1.25) + 0.2 * Math.exp(-(((s - 0.4) / 0.14) ** 2)) + 0.22 * Math.exp(-(((s - 0.97) / 0.08) ** 2)) + (i === 0 ? 0.3 : 0); };
 
 // ---- mouth geometry helpers (unit mouth: x in -1..1, lips round the slit, +Z out of the skin)
 const NX = 18, NM = 8;
 const lipIndex = (() => { const idx = []; for (let i = 0; i < NX - 1; i++) for (let j = 0; j < NM; j++) { const a = i * NM + j, b = i * NM + (j + 1) % NM, c = (i + 1) * NM + j, d = (i + 1) * NM + (j + 1) % NM; idx.push(a, b, c, b, d, c); } return idx; })();
 const mkDyn = (nv, idx) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(nv * 3), 3)); if (idx) g.setIndex(idx); return g; };
 const wOf = (x) => Math.pow(Math.max(0, 1 - x * x), 0.8);
-const rhoOf = (x) => 0.05 + 0.25 * Math.pow(Math.max(0, 1 - x * x), 0.45);
+const rhoOf = (x) => 0.06 + 0.3 * Math.pow(Math.max(0, 1 - x * x), 0.45);
 const cyU = (x, o) => 0.05 + wOf(x) * (0.15 + 0.12 * o);
 const cyL = (x, o) => -(0.05 + wOf(x) * (0.15 + 1.1 * o));
 // tooth: an egg-shaped human tooth, base at y = 0, hangs toward -y (up = mirrored)
@@ -47,16 +47,18 @@ export function makeChoir(opts = {}) {
   const parts = { root, rig, segs: [], mouths: [] };
 
   // ---- materials: pale wet grey flesh, bruised lips, bone teeth, black throat
-  const fleshBase = surface('skinPale', { color: 0xdcd0ca, dark: 0xa89a9c, vein: 0x7a7a9a, repeat: [2, 2], seed: 5, normal: 1.5 });
-  const fleshM = fleshBase.clone(); fleshM.clearcoat = 0.85; fleshM.clearcoatRoughness = 0.14; fleshM.sheen = 0.5; fleshM.sheenColor = new THREE.Color(0xe0b8c4);
-  const fleshDark = surface('skinPale', { color: 0xc4b4b6, dark: 0x9a8a90, vein: 0x7a6a88, repeat: [3, 3], seed: 9, normal: 1.5 }).clone(); fleshDark.clearcoat = 0.85; fleshDark.clearcoatRoughness = 0.14;
-  const lipM = new THREE.MeshPhysicalMaterial({ color: 0x70303e, roughness: 0.34, clearcoat: 0.8, clearcoatRoughness: 0.16, sheen: 0.4, sheenColor: new THREE.Color(0xb07080), side: THREE.DoubleSide });
-  const padM = new THREE.MeshPhysicalMaterial({ color: 0xc08c94, roughness: 0.34, clearcoat: 0.9, clearcoatRoughness: 0.14, sheen: 0.5, sheenColor: new THREE.Color(0xe0a0b0) });
-  const toothM = new THREE.MeshPhysicalMaterial({ color: 0xd8c89c, roughness: 0.3, clearcoat: 0.8, clearcoatRoughness: 0.15, emissive: 0x2a2416, emissiveIntensity: 0.5 });
-  const throatM = new THREE.MeshStandardMaterial({ color: 0x14020a, roughness: 0.9, emissive: 0x180208, emissiveIntensity: 0.6, side: THREE.DoubleSide });
-  const tongueM = new THREE.MeshPhysicalMaterial({ color: 0xc86472, roughness: 0.3, clearcoat: 0.9, clearcoatRoughness: 0.1, sheen: 0.5, sheenColor: new THREE.Color(0xff9a9a) });
-  const spitM = new THREE.MeshPhysicalMaterial({ color: 0xf0e8ee, roughness: 0.05, clearcoat: 1, transparent: true, opacity: 0.55 });
-  const wetM = new THREE.MeshPhysicalMaterial({ color: 0x1a0c10, roughness: 0.06, clearcoat: 1, clearcoatRoughness: 0.03, transparent: true, opacity: 0.88 });
+  const mkFlesh = (color, dark, vein, seed, rep = [2, 2]) => { const m = surface('skinPale', { color, dark, vein, repeat: rep, seed, normal: 2.2 }).clone(); m.roughness = 1; m.clearcoat = 0.22; m.clearcoatRoughness = 0.55; m.sheen = 0.25; m.sheenColor = new THREE.Color(0x8a7a88); return m; };
+  const fleshSet = [mkFlesh(0xbcb4b0, 0x8a8286, 0x6a6078, 5), mkFlesh(0xa8a0ae, 0x7a7080, 0x58486a, 9, [3, 3]), mkFlesh(0xb4b09c, 0x827e70, 0x5a5a66, 12), mkFlesh(0xa89a9a, 0x786a6e, 0x5a4458, 17, [3, 2])];
+  const fleshM = fleshSet[0], fleshDark = fleshSet[1];
+  const lipM = new THREE.MeshPhysicalMaterial({ color: 0x7e6c74, roughness: 0.5, clearcoat: 0.45, clearcoatRoughness: 0.3, sheen: 0.3, sheenColor: new THREE.Color(0x8a6a78), side: THREE.DoubleSide });
+  const padM = lipM;
+  const toothM = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.42, clearcoat: 0.4, clearcoatRoughness: 0.3, emissive: 0x100c06, emissiveIntensity: 0.4 });
+  const throatM = new THREE.MeshStandardMaterial({ color: 0x060102, roughness: 1, side: THREE.DoubleSide });
+  const tongueM = new THREE.MeshPhysicalMaterial({ color: 0x8a5a64, roughness: 0.5, clearcoat: 0.4, clearcoatRoughness: 0.3 });
+  const spitM = new THREE.MeshPhysicalMaterial({ color: 0xd8d0d4, roughness: 0.05, clearcoat: 1, transparent: true, opacity: 0.45 });
+  const wetM = new THREE.MeshPhysicalMaterial({ color: 0x1a0c10, roughness: 0.08, clearcoat: 1, clearcoatRoughness: 0.05, transparent: true, opacity: 0.88 });
+  const bruiseTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), gr = g.createRadialGradient(32, 32, 4, 32, 32, 31); gr.addColorStop(0, 'rgba(30,14,24,0.85)'); gr.addColorStop(0.55, 'rgba(50,28,40,0.45)'); gr.addColorStop(1, 'rgba(60,40,50,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); })();
+  const bruiseM = new THREE.MeshStandardMaterial({ color: 0xffffff, map: bruiseTex, transparent: true, depthWrite: false, roughness: 1, polygonOffset: true, polygonOffsetFactor: -1 });
 
   // ---- a wet patch on the floor (does not move)
   const puddle = new THREE.Mesh(new THREE.CircleGeometry(2.4, 48), wetM); puddle.rotation.x = -PI / 2; puddle.position.y = 0.012; puddle.scale.set(1, 1.1, 1); rig.add(puddle); parts.puddle = puddle;
@@ -64,26 +66,26 @@ export function makeChoir(opts = {}) {
   // ---- the spine: stacked, folded rings, each a group bent a little more than the one below it
   let parent = rig; const segs = parts.segs, meshes = [];
   const meshLump = (rad, ry, seed, idx) => {
-    const g = new THREE.SphereGeometry(1, hi ? 40 : 24, hi ? 26 : 14); g.scale(rad, ry, rad);
-    const P = g.attributes.position, ph = R() * TAU, k1 = 4 + (idx % 3), k2 = 7 + (idx % 4);
-    for (let v = 0; v < P.count; v++) {          // vertical folds + wet sagging bulges, radial in xz
-      const x = P.getX(v), y = P.getY(v), z = P.getZ(v), th = Math.atan2(x, z);
-      const f = 1 + 0.035 * Math.sin(th * k1 + ph + y * 2.2) + 0.025 * Math.sin(th * k2 - ph * 1.7 + y * 5) + 0.035 * Math.sin(th * 2 + ph * 0.6);
-      P.setXYZ(v, x * f, y, z * f);
+    const g = new THREE.SphereGeometry(1, hi ? 44 : 24, hi ? 28 : 14); g.scale(rad * (1 + R() * 0.25), ry, rad * (1 + R() * 0.25));
+    const P = g.attributes.position, ph = R() * TAU, k1 = 5 + (idx % 3), k2 = 9 + (idx % 4), sagK = 0.1 + R() * 0.16;
+    for (let v = 0; v < P.count; v++) {          // deep vertical folds, a heavy sag in the lower half, lopsided bulges
+      const x = P.getX(v), y = P.getY(v), z = P.getZ(v), th = Math.atan2(x, z), yn = y / ry;
+      const f = 1 + 0.07 * Math.sin(th * k1 + ph + y * 2.2) + 0.045 * Math.sin(th * k2 - ph * 1.7 + y * 4) + 0.07 * Math.sin(th * 2 + ph * 0.6) + 0.05 * Math.sin(th * 3 + ph * 2.1) + (yn < 0 ? -yn * sagK : 0);
+      P.setXYZ(v, x * f, y * (yn < 0 ? 1.0 + 0.2 * Math.sin(th * 2 + ph) : 1), z * f);
     }
-    return displace(g, rad * (idx === 0 ? 0.11 : 0.05), idx === 0 ? 2.2 : 3.0, seed);
+    return displace(g, rad * 0.09, 2.6, seed);
   };
   for (let i = 0; i < NSEG; i++) {
     const sg = new THREE.Group(); sg.position.y = i === 0 ? 0 : SEGLEN; parent.add(sg); segs.push(sg);
     const rad = radiusAt(i) * (i === 0 ? 1 : 0.92 + R() * 0.2), flat = i === 0;
-    const me = new THREE.Mesh(meshLump(rad, flat ? 0.34 : 0.52, o.seed + i * 7, i), i === 0 ? fleshDark : i % 4 === 1 ? fleshDark : fleshM); me.position.y = flat ? 0.2 : 0; me.castShadow = true; me.receiveShadow = true; sg.add(me);
+    const me = new THREE.Mesh(meshLump(rad, flat ? 0.34 : 0.5, o.seed + i * 7, i), i === 0 ? fleshSet[1] : fleshSet[Math.floor(R() * 4)]); me.position.set(i ? (R() - 0.5) * 0.3 * rad : 0, flat ? 0.2 : 0, i ? (R() - 0.5) * 0.12 * rad : 0); me.castShadow = true; me.receiveShadow = true; sg.add(me);
     me.userData.seg = sg; meshes.push(me);
-    sg.userData = { rad, i, baseY: sg.position.y, wob: [(R() - 0.5) * 0.12, (R() - 0.5) * 0.12], mesh: me };
+    sg.userData = { rad, i, baseY: sg.position.y, wob: [(R() - 0.5) * 0.14, (R() - 0.5) * 0.14 + 0.035], mesh: me };
     parent = sg;
   }
   parts.torso = segs[4]; parts.head = segs[NSEG - 1]; parts.base = segs[0];
   const topSeg = segs[NSEG - 1], topR = radiusAt(NSEG - 1);
-  const topCap = new THREE.Mesh(meshLump(topR * 0.98, 0.4, o.seed + 99, 5), fleshDark); topCap.position.y = 0.12; topCap.castShadow = true; topSeg.add(topCap); topCap.userData.seg = topSeg; meshes.push(topCap);
+  const topCap = topSeg.userData.mesh;
   rig.updateMatrixWorld(true);
 
   // ---- raycast placement: find the exact outer skin point + smooth normal, and the ring that owns it (everything is at rest here)
@@ -110,9 +112,11 @@ export function makeChoir(opts = {}) {
     const pad = new THREE.Mesh(mkDyn(NP * NPM, padIndex), padM); pad.visible = false;
     const hole = new THREE.Mesh(mkDyn(NX * 2, (() => { const ix = []; for (let i = 0; i < NX - 1; i++) { const a = i * 2, b = a + 1, c = a + 2, d = a + 3; ix.push(a, c, b, b, c, d); } return ix; })()), throatM); inner.add(hole);
     const lipU = new THREE.Mesh(mkDyn(NX * NM, lipIndex), lipM), lipD = new THREE.Mesh(mkDyn(NX * NM, lipIndex), lipM); inner.add(lipU, lipD);
-    const nT = kind === 'tip' ? 5 : (radius < 0.13 ? 5 : 7), teeth = [];
-    for (let k = 0; k < nT; k++) { const xk = nT === 1 ? 0 : -0.76 + 1.52 * k / (nT - 1); teeth.push({ x: xk, wU: 0.21 + r() * 0.08, wD: 0.2 + r() * 0.08, lU: 0.3 + r() * 0.18, lD: 0.26 + r() * 0.16, tU: (r() - 0.5) * 0.45, tD: (r() - 0.5) * 0.45, c: Math.abs(xk) > 0.55 ? 1.2 : 1 }); }
+    const nT = kind === 'tip' ? 4 : (radius < 0.13 ? 4 : (kind === 'top' ? 9 : 6)), teeth = [];
+    for (let k = 0; k < nT; k++) { const xk = (nT === 1 ? 0 : -0.76 + 1.52 * k / (nT - 1)) + (r() - 0.5) * 0.08; teeth.push({ x: xk, wU: 0.16 + r() * 0.16, wD: 0.15 + r() * 0.16, lU: 0.2 + r() * 0.3, lD: 0.18 + r() * 0.3, tU: (r() - 0.5) * 0.7, tD: (r() - 0.5) * 0.7, miss: r() < 0.16, c: Math.abs(xk) > 0.55 ? 1.25 : 1 }); }
     const tU = new THREE.InstancedMesh(TOOTH_D, toothM, nT), tD = new THREE.InstancedMesh(TOOTH_U, toothM, nT); tU.frustumCulled = tD.frustumCulled = false; inner.add(tU, tD);
+    { const c = new THREE.Color(); for (let k = 0; k < nT; k++) { for (const im of [tU, tD]) { c.setRGB(0.62 + r() * 0.2, 0.55 + r() * 0.15, 0.34 + r() * 0.12); im.setColorAt(k, c); } } tU.instanceColor.needsUpdate = tD.instanceColor.needsUpdate = true; }
+    const bruise = new THREE.Mesh((() => { const bg = new THREE.PlaneGeometry(2.9, 2.9, 8, 8), BP = bg.attributes.position; for (let i = 0; i < BP.count; i++) BP.setZ(i, sag(BP.getX(i), BP.getY(i)) + 0.0); return bg; })(), bruiseM); bruise.position.z = -0.02; inner.add(bruise);
     const tongue = new THREE.Mesh(TONGUE_G, tongueM); inner.add(tongue);
     const strands = big ? [-0.28, 0.3].map((sxp) => { const s = new THREE.Mesh(TUBE_G, spitM); s.userData.x = sxp; inner.add(s); return s; }) : [];
     g.position.copy(pos);
@@ -121,7 +125,7 @@ export function makeChoir(opts = {}) {
     if (up.lengthSq() < 1e-4) up.set(0, 0, 1).sub(zn.clone().multiplyScalar(zn.z)); up.normalize();
     const xn = V3().crossVectors(up, zn).normalize(), yn = V3().crossVectors(zn, xn);
     g.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(xn, yn, zn)); g.rotateZ(roll);
-    const U = g.userData = { sx, sy, sz, ph: r() * TAU, rate: 0.7 + r() * 1.6, bias: r(), kind, open: 0, big, sag, nT, teeth, pad, hole, lipU, lipD, tU, tD, tongue, strands, inner, set: null };
+    const U = g.userData = { sx, sy, sz, ph: r() * TAU, rate: 0.7 + r() * 1.6, bias: r(), base: kind === 'body' ? 0.03 + r() * r() * 0.5 : 0.3, kind, open: 0, big, sag, nT, teeth, pad, hole, lipU, lipD, tU, tD, tongue, strands, inner, set: null };
     const dm = new THREE.Object3D(), zL = 0.1;
     U.set = (op) => {
       // lips
@@ -145,7 +149,7 @@ export function makeChoir(opts = {}) {
       // teeth
       teeth.forEach((t, k) => {
         const w = wOf(t.x), yu = cyU(t.x, op) - rhoOf(t.x) * 0.62, yd = cyL(t.x, op) + rhoOf(t.x) * 0.62, sgz = sag(t.x, 0), shrink = clamp(0.4 + op * 1.2, 0.4, 1);
-        dm.position.set(t.x, yu + 0.03, zL + sgz + 0.03); dm.rotation.set(0, 0, t.tU); dm.scale.set(t.wU, t.lU * t.c * (0.7 + 0.3 * shrink), 0.16); dm.updateMatrix(); tU.setMatrixAt(k, dm.matrix);
+        dm.position.set(t.x, yu + 0.03, zL + sgz + 0.03); dm.rotation.set(0, 0, t.tU); dm.scale.set(t.wU, t.lU * t.c * (0.7 + 0.3 * shrink), 0.16); dm.updateMatrix(); if (t.miss && k % 2) dm.scale.set(0, 0, 0), dm.updateMatrix(); tU.setMatrixAt(k, dm.matrix);
         dm.position.set(t.x, yd - 0.03, zL + sgz + 0.03); dm.rotation.set(0, 0, t.tD); dm.scale.set(t.wD, t.lD * t.c * (0.7 + 0.3 * shrink), 0.16); dm.updateMatrix(); tD.setMatrixAt(k, dm.matrix);
       });
       tU.instanceMatrix.needsUpdate = true; tD.instanceMatrix.needsUpdate = true;
@@ -174,7 +178,7 @@ export function makeChoir(opts = {}) {
       const hit = castCol(th, h); if (!hit) continue;
       const nrm = hit.n; if (nrm.y > 0.42 || nrm.y < -0.42) continue;
       placed.push({ th, h, r: r0 });
-      const roll = (R() - 0.5) * 0.5, asp = 0.6 + R() * 0.5;
+      const roll = (R() - 0.5) * (R() < 0.3 ? 2.2 : 0.7), asp = 0.5 + R() * 0.7;
       addMouth(hit.seg, hit.p.clone().addScaledVector(nrm, 0.015), nrm, r0, asp, roll, mid++, 'body', rad * 0.8);
       made++;
     }
@@ -192,9 +196,9 @@ export function makeChoir(opts = {}) {
     } }
 
   // the big mouth on top: tilted toward the front, the "face"
-  { const dir = V3(0, 0.62, 0.78).normalize(), c0 = topCap.getWorldPosition(V3()), hit = cast(c0.clone().addScaledVector(dir, 3), dir.clone().negate());
+  { const dir = V3(0, 0.62, 0.78).normalize(), c0 = topSeg.getWorldPosition(V3()).add(V3(0, 0.05, 0)), hit = cast(c0.clone().addScaledVector(dir, 3), dir.clone().negate());
     const n = hit ? hit.n : dir, p = hit ? hit.p : V3(0, 0.34, 0.3);
-    const bm = addMouth(topSeg, p.clone().addScaledVector(n, -0.02), n, 0.3, 0.95, 0, 900, 'top', 1e6, V3(0, 1, 0.1)); parts.jaw = bm; }
+    const bm = addMouth(topSeg, p.clone().addScaledVector(n, -0.02), n, 0.5, 1.05, 0, 900, 'top', 1e6, V3(0, 1, 0.1)); parts.jaw = bm; }
 
   // ---- growths: wet lumps, boils and a couple of extra blind swellings, placed on the skin away from the mouths
   const lumps = [];
@@ -268,11 +272,11 @@ export function makeChoir(opts = {}) {
     const call = S.call, mur = S.murmur;
     parts.mouths.forEach((g) => {
       const u = g.userData; let open;
-      if (u.kind === 'top') open = clamp(0.4 + S.gape * 0.6 + call * 0.2 * (0.5 + 0.5 * Math.sin(t * u.rate * 2.1 * mur + u.ph)), 0, 1);
+      if (u.kind === 'top') open = clamp(0.62 + S.gape * 0.38 + call * 0.12 * (0.5 + 0.5 * Math.sin(t * u.rate * 2.1 * mur + u.ph)), 0, 1);
       else if (u.kind === 'tip') open = clamp(0.3 + (g === parts.tipL ? S.tipL : S.tipR) * 0.7 + call * 0.15 * Math.pow(0.5 + 0.5 * Math.sin(t * u.rate * 2 * mur + u.ph), 2), 0, 1);
       else {
         const syl = Math.pow(Math.max(0, Math.sin(t * u.rate * 2.4 * mur + u.ph) * Math.sin(t * u.rate * 0.7 * mur + u.ph * 2.3)), 1.2);
-        open = clamp(0.32 + 0.12 * u.bias + call * (0.3 + 0.7 * u.bias) * syl * 1.7, 0, 1);
+        open = clamp(u.base + call * (0.3 + 0.7 * u.bias) * syl * 1.7, 0, 1);
       }
       if (Math.abs(open - u.open) > 0.004 || u.open === 0) { u.open = open; u.set(open); }
     });

@@ -256,7 +256,7 @@ export function phone({ lines = [['MUM', '7 missed calls'], ['Unknown', "don't g
 // ============================================================================================== flashlight
 // flashlight({ beam, intensity, flicker, length, radius }) authored UPRIGHT (+y), grip point at the origin (use with ch.hold + POSES.holdR / holdFlashlight).
 // Beam = additive lightCone + a SpotLight along +y. flicker 0..1: dying battery (closed form).
-export function flashlight({ beam = true, intensity = 1, flicker = 0, length = 5.5, radius = 1.3, color = 0xfff0cc, spot = true } = {}) {
+export function flashlight({ beam = true, intensity = 1, flicker = 0, length = 5.5, radius = 1.3, color = 0xfff0cc, spot = true, haloSize = 0.5, spotK = 1 } = {}) {
   const g = new THREE.Group(), metal = surface('wetMetal', { color: 0x4a4e56, repeat: [1, 1], size: 128 }), rubber = mat(0x141416, { rough: 0.8 });
   add(g, cyl(0.0255, 0.0255, 0.17, 24), metal, [0, 0.0, 0]);
   add(g, cyl(0.027, 0.027, 0.1, 24), rubber, [0, -0.02, 0]);
@@ -267,16 +267,16 @@ export function flashlight({ beam = true, intensity = 1, flicker = 0, length = 5
   add(g, cyl(0.04, 0.026, 0.045, 28, 1, true), mat(0xbfc4cc, { metal: 1, rough: 0.2, side: THREE.BackSide }), [0, 0.112, 0]);
   const lens = add(g, cyl(0.04, 0.04, 0.004, 28), new THREE.MeshStandardMaterial({ color: 0x000000, emissive: color, emissiveIntensity: 4 * intensity, toneMapped: false }), [0, 0.1345, 0]);
   add(g, sph(0.0095, 10, 8), mat(0xaa2222, { rough: 0.5 }), [0.0, 0.045, 0.026], [0, 0, 0], [1, 1.5, 0.5]);
-  const hl = halo(color, 0.5, 1.4 * intensity); hl.position.set(0, 0.15, 0); g.add(hl);
+  const hl = halo(color, haloSize, 1.4 * intensity); hl.position.set(0, 0.15, 0); g.add(hl);
   let cone = null, sp = null;
   if (beam) {
     cone = lightCone({ length, radius, color, intensity: 0.4 * intensity, dust: 0.7 }); cone.rotation.x = Math.PI; cone.position.y = 0.137; g.add(cone);   // apex at the lens, opens toward +y
-    if (spot) { sp = new THREE.SpotLight(color, 24 * intensity, length * 1.6, Math.atan(radius / length) * 1.1, 0.7, 1.6); sp.position.set(0, 0.14, 0); sp.target.position.set(0, 3, 0); g.add(sp, sp.target); }
+    if (spot) { sp = new THREE.SpotLight(color, 24 * intensity * spotK, length * 1.6, Math.atan(radius / length) * 1.1, 0.7, 1.6); sp.position.set(0, 0.14, 0); sp.target.position.set(0, 3, 0); g.add(sp, sp.target); }
   }
   const upd = (t) => {
     const f = flicker > 0 ? (hash(Math.floor(t * 17)) < flicker * 0.45 ? 0.15 + 0.3 * hash(Math.floor(t * 41)) : 1 - flicker * 0.18 * hash(Math.floor(t * 9))) : 1;
     if (cone) { cone.userData.update(t); cone.material.uniforms.uK.value = 0.4 * intensity * f; }
-    if (sp) sp.intensity = 24 * intensity * f; lens.material.emissiveIntensity = 4 * intensity * f; hl.material.color.set(color).multiplyScalar(1.4 * intensity * f);
+    if (sp) sp.intensity = 24 * intensity * spotK * f; lens.material.emissiveIntensity = 4 * intensity * f; hl.material.color.set(color).multiplyScalar(1.4 * intensity * f);
   };
   upd(0);
   g.userData = { update: upd, grip: { upright: true, hand: 'grip' }, beam: cone, spot: sp };

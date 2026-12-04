@@ -3,7 +3,7 @@
 // Every builder returns { obj, anchors, update(t, cam), stage, post, cams, applyStage } like buildStreet.  1 unit = 1 m, y up, +z toward the main camera side.
 import * as THREE from 'three';
 import { GRADE, lightCone, halo, fogCards } from '../shaders.js';
-import { S, M, B, wbox, wplane, cylM, sphM, castAll, updatesOf, TAU, rng, shade, decay, groundMat, lightPool, nightSky, sodiumLamp, windowPane, MOON_DIR, flicker } from './kit.js';
+import { cobbleMat, S, M, B, wbox, wplane, cylM, sphM, castAll, updatesOf, TAU, rng, shade, decay, groundMat, lightPool, nightSky, sodiumLamp, windowPane, MOON_DIR, flicker } from './kit.js';
 import { MAT, townHouse, puddles, scatterPuddles, fence } from './town.js';
 import { bareTree, updateFlora, rock } from './flora.js';
 import { makeR6, R6_PRESETS } from '../people/r6.js';
@@ -51,20 +51,22 @@ export function buildPlaza(o = {}) {
   const { figures = [], seed = 21 } = o, { root, ups } = openBase({ groundKind: 'dirt' });
   const r = rng(seed), RP = 17;
   // cobbled disc, ring bands, gutter drain
-  const cob = wetStone({ color: 0x5c5f64, dark: 0x1c1d20, repeat: [46, 46] }), disc = new THREE.Mesh(new THREE.CircleGeometry(RP, 72), cob); disc.rotation.x = -Math.PI / 2; disc.position.y = 0.0; disc.receiveShadow = true; root.add(disc);
-  for (const [r0, r1, c] of [[5.6, 5.9, 0x2a2c30], [10.6, 10.9, 0x2a2c30], [RP - 0.5, RP, 0x3a3c40]]) { const ring = new THREE.Mesh(new THREE.RingGeometry(r0, r1, 72), stoneM(c, 0x141518, { repeat: [60, 2] })); ring.rotation.x = -Math.PI / 2; ring.position.y = 0.012; ring.receiveShadow = true; root.add(ring); }
+  const cob = cobbleMat({ base: 0x1c1e22, lite: 0x4e5054 }), discG = new THREE.CircleGeometry(RP, 72); { const p = discG.attributes.position, uv = discG.attributes.uv; for (let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i) / 0.55, p.getY(i) / 0.55); }
+  const disc = new THREE.Mesh(discG, cob); disc.rotation.x = -Math.PI / 2; disc.position.y = 0.0; disc.receiveShadow = true; root.add(disc);
   { const kerb = new THREE.Mesh(new THREE.TorusGeometry(RP + 0.12, 0.14, 6, 96), stoneM(0x8a8a86, 0x35352f)); kerb.rotation.x = Math.PI / 2; kerb.position.y = 0.05; root.add(kerb); }
-  root.add(puddles(scatterPuddles([-14, -14, 14, 14], 14, seed, 0.6, 1.7).filter((p) => Math.hypot(p.x, p.z) < RP - 1.5 && Math.hypot(p.x, p.z) > 4.4), 0.03));
+  // (no puddle discs on the plaza: they rendered as black holes)
   // ---- the cage plinth: octagonal stone dais with an iron anchor ring and chain eyes (the Warden's cage stands here)
   const dais = new THREE.Group(); root.add(dais);
   const dm = mossM({ color: 0x3c403c, dark: 0x101210, moss: 0.35, repeat: [3, 1] });
   M(dais, new THREE.CylinderGeometry(3.7, 3.9, 0.22, 8), dm, [0, 0.11, 0], [0, Math.PI / 8, 0], { cast: true });
   M(dais, new THREE.CylinderGeometry(3.15, 3.3, 0.25, 8), dm, [0, 0.345, 0], [0, Math.PI / 8, 0], { cast: true });
   M(dais, new THREE.CylinderGeometry(2.7, 2.8, 0.18, 8), stoneM(0x40444a, 0x141518, { repeat: [3, 1] }), [0, 0.56, 0], [0, Math.PI / 8, 0], { cast: true });
-  const iron = ironM(0x25282c), chain = new THREE.Group(); dais.add(chain);
-  { const ring = new THREE.Mesh(new THREE.TorusGeometry(0.55, 0.07, 8, 28), iron); ring.rotation.x = Math.PI / 2; ring.position.y = 0.66; ring.castShadow = true; dais.add(ring);
+  const iron = S('wetMetal', { color: 0x8a9098, size: 128 }), chain = new THREE.Group(); dais.add(chain);
+  { const kl = new THREE.SpotLight(0xdfe8ff, 70, 14, 0.26, 0.8, 1.4); kl.position.set(3.6, 3.4, 5.0); kl.target.position.set(0, 0.95, 0); dais.add(kl, kl.target); const kl2 = new THREE.PointLight(0xffc890, 16, 8, 1.6); kl2.position.set(-1.2, 1.5, 2.0); dais.add(kl2); }   // rim + key on the ring and chains
+  { const ring = new THREE.Mesh(new THREE.TorusGeometry(0.55, 0.1, 10, 32), iron); ring.rotation.x = Math.PI / 2; ring.position.y = 0.66; ring.castShadow = true; dais.add(ring);
+    { const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.3, 0.34, 14), iron); hub.position.y = 0.82; hub.castShadow = true; dais.add(hub); const dr = new THREE.Mesh(new THREE.TorusGeometry(0.3, 0.06, 10, 28), iron); dr.position.y = 1.14; dr.rotation.y = 0.5; dr.castShadow = true; dais.add(dr); }   // standing anchor hub + D-ring so the cage point reads from low angles
     const plate = new THREE.Mesh(new THREE.CylinderGeometry(0.85, 0.9, 0.04, 20), iron); plate.position.y = 0.64; dais.add(plate);
-    const links = new THREE.InstancedMesh(new THREE.TorusGeometry(0.075, 0.022, 6, 12), iron, 4 * 14), d = new THREE.Object3D(); let n = 0;
+    const links = new THREE.InstancedMesh(new THREE.TorusGeometry(0.1, 0.03, 6, 12), iron, 4 * 14), d = new THREE.Object3D(); let n = 0;
     for (let k = 0; k < 8; k++) { const a = k / 8 * TAU + TAU / 16, ex = Math.cos(a) * 2.55, ez = Math.sin(a) * 2.55; const eye = new THREE.Mesh(new THREE.TorusGeometry(0.1, 0.03, 6, 14), iron); eye.position.set(ex, 0.68, ez); eye.rotation.y = a; dais.add(eye); const bolt = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.06, 8), iron); bolt.position.set(ex, 0.65, ez); dais.add(bolt);
       if (k % 2 === 0) for (let i = 0; i < 14; i++) { const u = i / 13, rr = 2.55 + u * 1.5 + (u > 0.5 ? (u - 0.5) * 0.4 : 0), yy = Math.max(0.03, 0.62 - u * 0.62 - Math.sin(u * 3) * 0.02); d.position.set(Math.cos(a) * rr, i < 4 ? 0.62 - u * 0.5 : 0.03 + 0.012 * (i % 2), Math.sin(a) * rr); d.rotation.set(i % 2 ? Math.PI / 2 : 0, -a + (i % 2 ? 0 : Math.PI / 2), 0); d.updateMatrix(); if (n < links.count) links.setMatrixAt(n++, d.matrix); } }
     links.count = n; links.castShadow = true; chain.add(links); }
@@ -79,17 +81,17 @@ export function buildPlaza(o = {}) {
     for (let i = 0; i < 9; i++) { const y = 0.9 + i * 0.95; B(g, [0.3, 0.025, 0.025], [0, y, 0.12], tm, { tile: 1, cast: false }); B(g, [0.3, 0.025, 0.025], [0, y + 0.45, -0.12], tm, { tile: 1, cast: false }); B(g, [0.025, 0.025, 0.3], [0.12, y + 0.2, 0], tm, { tile: 1, cast: false }); B(g, [0.025, 0.025, 0.3], [-0.12, y + 0.65, 0], tm, { tile: 1, cast: false }); }
     const head = new THREE.Group(); head.position.set(0, H + 0.25, 0); g.add(head); head.lookAt(0, 0.4, 0);   // Object3D.lookAt points +z at the (world) target, the lamp panel faces +z
     B(head, [1.7, 0.95, 0.35], [0, 0, 0], tm, { tile: 1 }); B(head, [1.9, 0.07, 0.5], [0, 0.53, 0.05], tm, { tile: 1 });
-    const lampM = new THREE.MeshStandardMaterial({ color: 0x111111, emissive: 0xfff0d2, emissiveIntensity: mode === 'dead' ? 0.0 : 3.2, toneMapped: false });
+    const lampM = new THREE.MeshStandardMaterial({ color: 0x111111, emissive: 0xfff0d2, emissiveIntensity: mode === 'dead' ? 0.0 : 0.9, toneMapped: false });
     for (let i = 0; i < 3; i++) for (let j = 0; j < 2; j++) { const e = new THREE.Mesh(new THREE.CircleGeometry(0.2, 14), lampM); e.position.set(-0.55 + i * 0.55, -0.22 + j * 0.44, 0.19); head.add(e); }
     const target = new THREE.Vector3(0, 0.4, 0), from = new THREE.Vector3(x, H + 0.25, z), dir = target.clone().sub(from).normalize();
     let sp = null, h = null, bm = null;
     if (mode !== 'dead') {
       sp = new THREE.SpotLight(0xfff0d8, 170, 46, 0.62, 0.8, 1.5); sp.position.copy(from).addScaledVector(dir, 0.6); sp.target.position.copy(target); root.add(sp, sp.target);
-      h = halo(0xfff0d0, 3.4, 1.0); h.position.set(0, 0, 0.35); head.add(h);
+      h = halo(0xfff0d0, 2.0, 0.4); h.position.set(0, 0, 0.35); head.add(h);
       bm = beam(root, ups, from.clone().addScaledVector(dir, 0.5).toArray(), dir.toArray(), { length: from.distanceTo(target) + 1, radius: 3.4, k: 0.2, color: 0xfff0dc });
     }
     ups.push((t) => { const f = mode === 'flicker' ? flicker(t, { seed: 7, rate: 9, depth: 0.35, drop: 0.2, dropRate: 4, dropLen: 0.5 }) : mode === 'dead' ? 0 : flicker(t, { seed: ang * 3, rate: 3, depth: 0.04 });
-      lampM.emissiveIntensity = 3.2 * f; if (sp) sp.intensity = 170 * f; if (h) h.material.opacity = 0.4 + 0.6 * f; if (bm) bm.c.material.uniforms.uK.value = 0.2 * f; });
+      lampM.emissiveIntensity = 0.9 * f; if (sp) sp.intensity = 170 * f; if (h) h.material.opacity = 0.3 + 0.5 * f; if (bm) bm.c.material.uniforms.uK.value = 0.2 * f; });
     return g;
   };
   flood(Math.PI * 0.25, 12.5, 'on'); flood(Math.PI * 0.75, 12.5, 'flicker'); flood(Math.PI * 1.25, 12.5, 'on'); flood(Math.PI * 1.75, 12.5, 'dead');

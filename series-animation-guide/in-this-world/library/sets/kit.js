@@ -308,4 +308,18 @@ export function shingleMat(o = {}) {
   }, { normal: 2.0 });
 }
 
+
+// small rounded cobbles: domed stones (about 0.2 m across at tile 1.6 m), thin dark joints, matte damp finish. o: { base, lite, tile (metres per texture) }
+export function cobbleMat(o = {}) {
+  const lo = hs(o.base ?? 0x3a3c40), hi = hs(o.lite ?? 0x7a7c80), P = 8;
+  const m = pbr('cobble' + JSON.stringify(o), 256, (u, v) => {
+    const x = u * P, y = v * P, ix = Math.floor(x), iy = Math.floor(y); let f1 = 9, f2 = 9, cid = 0;
+    for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) { const cx = ix + i, cy = iy + j, wx = ((cx % P) + P) % P, wy = ((cy % P) + P) % P, px = cx + 0.15 + hashI(wx, wy, 1) * 0.7, py = cy + 0.15 + hashI(wx, wy, 2) * 0.7, d = Math.hypot(px - x, py - y); if (d < f1) { f2 = f1; f1 = d; cid = wx * 31 + wy; } else if (d < f2) f2 = d; }
+    const edge = f2 - f1, gap = edge < 0.07, dome = Math.min(1, edge / 0.45), tone = 0.55 + hashI(cid, 3, 5) * 0.6, warm = hashI(cid, 8, 9), n = fbm(u * 24, v * 24, 6, 3, 24);
+    let c = mixc(lo, hi, Math.min(1, tone * (0.7 + n * 0.5))); c = mixc(c, [c[0] * 1.15, c[1] * 1.0, c[2] * 0.85], warm * 0.5); const k = gap ? 0.28 : 0.8 + dome * 0.35;
+    return { c: [c[0] * k, c[1] * k, c[2] * k], h: gap ? 0 : 0.35 + dome * 0.6 + n * 0.1, r: gap ? 1 : 0.78 + n * 0.15 };
+  }, { normal: 1.8 });
+  return m;
+}
+
 export { surface, lightCone, halo, fogCards, rng, shade, flicker, fbm, noise2 };

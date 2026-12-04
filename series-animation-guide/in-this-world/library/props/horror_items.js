@@ -100,12 +100,12 @@ reg('people_phone', 'Phone with glowing screen', 'phone({ lines, time }) — can
 // ---------------------------------------------------------------- flashlight
 reg('people_flashlight', 'Flashlight with beam', 'flashlight({ flicker }) — upright, grip at origin; lightCone + SpotLight; flicker closed form', NIGHT.interior, PP, () => {
   const g = new THREE.Group(); g.add(room(-2.2, { wallColor: 0x8c8470 }));
-  const piv = new THREE.Group(); piv.position.set(0.0, 0.64, 1.3); piv.rotation.y = 0.35; g.add(piv);
-  const fl = flashlight({ flicker: 0.35, length: 3.6, radius: 1.1 }); fl.rotation.x = -Math.PI / 2 + 0.03; piv.add(fl);
+  const piv = new THREE.Group(); piv.position.set(0.0, 0.64, 1.3); piv.rotation.y = 0.0; g.add(piv);
+  const fl = flashlight({ flicker: 0.35, length: 3.6, radius: 1.1, haloSize: 0.22, spotK: 3 }); fl.rotation.x = -Math.PI / 2 + 0.03; piv.add(fl);
   const tw = surface('wood', { period: 1, color: 0x7a5232, dark: 0x4a3220, repeat: [1, 1], normal: 0.2 });
   add(g, box(1.1, 0.05, 0.6), tw, [0.0, 0.585, 1.3]); for (const sx of [-1, 1]) for (const sz of [-1, 1]) add(g, box(0.05, 0.58, 0.05), tw, [sx * 0.5, 0.29, 1.3 + sz * 0.25]);
-  g.add(pointLight(0x7f9cff, 5, 7, [1.3, 1.4, 1.5])); g.add(pointLight(0xffc890, 3, 6, [-0.9, 1.2, 1.5]));
-  return { obj: g, cam: { pos: [2.0, 0.95, 1.7], target: [0.0, 0.62, 0.2], fov: 42 }, update: ups(fl) };
+  g.add(pointLight(0x7f9cff, 6, 7, [1.0, 1.4, 1.9])); g.add(pointLight(0xffc890, 4, 6, [-0.9, 1.2, 1.5]));
+  return { obj: g, cam: { pos: [1.2, 1.0, 2.3], target: [0.0, 0.66, 0.9], fov: 46 }, update: ups(fl) };
 });
 
 // ---------------------------------------------------------------- candles
