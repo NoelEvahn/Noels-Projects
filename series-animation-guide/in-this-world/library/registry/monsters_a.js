@@ -4,6 +4,7 @@ import { surface, NIGHT, GRADE, halo, lightCone, fogCards, eyeMat } from '../sha
 import { makeR6, R6_PRESETS, R6_POSES } from '../people/r6.js';
 import { makeTallMother, TALL_MOTHER_POSES } from '../monsters/tall_mother.js';
 import { makeGrinner, GRINNER_POSES } from '../monsters/grinner.js';
+import { makeChoir, CHOIR_POSES } from '../monsters/choir.js';
 
 export const ITEMS = [];
 
@@ -93,12 +94,12 @@ const tallScene = (posefn, { d = 0, porchOpts, extra, camera, fogK = 0.28, key =
 
 // ================================================================= THE GRINNER
 // night street: asphalt, a kerb, one sodium lamp with a cone, mist. She/he stands in the lamp's edge, the teeth catch the light.
-const grinScene = (posefn, { camera, victim, extra, lampX = -2.4, fogK = 0.3, key = 0xc8d4ff, keyK = 120, keyPos = [-3, 3.5, 6], keyTarget = [0, 1.8, 0], rimK = 150 } = {}) => ({
+const monScene = (make, posefn, { camera, victim, extra, lampX = -2.4, fogK = 0.3, key = 0xc8d4ff, keyK = 120, keyPos = [-3, 3.5, 6], keyTarget = [0, 1.8, 0], rimK = 150 } = {}) => ({
   stage: { ...NIGHT.moon, keyI: 0.25, hemiI: 0.2, env: 0.1 }, post: { ...GRADE.moon, bloom: 1.0, vignette: 0.55 },
   build() {
     const g = new THREE.Group();
     const ground = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), surface('asphalt', { repeat: [8, 8] })); ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; g.add(ground);
-    const m = makeGrinner(); g.add(m.root);
+    const m = make(); g.add(m.root);
     g.add(spot(key, keyK, keyPos, keyTarget, 0.6, true)); g.add(spot(0x7a98ff, rimK, [3.5, 5.5, -3.2], [0, 2, 0], 0.7)); g.add(spot(0x5a78e0, rimK * 0.6, [-4, 3.5, -2.5], [0, 1.8, 0], 0.8)); g.add(spot(0xffa860, rimK * 1.6, [3.2, 4.5, -5], [0, 1.8, 0], 0.7));
     const cone = lightCone({ length: 7, radius: 2.0, intensity: 0.35, color: 0xffd8a0 }); cone.position.set(lampX, 7, 0.8); g.add(cone);
     const lamp = halo(0xffd890, 1.0, 1.3); lamp.position.set(lampX, 7, 0.8); g.add(lamp);
@@ -109,12 +110,26 @@ const grinScene = (posefn, { camera, victim, extra, lampX = -2.4, fogK = 0.3, ke
   },
 });
 {
-  const mk = (id, title, note, posefn, o = {}) => ITEMS.push({ id, cat: 'monsters_a', title, note, ...grinScene(posefn, o) });
+  const mk = (id, title, note, posefn, o = {}) => ITEMS.push({ id, cat: 'monsters_a', title, note, ...monScene(makeGrinner, posefn, o) });
   mk('monsters_a_grinner_hero', 'The Grinner: hero shot', 'idle; night street, sodium lamp', (t) => GRINNER_POSES.idle(t), { camera: { pos: [1.2, 1.1, 8.0], target: [0, 1.5, 0], fov: 40 } });
   mk('monsters_a_grinner_face', 'The Grinner: face', 'close-up of the wall of square teeth, slit eyes', (t) => ({ ...GRINNER_POSES.idle(t), lean: 0.5, hx: 0.05 }), { camera: { pos: [0.4, 2.7, 5.4], target: [0, 2.45, 0.9], fov: 26 }, keyPos: [-1.5, 3.4, 5], keyTarget: [0, 2.4, 0.9], keyK: 90 });
   mk('monsters_a_grinner_grin', 'The Grinner: the grin', 'grin(t): head back, jaw hinged wide, then snaps shut', (t) => GRINNER_POSES.grin(t + 1.6), { camera: { pos: [1.5, 1.7, 6.5], target: [0, 2.2, 0], fov: 42 } });
   mk('monsters_a_grinner_reach', 'The Grinner: reach', 'right arm reaching toward the viewer', (t) => GRINNER_POSES.reach(1.5 + 0.15 * Math.sin(t)), { camera: { pos: [1.6, 1.5, 6.2], target: [-0.2, 1.7, 0.8], fov: 44 } });
   mk('monsters_a_grinner_walk', 'The Grinner: knuckle-walk', 'walk(t): heavy knuckle-walk, arms swing and drag', (t) => GRINNER_POSES.walk(t), { camera: { pos: [5.5, 1.5, 6.0], target: [0, 1.6, 0], fov: 42 } });
-  ITEMS.push({ id: 'monsters_a_grinner_scale', cat: 'monsters_a', title: 'The Grinner: scale shot with the hero', note: 'idle next to makeR6(R6_PRESETS.hero)', ...grinScene((t) => GRINNER_POSES.idle(t),
+  ITEMS.push({ id: 'monsters_a_grinner_scale', cat: 'monsters_a', title: 'The Grinner: scale shot with the hero', note: 'idle next to makeR6(R6_PRESETS.hero)', ...monScene(makeGrinner, (t) => GRINNER_POSES.idle(t),
     { camera: { pos: [0.5, 1.3, 9.0], target: [0.6, 1.5, 0.4], fov: 40 }, victim: (g) => { const h = heroR6(1.75, 1.7, 0.45); g.add(h.root); return (t) => h.pose({ ...R6_POSES.frozen(t), head: [-0.35, -0.75, 0] }); } }) });
+}
+
+
+// ================================================================= THE CHOIR
+{
+  const cs = (posefn, o = {}) => monScene(makeChoir, posefn, { key: 0xffd8c8, keyK: 190, keyPos: [-3.5, 3.0, 6.5], keyTarget: [0, 1.8, 0], rimK: 170, ...o });
+  const mk = (id, title, note, posefn, o = {}) => ITEMS.push({ id, cat: 'monsters_a', title, note, ...cs(posefn, o) });
+  mk('monsters_a_choir_hero', 'The Choir: hero shot', 'idle; every mouth murmuring, night street', (t) => CHOIR_POSES.idle(t + 0.4), { camera: { pos: [1.4, 1.3, 9.2], target: [0, 1.8, 0], fov: 40 } });
+  mk('monsters_a_choir_face', 'The Choir: the top mouth', 'call(t): the big mouth wide open, all the others calling', (t) => CHOIR_POSES.call(t + 1.2), { camera: { pos: [0.8, 3.6, 4.2], target: [0, 3.5, 0.2], fov: 32 }, keyPos: [-2.0, 4.2, 5.0], keyTarget: [0, 3.4, 0.2], keyK: 110 });
+  mk('monsters_a_choir_call', 'The Choir: call', 'call(t): the signature, all mouths open in rolling waves', (t) => CHOIR_POSES.call(t + 0.6), { camera: { pos: [1.8, 1.8, 8.0], target: [0, 1.9, 0], fov: 42 } });
+  mk('monsters_a_choir_reach', 'The Choir: tendril reach', 'reach(t): right tendril stretches toward the viewer', (t) => CHOIR_POSES.reach(1.5 + 0.1 * Math.sin(t)), { camera: { pos: [2.2, 1.4, 6.8], target: [-0.3, 1.6, 0.8], fov: 44 } });
+  mk('monsters_a_choir_loom', 'The Choir: loom', 'loom(t): bends down over the viewer, top mouth open', (t) => CHOIR_POSES.loom(t), { camera: { pos: [0.8, 1.2, 7.0], target: [0, 2.0, 0.6], fov: 44 } });
+  ITEMS.push({ id: 'monsters_a_choir_scale', cat: 'monsters_a', title: 'The Choir: scale shot with the hero', note: 'idle next to makeR6(R6_PRESETS.hero)', ...cs((t) => CHOIR_POSES.idle(t + 0.4),
+    { camera: { pos: [0.6, 1.3, 9.0], target: [0.5, 1.7, 0.4], fov: 40 }, victim: (g) => { const h = heroR6(2.0, 1.9, 0.5); g.add(h.root); return (t) => h.pose({ ...R6_POSES.frozen(t), head: [-0.45, -0.7, 0] }); } }) });
 }
