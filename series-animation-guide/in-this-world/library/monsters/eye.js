@@ -109,10 +109,16 @@ export function makeEye(opts = {}) {
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals(); return g;
   }
   // indexed (welded) lumps so the displacement stays closed and the normals are smooth (a plain Icosahedron is non-indexed = flat facets + cracks)
-  const lumpGeos = [0, 1, 2].map((i) => { const ico = new THREE.IcosahedronGeometry(1, low ? 3 : 4); ico.deleteAttribute('normal'); ico.deleteAttribute('uv'); const g = displace(mergeVertices(ico, 1e-4), 0.2, 1.5, 11 + i * 5), pp = g.attributes.position, uv = new Float32Array(pp.count * 2);
-    for (let k = 0; k < pp.count; k++) { const x = pp.getX(k), y = pp.getY(k), z = pp.getZ(k); uv[k * 2] = x * 0.4 + z * 0.3 + i * 0.37; uv[k * 2 + 1] = y * 0.4 - z * 0.2 + i * 0.21; }
-    g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); return g; });
+  const lumpGeos = [0, 1, 2].map((i) => { const ico = new THREE.IcosahedronGeometry(1, low ? 3 : 4); ico.deleteAttribute('normal'); ico.deleteAttribute('uv');
+    const g = displace(displace(mergeVertices(ico, 1e-4), 0.2, 1.5, 11 + i * 5), 0.05, 4.5, 31 + i), pp = g.attributes.position, nn = g.attributes.normal, col = new Float32Array(pp.count * 3);
+    for (let k = 0; k < pp.count; k++) {          // triplanar vertex shading (no UV stretching): darker pockets, lit tops
+      const x = pp.getX(k), y = pp.getY(k), z = pp.getZ(k), ax = Math.abs(nn.getX(k)), ay = Math.abs(nn.getY(k)), az = Math.abs(nn.getZ(k)), sm = ax + ay + az + 1e-6, sd = 7 + i;
+      const f = (fbm(y * 3 + sd, z * 3, sd, 4) * ax + fbm(x * 3 + sd, z * 3, sd + 2, 4) * ay + fbm(x * 3 + sd, y * 3, sd + 4, 4) * az) / sm, v = clamp(0.45 + f * 0.95 + 0.18 * y, 0.35, 1.15);
+      col[k * 3] = v; col[k * 3 + 1] = v; col[k * 3 + 2] = v * 1.04;
+    }
+    g.setAttribute('color', new THREE.BufferAttribute(col, 3)); return g; });
   const lumpMat = cloudMat.clone(); lumpMat.bumpScale = 0.7; lumpMat.map = cloudTex;
+  const lumpMatV = new THREE.MeshStandardMaterial({ vertexColors: true, color: 0x9a9cb4, roughness: 1, metalness: 0, emissive: 0x120a22, emissiveIntensity: 0.5 });
   const puffMat = new THREE.SpriteMaterial({ map: puffTex(), color: 0x3c4058, transparent: true, opacity: 0.5, depthWrite: false });
   function mkLid(sign, Rl, lonMax, latOpen, seed) {
     const pivot = new THREE.Group(); ball.parent.add(pivot);
