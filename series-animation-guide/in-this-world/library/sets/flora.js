@@ -46,28 +46,62 @@ export function bareTree({ h = 7, seed = 1, spread = 0.6, thick = 1, bark = {}, 
   const m = new THREE.Mesh(geo, barkMat({ ...bark, h: h * 0.8 })); m.castShadow = true; m.receiveShadow = true; return m;
 }
 
-// dark conifer geometry: trunk + drooping tiers with displaced rims + vertex colours (dark root -> faint moonlit tip). detail 'high' | 'low'
-let _pine = {};
-function pineGeo(detail = 'high', seed = 1) {
-  const key = detail + seed; if (_pine[key]) return _pine[key];
-  const r = rng(seed * 7 + 3), hi = detail === 'high', parts = [], H = 11, tiers = hi ? 9 : 5;
-  const trunk = new THREE.CylinderGeometry(0.16, 0.34, H * 0.9, 6, 1); trunk.translate(0, H * 0.45, 0); const tc = trunk.attributes.position.count; const cc = new Float32Array(tc * 3); for (let i = 0; i < tc; i++) { cc[i * 3] = 0.1; cc[i * 3 + 1] = 0.07; cc[i * 3 + 2] = 0.05; } trunk.setAttribute('color', new THREE.BufferAttribute(cc, 3)); parts.push(trunk);
-  for (let i = 0; i < tiers; i++) {
-    const k = i / (tiers - 1), rad = 3.0 * (1 - k * 0.82) + 0.25, hh = H * (hi ? 0.24 : 0.34) * (1 - k * 0.3), y = 1.6 + k * (H - 2.9);
-    const c = new THREE.ConeGeometry(rad, hh, hi ? 12 : 7, hi ? 3 : 1, true); const p = c.attributes.position, col = new Float32Array(p.count * 3);
-    for (let j = 0; j < p.count; j++) { const x = p.getX(j), yy = p.getY(j), z = p.getZ(j), edge = Math.hypot(x, z) / rad, a = Math.atan2(z, x); const sc = 1 + (noise2(a * 3 + i * 5, yy * 0.8, seed, 0) - 0.5) * 0.45 * edge + Math.sin(a * 9 + i) * 0.07 * edge; p.setXYZ(j, x * sc, yy - edge * edge * 0.45, z * sc);
-      const f = 0.3 + 0.7 * ((yy + hh / 2) / hh), g0 = 0.05 + 0.04 * k, t = Math.max(0, 1 - edge * 1.1) * 0.0 + (0.5 + 0.5 * (yy / hh + 0.5)) * 0.06; col[j * 3] = (0.035 + 0.02 * f) + t * 0.5; col[j * 3 + 1] = (0.07 + 0.07 * f) + t; col[j * 3 + 2] = (0.06 + 0.05 * f) + t * 0.8; }
-    c.setAttribute('color', new THREE.BufferAttribute(col, 3)); c.rotateY(r() * TAU); c.translate(0, y + hh / 2, 0); parts.push(c);
-  }
-  const g = mergeGeometries(parts.map((q) => (q.index ? q.toNonIndexed() : q)), false); g.computeVertexNormals(); _pine[key] = g; return g;
+// conifer: trunk (bark) + whorls of drooping needle fronds (alpha-cut needle sprig texture, so branches have real silhouettes, not flat facets).
+// One material, one atlas: left half bark, right half needle sprig. palette 'night' (dark, moonlit) | 'day' (fresh green). detail 'high' | 'low'.
+let _pineAtlas = null;
+function pineAtlas() {
+  if (_pineAtlas) return _pineAtlas;
+  const c = document.createElement('canvas'); c.width = 256; c.height = 256; const g = c.getContext('2d'), r = rng(91);
+  // bark (left half): vertical plates and furrows
+  g.fillStyle = '#4a3a30'; g.fillRect(0, 0, 128, 256);
+  for (let i = 0; i < 520; i++) { const x = r() * 128, y = r() * 256, w = 1 + r() * 4, h = 8 + r() * 40, k = 0.5 + r() * 0.9; g.fillStyle = `rgba(${Math.floor(60 * k)},${Math.floor(44 * k)},${Math.floor(34 * k)},${0.35 + r() * 0.4})`; g.fillRect(x, y, w, h); }
+  for (let i = 0; i < 70; i++) { const x = r() * 128; g.fillStyle = 'rgba(14,10,8,0.6)'; g.fillRect(x, 0, 1 + r() * 2, 256); }
+  for (let i = 0; i < 160; i++) { g.fillStyle = `rgba(${150 + r() * 40},${120 + r() * 30},${96},0.14)`; g.fillRect(r() * 128, r() * 256, 2 + r() * 3, 3 + r() * 10); }
+  // needle sprig (right half, transparent background): a stem with paired needle rows, tapering to the tip
+  g.save(); g.beginPath(); g.rect(128, 0, 128, 256); g.clip();
+  g.lineCap = 'round'; const cx = 192;
+  g.strokeStyle = '#5a4a34'; g.lineWidth = 3; g.beginPath(); g.moveTo(cx, 256); g.lineTo(cx, 6); g.stroke();
+  for (let y = 250; y > 8; y -= 2.1) { const u = 1 - y / 256, L = (52 - u * 30) * (0.8 + r() * 0.4), tone = 0.55 + r() * 0.45;
+    for (const s of [-1, 1]) { const a = s * (1.0 - u * 0.25 + (r() - 0.5) * 0.35), ex = cx + Math.sin(a) * L, ey = y - Math.cos(a) * L * 0.55 - 6; g.strokeStyle = `rgb(${Math.floor(120 * tone)},${Math.floor(165 * tone)},${Math.floor(120 * tone)})`; g.lineWidth = 1.5 + r() * 0.8; g.beginPath(); g.moveTo(cx, y); g.lineTo(ex, ey); g.stroke(); } }
+  g.restore();
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; t.wrapS = t.wrapT = THREE.RepeatWrapping; _pineAtlas = t; return t;
 }
+let _pine = {};
+function pineGeo(detail = 'high', seed = 1, palette = 'night') {
+  const key = detail + seed + palette; if (_pine[key]) return _pine[key];
+  const r = rng(seed * 7 + 3), hi = detail === 'high', H = 11, tiers = hi ? 15 : 8, parts = [], day = palette === 'day';
+  const col = (g, f) => { const n = g.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) { const c = f(g.attributes.position.getX(i), g.attributes.position.getY(i), g.attributes.position.getZ(i), g.attributes.uv.getY(i)); a[i * 3] = c[0]; a[i * 3 + 1] = c[1]; a[i * 3 + 2] = c[2]; } g.setAttribute('color', new THREE.BufferAttribute(a, 3)); return g; };
+  // trunk: bark half of the atlas, v repeats with height
+  const trunk = new THREE.CylinderGeometry(0.14, 0.34, H * 0.95, hi ? 10 : 6, hi ? 6 : 1, true); trunk.translate(0, H * 0.475, 0);
+  { const uv = trunk.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, 0.02 + uv.getX(i) * 0.46, uv.getY(i) * 4); }
+  parts.push(col(trunk, () => (day ? [0.55, 0.45, 0.4] : [0.55, 0.5, 0.46])));
+  const lo = day ? [0.3, 0.52, 0.26] : [0.1, 0.16, 0.12], hiC = day ? [0.55, 0.8, 0.38] : [0.3, 0.42, 0.34];
+  for (let i = 0; i < tiers; i++) {
+    const k = i / (tiers - 1), L = 2.9 * (1 - k * 0.86) + 0.35, y = 1.3 + k * (H - 2.4), nb = Math.max(5, Math.round((hi ? 10 : 7) * (1 - k * 0.45))), off = r() * 6.28, layers = hi ? 2 : 1;
+    for (let q = 0; q < layers; q++) for (let b = 0; b < nb; b++) {
+      const a = off + (b + q * 0.5 + (r() - 0.5) * 0.3) / nb * 6.2832, len = L * (0.82 + r() * 0.3), wd = Math.max(0.28, L * 0.34) * (0.9 + r() * 0.3), yy = y + q * 0.28 + (r() - 0.5) * 0.25, droop = 0.55 + 0.3 * (1 - k), segs = hi ? 4 : 2, tone = 0.8 + r() * 0.4;
+      const ca = Math.cos(a), sa = Math.sin(a), pos = [], uv = [], clr = [], idx = [];
+      for (let sgi = 0; sgi <= segs; sgi++) {
+        const u = sgi / segs, px = ca * len * u, pz = sa * len * u, py = yy + len * (0.14 * u - droop * u * u * 0.55), w = wd * (0.28 + 0.72 * Math.sin(Math.PI * Math.min(1, 0.18 + u * 0.82))) * (1 - u * 0.25);
+        for (const s of [-1, 1]) { pos.push(px - sa * s * w, py - w * 0.28, pz + ca * s * w); uv.push(0.5 + 0.02 + (s < 0 ? 0 : 0.46), u); const m = 0.55 + 0.6 * u; clr.push(...[0, 1, 2].map((c) => (lo[c] + (hiC[c] - lo[c]) * m) * tone)); }
+        if (sgi) { const bI = (sgi - 1) * 2; idx.push(bI, bI + 1, bI + 2, bI + 1, bI + 3, bI + 2); }
+      }
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(clr, 3)); g.setIndex(idx); parts.push(g);
+    }
+  }
+  // leader tip: two crossed upright cards
+  for (let q = 0; q < 2; q++) { const g = new THREE.PlaneGeometry(0.7, 1.7); g.translate(0, 0.85 + H - 1.4, 0); g.rotateY(q * Math.PI / 2); col(g, (x, yv, z, v) => hiC.map((c, i) => c * 0.9)); parts.push(g); const uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, 0.5 + 0.02 + uv.getX(i) * 0.46, uv.getY(i)); }
+  const g = mergeGeometries(parts.map((q) => { const n = q.index ? q.toNonIndexed() : q; return n; }), false); g.computeVertexNormals();
+  _pine[key] = g; return g;
+}
+let _pineMat = {};
 // instanced pine stand: positions [[x,z,scale]...] (or `area` + count); y via heightFn. Returns InstancedMesh (+ userData.update).
-export function pines({ pts = null, area = null, count = 60, scale = [0.8, 1.5], seed = 3, heightFn = null, detail = 'high', avoid = null, tint = 1 } = {}) {
+export function pines({ pts = null, area = null, count = 60, scale = [0.8, 1.5], seed = 3, heightFn = null, detail = 'high', avoid = null, tint = 1, palette = 'night' } = {}) {
   const r = rng(seed), list = [];
   if (pts) pts.forEach(([x, z, s]) => list.push([x, z, s ?? scale[0] + (scale[1] - scale[0]) * r()]));
   else { const [x0, z0, x1, z1] = area; let tries = 0; while (list.length < count && tries++ < count * 20) { const x = x0 + (x1 - x0) * r(), z = z0 + (z1 - z0) * r(); if (avoid && avoid(x, z)) continue; list.push([x, z, scale[0] + (scale[1] - scale[0]) * r()]); } }
-  const m = swayify(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, side: THREE.DoubleSide, flatShading: false }), 0.02, 11);
-  const im = new THREE.InstancedMesh(pineGeo(detail, 1 + (seed % 3)), m, list.length), d = new THREE.Object3D(), c = new THREE.Color();
+  const mk = palette + detail; if (!_pineMat[mk]) _pineMat[mk] = swayify(new THREE.MeshStandardMaterial({ vertexColors: true, map: pineAtlas(), alphaTest: 0.42, roughness: 0.92, side: THREE.DoubleSide }), 0.02, 11);
+  const im = new THREE.InstancedMesh(pineGeo(detail, 1 + (seed % 3), palette), _pineMat[mk], list.length), d = new THREE.Object3D(), c = new THREE.Color();
   list.forEach(([x, z, s], i) => { d.position.set(x, heightFn ? heightFn(x, z) - 0.1 : -0.1, z); d.rotation.set((r() - 0.5) * 0.06, r() * TAU, (r() - 0.5) * 0.06); d.scale.set(s * (0.85 + r() * 0.3), s * (0.9 + r() * 0.3), s * (0.85 + r() * 0.3)); d.updateMatrix(); im.setMatrixAt(i, d.matrix); const v = (0.7 + r() * 0.6) * tint; im.setColorAt(i, c.setRGB(v, v, v)); });
   im.castShadow = detail === 'high'; im.receiveShadow = true; im.frustumCulled = false; im.userData.update = updateFlora; return im;
 }
