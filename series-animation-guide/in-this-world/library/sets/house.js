@@ -124,7 +124,8 @@ export function heroHouse(o = {}) {
   const yG = [0, F2], yU = [F2, TOP + 0.25];
   // front (z=0): living | hall | kitchen
   wr({ axis: 'x', c: -0.125, from: -5, to: HX, y0: 0, y1: F2, t: Wext, holes: [{ u0: -4.2, u1: -2.2, v0: 0.85, v1: 2.15 }], A, B: m.living });
-  wr({ axis: 'x', c: -0.125, from: HX, to: HX2, y0: 0, y1: F2, t: Wext, holes: [{ u0: -0.5, u1: 0.5, v0: 0, v1: 2.15 }, { u0: -0.5, u1: 0.5, v0: 2.27, v1: 2.55 }], A, B: m.hall });
+  wr({ axis: 'x', c: -0.125, from: HX, to: HX2, y0: 0, y1: F2, t: Wext, holes: [{ u0: -0.5, u1: 0.5, v0: 0, v1: 2.55 }], A, B: m.hall });   // one opening (door + transom): two stacked holes made the 2nd piece cover the door
+  B(g, [1.0, 0.12, 0.25], [0, 2.21, -0.125], m.white, { tile: 1 });   // transom bar between door and fanlight
   wr({ axis: 'x', c: -0.125, from: HX2, to: 5, y0: 0, y1: F2, t: Wext, holes: [{ u0: 2.6, u1: 3.8, v0: 1.0, v1: 2.1 }], A, B: m.kitchenUp });
   wr({ axis: 'x', c: -0.125, from: -5, to: HX, y0: F2, y1: TOP + 0.25, t: Wext, holes: [{ u0: -4.2, u1: -2.2, v0: 3.85, v1: 5.1 }], A, B: m.bedroom });
   wr({ axis: 'x', c: -0.125, from: HX, to: HX2, y0: F2, y1: TOP + 0.25, t: Wext, holes: [{ u0: -0.55, u1: 0.55, v0: 3.85, v1: 5.1 }], A, B: m.hall });
@@ -198,7 +199,7 @@ export function heroHouse(o = {}) {
   out.tvOn = tvOn; if (interior) furnish(out, o);
   // placeholder front door (stand-in; the real door unit replaces it)
   if (placeholderDoor) { const d = new THREE.Group(); d.position.set(0, 0, -0.12); g.add(d); const hg = new THREE.Group(); hg.position.set(-0.5, 0, 0); hg.rotation.y = -doorOpen; d.add(hg);
-    const dp = new THREE.MeshBasicMaterial({ color: 0xff00ff });
+    const dp = S('plaster', { color: 0x4a9a70, dark: 0x1e5038, stain: 0x0a1a10, size: 128 });
     const lf = M(hg, wbox(1.0, 2.15, 0.06, 1.2, [0, 0, 0]), dp, [0.5, 1.075, 0], [0, 0, 0], { cast: true }); for (const yy of [0.55, 1.62]) { B(hg, [0.7, yy < 1 ? 0.8 : 0.6, 0.02], [0.5, yy, 0.035], dp, { tile: 1, cast: false }); B(hg, [0.7, yy < 1 ? 0.8 : 0.6, 0.02], [0.5, yy, -0.035], dp, { tile: 1, cast: false }); }
     sphM(hg, 0.04, m.brass, [0.9, 1.05, 0.06], { w: 8, h: 6 }); sphM(hg, 0.04, m.brass, [0.9, 1.05, -0.06], { w: 8, h: 6 }); const kn = new THREE.Mesh(new THREE.TorusGeometry(0.05, 0.01, 6, 14), m.brass); kn.position.set(0.5, 1.6, 0.06); hg.add(kn);
     const ge = new THREE.Mesh(new THREE.PlaneGeometry(0.88, 0.014), new THREE.MeshBasicMaterial({ color: 0xffb060, toneMapped: false, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false })); ge.rotation.x = -Math.PI / 2; ge.position.set(0, 0.012, -0.3); g.add(ge); ups.push((t) => { ge.material.opacity = 0.55 + 0.35 * flicker(t, { seed: 3, rate: 5, depth: 0.2 }); });

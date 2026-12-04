@@ -30,16 +30,16 @@ let _M = null;
 function MATS() {
   if (_M) return _M;
   const snowN = procMaps('plaster', { size: 256, color: 0xffffff, dark: 0xe4ecf6, seed: 4, normal: 0.8 });
-  const snow = new THREE.MeshStandardMaterial({ color: 0xf8fbff, roughness: 0.9, normalMap: snowN.normalMap, normalScale: new THREE.Vector2(0.35, 0.35) });
+  const snow = new THREE.MeshStandardMaterial({ color: 0xdde8f4, roughness: 0.9, normalMap: snowN.normalMap, normalScale: new THREE.Vector2(0.35, 0.35) });
   snowN.normalMap.repeat.set(2, 2);
   _M = {
     snow,
     ice: new THREE.MeshPhysicalMaterial({ color: 0x9fdcff, roughness: 0.1, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.08, transparent: true, opacity: 0.9, emissive: 0x1d5a90, emissiveIntensity: 0.45, envMapIntensity: 1.6 }),
     ball: new THREE.MeshPhysicalMaterial({ color: 0xd8f3ff, roughness: 0.16, clearcoat: 1, clearcoatRoughness: 0.06, emissive: 0x3a86c0, emissiveIntensity: 0.3, envMapIntensity: 1.8 }),
-    stone: mk('stone', { repeat: [1, 1], size: 256, color: 0x9a958c, dark: 0x4a4640, seed: 12 }),
-    wood: mk('wood', { repeat: [1, 1], size: 256, color: 0x9a6a3c, dark: 0x3a2412, seed: 5 }),
-    darkWood: mk('wood', { repeat: [1, 1], size: 256, color: 0x5a3c26, dark: 0x24160c, seed: 8 }),
-    shingle: mk('wood', { repeat: [1, 1], size: 256, color: 0x6a4a3a, dark: 0x2a1a12, seed: 9, tint: 0xcfc0b8 }),
+    stone: mk('stone', { repeat: [1, 1], size: 256, color: 0xc4beb2, dark: 0x7a7468, seed: 12 }),
+    wood: mk('wood', { repeat: [1, 1], size: 256, color: 0xd09a60, dark: 0x7a5530, seed: 5 }),
+    darkWood: mk('wood', { repeat: [1, 1], size: 256, color: 0x9a7048, dark: 0x4a3220, seed: 8 }),
+    shingle: mk('wood', { repeat: [1, 1], size: 256, color: 0x8a6450, dark: 0x4a3226, seed: 9, tint: 0xe0d0c4 }),
     iron: new THREE.MeshStandardMaterial({ color: 0x3a3c40, roughness: 0.5, metalness: 0.75 }),
     brass: new THREE.MeshStandardMaterial({ color: 0xc89a3a, roughness: 0.35, metalness: 0.85 }),
     rope: new THREE.MeshStandardMaterial({ color: 0xc8b48a, roughness: 0.95 }),
@@ -47,7 +47,7 @@ function MATS() {
   };
   return _M;
 }
-const paint = (hex, seed = 1) => mk('wood', { repeat: [1, 1], size: 256, color: 0xece0cc, dark: 0xa89878, seed, tint: hex });
+const paint = (hex, seed = 1) => mk('wood', { repeat: [1, 1], size: 256, color: 0xf6ecd8, dark: 0xd0c0a0, seed, tint: hex });
 export function makeIceBall(r = 0.4) { const m = new THREE.Mesh(new THREE.SphereGeometry(r, 28, 18), MATS().ball); m.castShadow = true; return m; }
 const solid = (hex, o = {}) => new THREE.MeshStandardMaterial({ color: hex, roughness: 0.8, ...o });
 
@@ -82,7 +82,7 @@ export function winterPlateau(opts = {}) {
     let m = 99; for (const [x0, z0, x1, z1] of segs) { const vx = x1 - x0, vz = z1 - z0, t = clamp(((x - x0) * vx + (z - z0) * vz) / (vx * vx + vz * vz), 0, 1); m = Math.min(m, Math.hypot(x - x0 - vx * t, z - z0 - vz * t)); }
     return m;
   };
-  const snowW = lin(0xdfe9f5), snowS = lin(0xb4cbe6), path = lin(0xa9bcd6), iceA = lin(0xa4e0ff), iceB = lin(0x2a8ad0), rock = lin(0x5a5852), rockL = lin(0x8a8478);
+  const snowW = lin(0xbccde2), snowS = lin(0x8ea8cc), path = lin(0x8a9fbc), iceA = lin(0xa4e0ff), iceB = lin(0x2a8ad0), rock = lin(0x5a5852), rockL = lin(0x8a8478);
   const color = (x, y, z, ny) => {
     const g = F(x / 3, z / 3, 9, 3), r = Math.hypot(x, z);
     let c = mix3(snowW, snowS, clamp((1 - ny) * 2.5 + (g - 0.5) * 0.35, 0, 1));
@@ -299,7 +299,7 @@ export function buildIceVillage(opts = {}) {
   updFlags(0);
 
   // ---- rocks and snowy pines on the cliff lip (frame the view)
-  { const rockG = new THREE.IcosahedronGeometry(1, 1); const rm = new THREE.InstancedMesh(rockG, mk('stone', { repeat: [1, 1], size: 256, color: 0x8a8478, dark: 0x3a3630, seed: 30 }), 26), Rm = new THREE.Matrix4(), rq = new THREE.Quaternion();
+  { const rockG = new THREE.IcosahedronGeometry(1, 1); const rm = new THREE.InstancedMesh(rockG, mk('stone', { repeat: [1, 1], size: 256, color: 0xc4beb2, dark: 0x7a7468, seed: 30 }), 26), Rm = new THREE.Matrix4(), rq = new THREE.Quaternion();
     for (let i = 0; i < 26; i++) { const a = (R() * 1.1 + 0.95) * PI, rr = 40 + R() * 7, x = cos(a) * rr, z = sin(a) * rr, s = 0.6 + R() * 1.6; rq.setFromEuler(new THREE.Euler(R() * 3, R() * 3, R() * 3)); Rm.compose(new THREE.Vector3(x, H(x, z) + s * 0.25, z), rq, new THREE.Vector3(s * 1.2, s * 0.8, s)); rm.setMatrixAt(i, Rm); } rm.castShadow = true; group.add(rm); }
 
   // ---- animation ----

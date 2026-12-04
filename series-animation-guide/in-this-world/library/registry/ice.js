@@ -15,16 +15,17 @@ ITEMS.push({ id: 'ice_mountains_day', cat: 'ice', title: 'Snowy mountain range (
 
 // ---------------------------------------------------------------- village
 import { buildIceVillage } from '../sets/ice_town.js';
-const VDAY = { ...DAY.snow, ground: null, fog: [0xdbe7f4, 900, 4200], keyI: 1.7, hemiI: 0.75, env: 0.45, shadow: { size: 2048, extent: 80 } };
+const VDAY = { ...DAY.snow, ground: null, fog: [0xdbe7f4, 900, 4200], keyI: 2.3, hemiI: 0.85, env: 0.5, shadow: { size: 2048, extent: 80 } };
+const ICE_PEAKS = [{ x: -700, z: -1000, R: 520, H: 900 }, { x: 150, z: -1500, R: 700, H: 1050 }, { x: 900, z: -900, R: 480, H: 840 }, { x: -1400, z: -300, R: 520, H: 760 }, { x: 1500, z: -100, R: 560, H: 800 }, { x: -1100, z: 900, R: 520, H: 780 }, { x: 1000, z: 1100, R: 520, H: 720 }, { x: -250, z: -700, R: 330, H: 700 }, { x: 560, z: -480, R: 260, H: 620 }, { x: -2000, z: -1400, R: 800, H: 1100 }, { x: 1900, z: -1300, R: 800, H: 1050 }];
 function iceWorld({ mood = 'normal', people = true, steamLift = 0, peaks = true } = {}) {
   const g = new THREE.Group(), v = buildIceVillage({ mood, people }); g.add(v.group);
   const steam = makeSteamSea({ y: -34, lift: steamLift, radius: 3000, color: mood === 'horror' ? 0xb89a98 : 0xf3f7ff, opacity: mood === 'horror' ? 0.8 : 0.62 }); g.add(steam);
-  let mt = null; if (peaks) { mt = makeMountainRange({ peaks: 'ring', size: 4200, res: 300, baseY: -520, snowLine: 330, treeLine: 150, pines: 0, seed: 9 }); g.add(mt.group); }
+  let mt = null; if (peaks) { mt = makeMountainRange({ peaks: ICE_PEAKS, size: 4600, res: 320, baseY: -520, snowLine: 330, treeLine: 150, pines: 0, seed: 9 }); g.add(mt.group); }
   return { g, v, steam, update: (t, cam) => { v.update(t, cam); steam.userData.update(t, cam); } };
 }
 ITEMS.push({ id: 'ice_village_hero', cat: 'ice', title: 'Icy mountain village (day, hero)', note: 'lively sunny village on the peak: pits, benches, shrine, steam sea, peaks', stage: VDAY, post: GRADE.sunny,
   build({ stage }) {
     tune(stage, 80, 400); stage.keyDir = [-0.55, 0.7, 0.55];
     const w = iceWorld();
-    return { obj: w.g, cam: { pos: [14, 15, 52], target: [0, 5, -22], fov: 60, keyDist: 120 }, update: w.update };
+    return { obj: w.g, cam: { pos: [-16, 3.6, 42], target: [8, 6.5, -16], fov: 62, keyDist: 120 }, update: w.update };
   } });

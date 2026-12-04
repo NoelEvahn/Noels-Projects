@@ -175,7 +175,7 @@ export function shoe(o = {}) {
   part(Wd * 0.94, toeH, L * (kind === 'flat' ? 0.58 : 0.46), 0.03 * k, upM, 0, top + toeH / 2, L * (kind === 'flat' ? 0.19 : 0.26));       // toe box
   // dark opening at the top of the ankle block
   const openZ = -L * (kind === 'flat' ? 0.28 : 0.22);
-  part(Wd * 0.62, 0.006 * k, L * (kind === 'flat' ? 0.3 : 0.3), 0.002, inM, 0, top + rearH + 0.002 * k, openZ + (kind === 'flat' ? L * 0.05 : 0));
+  part(Wd * 0.5, 0.006 * k, L * (kind === 'flat' ? 0.24 : 0.24), 0.002, inM, 0, top + rearH + 0.002 * k, openZ + (kind === 'flat' ? L * 0.05 : 0));
   if (kind === 'boot') {
     part(Wd * 1.0, H * 0.28, L * 0.52, 0.012 * k, trimM, 0, top + rearH - H * 0.14, -L * 0.22);      // cuff band
     part(Wd * 1.0, H * 0.22, L * 0.5, 0.01 * k, darkM, 0, top + H * 0.11, L * 0.26);               // rubber toe rand
@@ -217,7 +217,7 @@ export function shoePile(kind = 'family', { seed = 3 } = {}) {
     // on its side, toe angled out
     const pivot = new THREE.Group(); pivot.add(s); s.position.y = 0; pivot.rotation.set(0, 1.0, Math.PI / 2); pivot.position.set(0.0, 0.0625, 0); g.add(pivot);
     // a lone sock beside it
-    add(g, rbox(0.075, 0.05, 0.2, 0.02), mat(0x9a968c, { rough: 1 }), [0.22, 0.027, 0.08], [0, 0.5, 0]);
+    add(g, rbox(0.075, 0.05, 0.2, 0.02), mat(0x6a665c, { rough: 1 }), [0.22, 0.027, 0.08], [0, 0.5, 0]);
   } else {
     put(boot(1), -0.6, -0.13, 0.12); put(boot(2), -0.5, 0.15, -0.2);
     put(shoe({ kind: 'flat', color: 0xb84a6a, sole: 0x3a2a30, size: 1.0, seed: 3 }), -0.02, 0.2, -0.3); put(shoe({ kind: 'flat', color: 0xb84a6a, sole: 0x3a2a30, size: 1.0, seed: 5 }), 0.12, -0.05, 0.5);
