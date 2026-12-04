@@ -218,7 +218,7 @@ export const INTERIOR_CAMS = {
   hall: { pos: [0.3, 1.55, -0.55], target: [-0.1, 1.35, -8.0], fov: 66, keyDist: 18 },
   hall_door: { pos: [0.15, 1.5, -7.6], target: [0, 1.3, 0], fov: 54, keyDist: 18 },
   stairs_up: { pos: [0.3, 1.15, -0.6], target: [-0.8, 3.4, -5.2], fov: 72, keyDist: 18 },
-  stairs_down: { pos: [-0.2, 3.95, -5.7], target: [0.1, 0.5, -0.6], fov: 70, keyDist: 18 },
+  stairs_down: { pos: [-0.95, 4.4, -5.6], target: [-0.95, 0.8, -1.4], fov: 72, keyDist: 18 },
   kitchen_fridge: { pos: [2.0, 1.5, -2.5], target: [4.3, 1.0, -5.4], fov: 68, keyDist: 18 },
   kitchen_sink: { pos: [3.3, 1.5, -5.9], target: [3.3, 1.2, 0], fov: 62, keyDist: 18 },
   living_window: { pos: [-3.3, 1.5, -6.0], target: [-3.2, 1.3, 0], fov: 62, keyDist: 18 },
