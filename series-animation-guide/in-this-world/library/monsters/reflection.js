@@ -17,7 +17,7 @@ const [HW, HH, HD] = R6_DIM.head;
 
 // ---- crack textures (alpha canvases): impact cracks, frosted panes, a few dark chipped panes
 const _ct = new Map();
-function crackTex(seed) {
+export function crackTex(seed) {
   if (_ct.has(seed)) return _ct.get(seed);
   const R = rng(seed * 977 + 11), W = 256, c = document.createElement('canvas'); c.width = c.height = W; const g = c.getContext('2d');
   g.fillStyle = 'rgba(176,206,232,0.07)'; g.fillRect(0, 0, W, W);

@@ -19,8 +19,8 @@ import { shadowCaster } from './shadowCaster.js';
 export const FX_STAGE = { ...STAGE_OPEN, hemiI: 0.9, keyI: 2.6, fillI: 0.5, fog: [0x16203a, 8, 60], shadow: { extent: 10, size: 2048 } };
 export const FX_POST = { ...GRADE.moon, bloom: 1.05, threshold: 0.75, vignette: 0.55, grain: 0.06 };
 export const FX_CAMS = {
-  alley: { pos: [0.4, 1.45, 5.6], target: [0.2, 1.5, -1.5], fov: 54, keyDist: 14 },
-  closeup: { pos: [-0.6, 1.7, 2.4], target: [-1.3, 1.5, -1.2], fov: 44, keyDist: 14 },
+  alley: { pos: [0.2, 1.55, 7.4], target: [-0.1, 1.7, -1.5], fov: 62, keyDist: 14 },
+  closeup: { pos: [-0.5, 1.7, 2.6], target: [-1.2, 1.55, -1.2], fov: 46, keyDist: 14 },
 };
 export function buildFxDemo({ hero = true, shadow = 'looming', seed = 5 } = {}) {
   const root = new THREE.Group(), ups = [];
@@ -39,7 +39,7 @@ export function buildFxDemo({ hero = true, shadow = 'looming', seed = 5 } = {}) 
   const flashL = new THREE.PointLight(0xaec4ff, 0, 22, 1.4); flashL.position.set(-1, 4, 2); root.add(flashL); L.userData.attach({ sky, lights: [{ light: flashL, gain: 70, base: 0 }] });
   ups.push((t, cam) => { L.userData.update(t, cam); paneM.emissiveIntensity = 3.5 * L.userData.k(t); });
   // rain with ripples on the cobbles (follows the camera)
-  const rn = rain({ area: [14, 14], height: 9, count: 1800, ripples: { rect: [-5, -2.6, 5, 6], y: 0.034, count: 120 }, intensity: 1 }); root.add(rn); ups.push((t, cam) => rn.userData.update(t, cam));
+  const rn = rain({ area: [14, 14], height: 9, count: 2600, ripples: { rect: [-5, -2.6, 5, 8], y: 0.034, count: 160 }, intensity: 1, opacity: 0.75, width: 0.02, length: 1.0 }); root.add(rn); ups.push((t, cam) => rn.userData.update(t, cam));
   // street lamp with moths, a dust beam and flicker
   const lamp = sodiumLamp({ h: 4.8, arm: 1.2, dir: 1.57, seed: 3, light: 36, radius: 2.6 }); lamp.position.set(-4.4, 0, -1.6); lamp.userData.seed = 3; root.add(lamp);
   const dm = dustMotes({ center: [-3.3, 2.4, -1.6], box: [2.2, 4, 2.2], count: 90, color: 0xffd0a0, beam: { origin: [-3.2, 4.8, -1.6], dir: [0, -1, 0], angle: 0.5, length: 5 }, seed: 3 }); root.add(dm); ups.push((t) => dm.userData.update(t));
@@ -54,7 +54,7 @@ export function buildFxDemo({ hero = true, shadow = 'looming', seed = 5 } = {}) 
     const v = breathVapour({ origin: [0, -0.06, 0.28], dir: [0, 0.12, 1], period: 2.6, hold: 0.8, size: 0.34 }); p.parts.head.add(v);
     ups.push((t, cam) => { p.act('frozen', t); v.userData.update(t, cam); }); }
   // a looming silhouette cast on the wall (the monster itself is never in the frame)
-  { const sc = shadowCaster({ light: [2.2, 1.9, 2.4], target: [0.8, 1.7, -3.15], kind: shadow, dist: 1.8, scale: 1.0, intensity: 90, angle: 0.55, color: 0xffc890, k: 0.55, floorY: 0 }); root.add(sc.obj); ups.push((t) => sc.update(t)); }
+  { const sc = shadowCaster({ light: [2.2, 1.9, 2.4], target: [0.8, 1.7, -3.15], kind: shadow, dist: 1.8, scale: 1.0, intensity: 320, angle: 0.62, color: 0xffc890, k: 0.55, floorY: 0 }); root.add(sc.obj); ups.push((t) => sc.update(t)); }
   const fogs = fogCards({ count: 14, area: [20, 14], y: [0.2, 1.4], size: 5, opacity: 0.16, color: 0x5a6d90, speed: 0.3, seed: 2 }); fogs.position.set(0, 0, 0); root.add(fogs); ups.push((t, cam) => fogs.userData.update(t, cam));
   castAll(root, true, true);
   const all = updatesOf(root); for (const f of ups) if (!all.includes(f)) all.push(f);
