@@ -80,15 +80,15 @@ export function makeLantern(opts = {}) {
     const socket = new THREE.Mesh(ell(1.55, 0.85, 0.7, 30 + s, 0.05, 1, 'low'), new THREE.MeshStandardMaterial({ color: 0x0a0605, roughness: 1 })); socket.position.z = -0.25; eg.add(socket);
     const lens = new THREE.Mesh(new THREE.PlaneGeometry(3.0, 1.5), lensMat(3)); lens.position.z = 0.34; lens.renderOrder = 5; eg.add(lens);
     const pface = new THREE.Mesh(new THREE.PlaneGeometry(1.7, 1.7), faceMatP); pface.position.z = 0.38; pface.renderOrder = 6; eg.add(pface);
-    const hl = halo(0xff8a3a, 11, 0.75); hl.position.z = 1.4; eg.add(hl);
+    const hl = halo(0xff8a3a, 7, 0.5); hl.position.z = 1.4; eg.add(hl);
     const lid = new THREE.Group(); eg.add(lid); const lm = skin(ell(1.8, 0.8, 0.7, 40 + s, 0.12, 1.2, 'low'), lid, skinDark, [0, 0.95, 0.15]); lid.position.z = 0.3;
     const lf = new THREE.Group(); lf.position.set(0, 0.95, 0.15); lid.add(lf); fur(ell(1.8, 0.8, 0.7, 40 + s, 0.12, 1.2, 'low'), lf, 70, 0.7, 0.3, { tip: 0xa8602a });
-    const L = new THREE.PointLight(0xff8a38, 0, 140, 2); L.position.set(s * 1.4, 0.4, 3.5); head.add(L); parts.lights.push(L);
+    const L = new THREE.PointLight(0xff8a38, 0, 200, 1.3); L.position.set(s * 1.4, 0.4, 3.5); head.add(L); parts.lights.push(L);
     eyes.push({ lens, pface, hl, lid, eg, s });
   }
   parts.eyeL = eyes[1].lens; parts.eyeR = eyes[0].lens; parts.lidL = eyes[1].lid; parts.lidR = eyes[0].lid;
-  const wide = new THREE.PointLight(0xffa050, 0, 220, 1.6); wide.position.set(0, 2, 12); head.add(wide); parts.lights.push(wide);
-  const headHalo = halo(0xff7a30, 40, 0.28); headHalo.position.set(0, 0.5, 6.5); head.add(headHalo);
+  const wide = new THREE.PointLight(0xffa050, 0, 260, 1.3); wide.position.set(0, 2, 12); head.add(wide); parts.lights.push(wide);
+  const headHalo = halo(0xff7a30, 34, 0.14); headHalo.position.set(0, 0.5, 6.5); head.add(headHalo);
 
   // ---- arms: shoulder -> upper -> elbow -> forearm -> hand with four heavy fingers (curl g)
   const mkArm = (s) => {
@@ -136,9 +136,9 @@ export function makeLantern(opts = {}) {
       e.lid.rotation.x = lidAmt * 1.45 + 0.08;
       const k = (0.55 + 3.4 * glow) * flick; e.lens.material.color.setRGB(k, k * lerp(0.82, 0.22, dim), k * lerp(0.7, 0.08, dim));
       e.lens.scale.set(1 + 0.04 * face, lerp(0.42, 1.0, face) * (1 - dim * 0.35), 1);
-      e.pface.material.opacity = face * (0.4 + 0.6 * glow); e.hl.material.opacity = clamp(glow * flick, 0, 1); e.hl.scale.setScalar(11 * (0.5 + 0.7 * glow) * (1 + P.flare * 0.3));
+      e.pface.material.opacity = face * (0.4 + 0.6 * glow); e.hl.material.opacity = clamp(glow * flick, 0, 1); e.hl.scale.setScalar(7 * (0.5 + 0.7 * glow) * (1 + P.flare * 0.3));
     }
-    parts.lights.forEach((L, i) => { L.intensity = (i < 2 ? 1500 : 5200) * o.light * glow * glow * flick; });
+    parts.lights.forEach((L, i) => { L.intensity = (i < 2 ? 9 : 20) * o.light * glow * glow * flick; });
     headHalo.material.opacity = clamp(glow * 0.9, 0, 1); emberMat.uniforms.uT.value = t; emberMat.uniforms.uK.value = 0.25 + glow * 0.9;
   }
   const rig = { root, parts, pose, update, heightM: 20 };

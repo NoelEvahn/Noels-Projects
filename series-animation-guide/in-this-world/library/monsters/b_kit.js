@@ -31,6 +31,8 @@ export function mk(kind, o = {}) {
 }
 
 export function boxUV(geo, s = 1) {
+  if (!geo.attributes.uv) geo.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(geo.attributes.position.count * 2), 2));
+  if (!geo.attributes.normal) geo.computeVertexNormals();
   const p = geo.attributes.position, n = geo.attributes.normal, uv = geo.attributes.uv;
   for (let i = 0; i < p.count; i++) {
     const ax = Math.abs(n.getX(i)), ay = Math.abs(n.getY(i)), az = Math.abs(n.getZ(i));

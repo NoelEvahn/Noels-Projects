@@ -46,7 +46,7 @@ addLoc('sets_forest_edge', 'Forest edge: wide', 'pine wall, trail, warning sign,
 addLoc('sets_forest_trail', 'Forest edge: the trail', 'dirt trail winding into the pines', () => buildForestEdge(), 'trail_in');
 addLoc('sets_forest_flashlight', 'Forest edge: left behind', 'a sneaker and a flashlight still burning into the trees', () => buildForestEdge(), 'flashlight');
 addLoc('sets_forest_back', 'Forest edge: from inside', 'looking back at the lit town from under the trees', () => buildForestEdge(), 'from_inside');
-addLoc('sets_forest_scale', 'Forest edge: scale (R6 hero)', 'R6 hero at the tree line', () => buildForestEdge({ figures: HERO_ABS(2.4, 0, 0.5, Math.PI, 'listenAtDoor') }), 'scale');
+addLoc('sets_forest_scale', 'Forest edge: scale (R6 hero)', 'R6 hero at the tree line', () => buildForestEdge({ figures: HERO_ABS(0.35, 0, 0.5, Math.PI, 'listenAtDoor') }), 'scale');
 addLoc('sets_corn_road', 'Cornfield: the road', 'dead corn walls, dirt road, scarecrow post, far farm', () => buildCornfield(), 'road');
 addLoc('sets_corn_wall', 'Cornfield: inside the rows', 'looking into the corn from the field edge', () => buildCornfield(), 'corn_wall');
 addLoc('sets_corn_post', 'Cornfield: the empty post', 'crossed pole, rags, burlap sack, crows', () => buildCornfield(), 'post');

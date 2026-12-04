@@ -36,12 +36,12 @@ export const CEMETERY_CAMS = {
   gate: { pos: [0.6, 1.55, 21], target: [0, 2.6, -8], fov: 62, keyDist: 30 },
   graves_low: { pos: [-8.2, 0.5, 8.5], target: [-1.5, 1.0, -7], fov: 64, keyDist: 26 },
   mausoleum: { pos: [-4.2, 1.5, -5.5], target: [0, 2.4, -17], fov: 58, keyDist: 26 },
-  open_grave: { pos: [8.6, 1.5, 3.8], target: [5.0, 0.3, -3.2], fov: 56, keyDist: 24 },
+  open_grave: { pos: [9.2, 1.9, 5.6], target: [5.0, 0.3, -3.2], fov: 56, keyDist: 24 },
   scale: { pos: [-2.8, 1.5, 19.5], target: [0.8, 1.2, 11.5], fov: 54, keyDist: 24 },
 };
 const MOON_C = [0.42, 0.46, -0.78], MOON_F = [-0.45, 0.5, -0.74], MOON_K = [0.28, 0.4, -0.87];   // wilds are shot looking north: the moon sits behind the scene for rim light and silhouettes
 export const STAGE_CEMETERY = { ...STAGE_OPEN, keyDir: MOON_C, keyI: 4.2, hemiI: 1.0, fillI: 0.45, shadow: { extent: 20, size: 2048 } };
-export const STAGE_FOREST = { ...STAGE_OPEN, keyDir: MOON_F, keyI: 4.0, fillI: 0.45, fog: [0x141c2e, 12, 95], hemiI: 0.7, shadow: { extent: 20, size: 2048 } };
+export const STAGE_FOREST = { ...STAGE_OPEN, keyDir: MOON_F, keyI: 4.4, fillI: 1.0, fog: [0x1a2438, 12, 95], hemiI: 1.5, shadow: { extent: 20, size: 2048 } };
 export const STAGE_CORN = { ...STAGE_OPEN, keyDir: MOON_K, fog: [0x1a2236, 14, 100], hemiI: 0.95, fillI: 0.4, keyI: 4.2, shadow: { extent: 20, size: 2048 } };
 const CZ = { z0: 11, z1: -26, x: 16 };   // fence rectangle: x +-16, z 11 (gate) .. -26
 export function buildCemetery(o = {}) {
@@ -89,6 +89,7 @@ export function buildCemetery(o = {}) {
     B(g, [0.12, 3.3, 0.16], [-1.05, 2.1, 2.62], ironM(), { tile: 1 }); const door = new THREE.Group(); door.position.set(1.0, 0.45, 2.6); door.rotation.y = -1.15; g.add(door);   // one iron door leaf standing open
     for (let i = 0; i < 9; i++) B(door, [0.03, 3.1, 0.03], [-0.07 - i * 0.2, 1.55, 0], ironM(), { tile: 1, cast: false }); for (const y of [0.3, 1.5, 2.9]) B(door, [1.9, 0.06, 0.05], [-0.95, y, 0], ironM(), { tile: 1, cast: false });
     const cl = new THREE.PointLight(0xffa040, 3.2, 6, 1.8); cl.position.set(0, 1.4, 1.7); g.add(cl); const gl = lightPool(0xff9a3a, 1.8, 0.45, 0.28); gl.position.set(0, 0.0, 3.7); g.add(gl); ups.push((t) => { const f = flicker(t, { seed: 9, rate: 5, depth: 0.5, drop: 0.1, dropRate: 3, dropLen: 0.4 }); cl.intensity = 3.2 * f; gl.material.opacity = 0.4 + 0.6 * f; });
+    const fs = new THREE.SpotLight(0x8aa0d8, 520, 44, 0.5, 0.8, 1.5); fs.position.set(-8, g.position.y + 7, -4); fs.target.position.set(0, g.position.y + 2.4, -16); root.add(fs, fs.target);
     root.userData.mausoleum = g.position.clone(); }
   // ---- open grave + spade + dirt
   { const x = 5.2, z = -3.2, y = H(x, z), g = new THREE.Group(); g.position.set(x, y, z); g.rotation.y = 0.12; root.add(g);
@@ -131,8 +132,8 @@ export function buildForestEdge(o = {}) {
   const gf = grassField({ area: [-40, -10, 40, 40], count: 9000, h: 0.38, seed: 8, color: 0x1c2e1c, tip: 0x4a6038, heightFn: H, avoid: (x, z) => Math.abs(x - TRAILX(z)) < 1.2 }); root.add(gf); ups.push(gf.userData.update);
   const avoidTrail = (x, z) => Math.abs(x - TRAILX(z)) < 2.6 || z > -8 + 2 * Math.sin(x * 0.2);
   const hh = (x, z) => H(x, z);
-  root.add(pines({ area: [-34, -52, 34, -9], count: 150, scale: [1.05, 1.9], seed: 4, heightFn: hh, avoid: avoidTrail, tint: 0.5 }));
-  root.add(pines({ area: [-90, -120, 90, -50], count: 380, scale: [1.1, 2.1], seed: 9, heightFn: hh, avoid: (x, z) => Math.abs(x - TRAILX(z)) < 2.6, detail: 'low', tint: 0.45 }));
+  root.add(pines({ area: [-34, -52, 34, -9], count: 150, scale: [1.05, 1.9], seed: 4, heightFn: hh, avoid: avoidTrail, tint: 0.85 }));
+  root.add(pines({ area: [-90, -120, 90, -50], count: 380, scale: [1.1, 2.1], seed: 9, heightFn: hh, avoid: (x, z) => Math.abs(x - TRAILX(z)) < 2.6, detail: 'low', tint: 0.6 }));
   root.add(pines({ area: [-70, -52, -30, -8], count: 70, scale: [1.0, 1.8], seed: 14, heightFn: hh, avoid: (x, z) => z > -8, detail: 'low', tint: 0.5 }));
   root.add(pines({ area: [30, -52, 70, -8], count: 70, scale: [1.0, 1.8], seed: 15, heightFn: hh, avoid: (x, z) => z > -8, detail: 'low', tint: 0.5 }));
   for (const [x, z, h, sd] of [[-7, -2, 9, 1], [9.5, -4, 10, 2], [-16, -9, 11, 3], [18, -10, 9.5, 4]]) { const t = bareTree({ h, seed: sd + 70, spread: 0.8 }); t.position.set(x, H(x, z), z); root.add(t); }
@@ -211,7 +212,7 @@ export function buildCornfield(o = {}) {
     const perch = [[3.1 - 0.95, 3.12, -9.5 + 0.05], [3.1 + 0.9, 3.12, -9.55], [-2.5, 1.27, -4.1], [-2.5, 1.27, -7.3], [-2.5, 1.27, -13.7], [-2.5, 1.27, -20.1], [0.9, 0.12, -6.2], [1.5, 0.12, -5.4], [-1.2, 0.12, -10.4], [3.4, 0.12, -5.0]];
     const pi = new THREE.InstancedMesh(pg, mat, perch.length), d = new THREE.Object3D(); perch.forEach(([x, y, z], i) => { d.position.set(x, y, z); d.rotation.set(0, (i * 1.7) % TAU, 0); d.scale.setScalar(1.0 + (i % 3) * 0.08); d.updateMatrix(); pi.setMatrixAt(i, d.matrix); }); pi.castShadow = true; root.add(pi);
     const fi = new THREE.InstancedMesh(fg, mat, crowCount); fi.frustumCulled = false; fi.castShadow = false; root.add(fi);
-    ups.push((t) => { for (let i = 0; i < crowCount; i++) { const ph = i / crowCount * TAU, w = 0.35 + (i % 4) * 0.05, a = t * w + ph, R = 10 + (i % 5) * 2.4, cx = 4, cz = -20; d.position.set(cx + Math.cos(a) * R, 12 + (i % 6) * 1.1 + Math.sin(t * 0.8 + ph) * 0.8, cz + Math.sin(a) * R * 0.7); d.rotation.set(Math.sin(t * 6 + ph) * 0.12 - 0.05, -a - Math.PI / 2 * 0 + Math.PI, Math.sin(t * 5 + ph * 2) * 0.35 + 0.0); d.scale.setScalar(2.2); d.updateMatrix(); fi.setMatrixAt(i, d.matrix); } fi.instanceMatrix.needsUpdate = true; }); }
+    ups.push((t) => { for (let i = 0; i < crowCount; i++) { const ph = i / crowCount * TAU, w = 0.35 + (i % 4) * 0.05, a = t * w + ph, R = 10 + (i % 5) * 2.4, cx = 4, cz = -20; d.position.set(cx + Math.cos(a) * R, 12 + (i % 6) * 1.1 + Math.sin(t * 0.8 + ph) * 0.8, cz + Math.sin(a) * R * 0.7); d.rotation.set(Math.sin(t * 6 + ph) * 0.12 - 0.05, -a, Math.sin(t * 5 + ph * 2) * 0.35 + 0.0); d.scale.setScalar(1.7); d.updateMatrix(); fi.setMatrixAt(i, d.matrix); } fi.instanceMatrix.needsUpdate = true; }); }
   // farmstead far down the road: farmhouse with one lit window, barn, windmill with turning blades
   { const dk = new THREE.MeshStandardMaterial({ color: 0x0c0f16, roughness: 1 }), g = new THREE.Group(); g.position.set(-16, 0, -58); root.add(g);
     B(g, [9, 5, 6], [0, 2.5, 0], dk, { tile: 3, cast: false }); const rf = new THREE.Mesh(new THREE.ConeGeometry(5.8, 3.2, 4), dk); rf.rotation.y = Math.PI / 4; rf.scale.set(1, 1, 0.75); rf.position.set(0, 6.6, 0); g.add(rf); B(g, [1.0, 3, 1.0], [2.8, 6.6, 0], dk, { tile: 1, cast: false });
