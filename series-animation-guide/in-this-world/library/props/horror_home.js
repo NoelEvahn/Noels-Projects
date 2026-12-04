@@ -75,7 +75,7 @@ function drawPerson(c, who, x, base, S, o = {}) {
   return { x, y: hy, r: hdW * 0.75 };
 }
 // photo kinds: 'family' (all five, a sunny afternoon), 'dadHero' (dad's arm round the hero), 'wedding' (mum + dad), 'portrait' (hero school photo), 'noDad' (the family, a gap where dad stood)
-export function drawPhoto(kind = 'family', { W = 320, H = 240, scratched = false, seed = 3, faded = 0.5 } = {}) {
+export function drawPhoto(kind = 'family', { W = 320, H = 240, scratched = false, seed = 3, faded = 0.5, old = true } = {}) {
   const [cv, c] = newCanvas(W, H), r = rng(seed * 7 + 2);
   const sky = c.createLinearGradient(0, 0, 0, H * 0.62); sky.addColorStop(0, '#9fd0f0'); sky.addColorStop(1, '#d8ecf6'); c.fillStyle = kind === 'portrait' ? '#6a8fc0' : kind === 'wedding' ? '#c8b8d8' : sky; c.fillRect(0, 0, W, H);
   if (kind !== 'portrait' && kind !== 'wedding') { c.fillStyle = '#6cae58'; c.fillRect(0, H * 0.62, W, H * 0.4); c.fillStyle = '#5a9a4a'; for (let i = 0; i < 60; i++) c.fillRect(r() * W, H * 0.62 + r() * H * 0.4, 2, 5 + r() * 5); c.fillStyle = '#fff'; for (let i = 0; i < 3; i++) { const x = r() * W, y = H * (0.1 + r() * 0.2); c.beginPath(); c.ellipse(x, y, 34, 12, 0, 0, 7); c.fill(); c.beginPath(); c.ellipse(x + 20, y - 7, 24, 11, 0, 0, 7); c.fill(); }
@@ -88,6 +88,7 @@ export function drawPhoto(kind = 'family', { W = 320, H = 240, scratched = false
   else if (kind === 'wedding') { faces.push(['mum', drawPerson(c, 'mum', W * 0.4, base, S, {})]); faces.push(['dad', drawPerson(c, 'dad', W * 0.62, base, S, {})]); c.fillStyle = '#fff'; c.beginPath(); c.arc(W * 0.4, H * 0.62, 12, 0, 7); c.fill(); }
   else if (kind === 'portrait') { c.fillStyle = '#6a8fc0'; c.fillRect(0, 0, W, H); const p = drawPerson(c, 'hero', W * 0.5, H * 1.52, H * 1.9, {}); faces.push(['hero', p]); }
   if (scratched) { const f = faces.find((a) => a[0] === scratched); if (f) { const p = f[1]; c.strokeStyle = 'rgba(15,12,10,0.95)'; c.lineWidth = 2.4; for (let i = 0; i < 26; i++) { c.beginPath(); c.moveTo(p.x - p.r * 1.1 + r() * 4, p.y - p.r * 1.1 + r() * p.r * 2.2); c.lineTo(p.x + p.r * 1.1 - r() * 4, p.y - p.r * 1.1 + r() * p.r * 2.2); c.stroke(); } c.lineWidth = 1.2; c.strokeStyle = 'rgba(255,255,255,0.35)'; for (let i = 0; i < 5; i++) { c.beginPath(); c.moveTo(p.x - p.r * (1 - r() * 0.3), p.y - p.r + r() * p.r * 2); c.lineTo(p.x + p.r, p.y - p.r + r() * p.r * 2); c.stroke(); } } }
+  if (!old) { const vg0 = c.createRadialGradient(W / 2, H / 2, H * 0.5, W / 2, H / 2, H * 0.95); vg0.addColorStop(0, 'rgba(0,0,0,0)'); vg0.addColorStop(1, 'rgba(30,20,10,0.18)'); c.fillStyle = vg0; c.fillRect(0, 0, W, H); return cv; }
   // old print: fade to sepia, soften, vignette, creases, dust
   c.fillStyle = `rgba(150,110,60,${0.18 + faded * 0.3})`; c.globalCompositeOperation = 'multiply'; c.fillRect(0, 0, W, H); c.globalCompositeOperation = 'source-over';
   c.fillStyle = `rgba(255,248,230,${0.1 + faded * 0.2})`; c.fillRect(0, 0, W, H);
@@ -98,13 +99,13 @@ export function drawPhoto(kind = 'family', { W = 320, H = 240, scratched = false
 }
 // photoFrame({ kind, w, h (frame outer), wood: 0xhex, brass: bool, cracked: 0..1, scratched: 'dad', dust })
 export function photoFrame(o = {}) {
-  const { kind = 'family', w = 0.34, h = 0.26, wood = 0x4a3220, scratched = false, seed = 3, metal = false, cracked = 0, fallen = 0 } = o;
+  const { kind = 'family', w = 0.34, h = 0.26, wood = 0x4a3220, scratched = false, seed = 3, metal = false, cracked = 0, fallen = 0, old = true } = o;
   const g = new THREE.Group(), fm = metal ? BRASS({ color: 0xb89850 }) : surface('wood', { period: 1, color: wood, dark: shade(wood, 0.3), repeat: [1, 1], seed: seed + 20 });
   const fw = 0.028, d = 0.022;
   add(g, rbox(w, h, d, 0.006), fm, [0, 0, 0]);                                                                 // frame body
   const inner = new THREE.Mesh(new THREE.BoxGeometry(w - fw * 2 - 0.02, h - fw * 2 - 0.02, 0.004), mat(0xe8e0cc, { rough: 1 })); inner.position.z = d / 2 - 0.0005; g.add(inner);   // card mount
   const pw = w - fw * 2 - 0.045, ph = h - fw * 2 - 0.045;
-  const cv = drawPhoto(kind, { scratched, seed, W: Math.round(240 * pw / ph), H: 240, faded: o.faded ?? 0.5 });
+  const cv = drawPhoto(kind, { scratched, seed, W: Math.round(240 * pw / ph), H: 240, faded: o.faded ?? 0.5, old });
   const photo = new THREE.Mesh(new THREE.PlaneGeometry(pw, ph), new THREE.MeshStandardMaterial({ map: ctex(cv), roughness: 0.5, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 })); photo.position.z = d / 2 + 0.0025; g.add(photo);
   // frame lips (bevel look)
   for (const [px, py, pw2, ph2] of [[0, h / 2 - fw / 2, w, fw], [0, -h / 2 + fw / 2, w, fw], [-w / 2 + fw / 2, 0, fw, h], [w / 2 - fw / 2, 0, fw, h]]) add(g, rbox(pw2, ph2, 0.008, 0.003), fm, [px, py, d / 2 + 0.002]);
@@ -118,32 +119,49 @@ export function photoFrame(o = {}) {
   return g;
 }
 // A wall of frames, with the pale ghost of one that was taken down. Returns Group, origin at the wall plane (z=0), centre of the cluster.
-export function photoWall({ seed = 2 } = {}) {
+export function photoWall({ seed = 2, day = false } = {}) {
   const g = new THREE.Group();
-  const spec = [
+  const spec = day ? [
+    { kind: 'family', w: 0.52, h: 0.4, x: -0.3, y: 0.2, rz: 0.01, wood: 0xc89a5a, old: false },
+    { kind: 'dadHero', w: 0.3, h: 0.24, x: 0.15, y: 0.34, rz: -0.02, metal: true, old: false },
+    { kind: 'wedding', w: 0.26, h: 0.34, x: 0.2, y: -0.0, rz: 0.012, wood: 0xf0e8d8, old: false },
+    { kind: 'portrait', w: 0.2, h: 0.26, x: -0.45, y: -0.18, rz: -0.01, wood: 0x6a9ac8, old: false },
+    { kind: 'family', w: 0.36, h: 0.27, x: -0.05, y: -0.24, rz: 0.02, wood: 0xd8a8b0, old: false },
+    { kind: 'dadHero', w: 0.2, h: 0.26, x: 0.52, y: 0.12, rz: 0.015, wood: 0x7aaa6a, old: false },
+  ] : [
     { kind: 'family', w: 0.52, h: 0.4, x: -0.3, y: 0.2, rz: 0.01 },
     { kind: 'dadHero', w: 0.3, h: 0.24, x: 0.15, y: 0.34, rz: -0.025, metal: true },
     { kind: 'wedding', w: 0.26, h: 0.34, x: 0.2, y: -0.0, rz: 0.012, wood: 0x2a2a2e },
     { kind: 'portrait', w: 0.2, h: 0.26, x: -0.45, y: -0.18, rz: -0.01, wood: 0x6a5238 },
     { kind: 'noDad', w: 0.36, h: 0.27, x: -0.05, y: -0.24, rz: 0.02, wood: 0x3a2a1c, scratched: false },
   ];
+  if (!day) {
   // the missing frame's ghost (cleaner, brighter rectangle on the faded paper)
   const ghost = new THREE.Mesh(new THREE.PlaneGeometry(0.3, 0.38), new THREE.MeshBasicMaterial({ color: 0xcfc3a8, transparent: true, opacity: 0.22, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 })); ghost.position.set(0.52, 0.12, 0.002); g.add(ghost);
   add(g, box(0.004, 0.03, 0.004), mat(0x222222), [0.52, 0.3, 0.004]);                                      // the orphan nail
+  }
   spec.forEach((s, i) => { const f = photoFrame({ ...s, seed: seed + i }); f.position.set(s.x, s.y, 0.012); f.rotation.z = s.rz; g.add(f); });
   return g;
 }
 
 // ============================================================================================== calendar
 // Wall calendar with the days crossed out in red marker up to `crossed`, today circled, and a scrawl on the date. Origin: top centre nail.
-export function calendar({ month = 'NOVEMBER', crossed = 17, circle = 18, startDay = 5, days = 30, seed = 4, note = '?' } = {}) {
+export function calendar({ month = 'NOVEMBER', crossed = 17, circle = 18, startDay = 5, days = 30, seed = 4, note = '?', day = false } = {}) {
   const [cv, c] = newCanvas(512, 740), r = rng(seed * 11 + 3), W = 512, H = 740;
-  paper(c, W, H, '#ece4d0', seed, 0.09);
+  paper(c, W, H, day ? '#fffdf6' : '#ece4d0', seed, day ? 0.02 : 0.09);
+  if (day) {
+    const sk = c.createLinearGradient(0, 24, 0, 292); sk.addColorStop(0, '#6ab8f0'); sk.addColorStop(1, '#d8f0ff'); c.fillStyle = sk; c.fillRect(24, 24, W - 48, 268);
+    c.fillStyle = '#ffd84a'; c.beginPath(); c.arc(410, 90, 36, 0, 7); c.fill(); c.fillStyle = '#fff'; for (const [x, y] of [[110, 80], [260, 60]]) { c.beginPath(); c.ellipse(x, y, 46, 16, 0, 0, 7); c.fill(); c.beginPath(); c.ellipse(x + 26, y - 10, 30, 14, 0, 0, 7); c.fill(); }
+    c.fillStyle = '#5ab85a'; c.beginPath(); c.moveTo(24, 292); c.quadraticCurveTo(160, 190, 300, 250); c.quadraticCurveTo(400, 210, W - 24, 240); c.lineTo(W - 24, 292); c.fill();
+    c.fillStyle = '#f2e6c8'; c.fillRect(190, 168, 140, 96); c.fillStyle = '#d8503a'; c.beginPath(); c.moveTo(170, 170); c.lineTo(260, 108); c.lineTo(350, 170); c.fill(); c.fillStyle = '#7ab0e8'; c.fillRect(210, 190, 34, 34); c.fillRect(276, 190, 34, 34); c.fillStyle = '#8a4a2a'; c.fillRect(246, 222, 28, 42);
+    for (const [x, y, col] of [[60, 250, '#f06a8a'], [96, 262, '#ffd23f'], [440, 258, '#f06a8a'], [472, 248, '#fff']]) { c.fillStyle = col; c.beginPath(); c.arc(x, y, 9, 0, 7); c.fill(); }
+  }
   // picture on top: an autumn house (cheerful, ironic)
-  const g1 = c.createLinearGradient(0, 0, 0, 280); g1.addColorStop(0, '#e9b86a'); g1.addColorStop(1, '#f2d9a0'); c.fillStyle = g1; c.fillRect(24, 24, W - 48, 268);
+  if (!day) { const g1 = c.createLinearGradient(0, 0, 0, 280); g1.addColorStop(0, '#e9b86a'); g1.addColorStop(1, '#f2d9a0'); c.fillStyle = g1; c.fillRect(24, 24, W - 48, 268);
   c.fillStyle = '#7a4a2a'; c.fillRect(24, 230, W - 48, 62); c.fillStyle = '#b8503a'; c.fillRect(170, 128, 170, 110); c.fillStyle = '#6a2a20'; c.beginPath(); c.moveTo(150, 130); c.lineTo(255, 64); c.lineTo(360, 130); c.fill(); c.fillStyle = '#ffe9a8'; c.fillRect(205, 160, 40, 40); c.fillRect(270, 160, 40, 40); c.fillStyle = '#3a2418'; c.fillRect(246, 190, 28, 48);
   for (let i = 0; i < 5; i++) { const x = 60 + i * 95, y = 160 + r() * 30; c.fillStyle = ['#c8602a', '#d89030', '#a83a20'][i % 3]; c.beginPath(); c.arc(x, y, 34 + r() * 8, 0, 7); c.fill(); c.fillStyle = '#4a2a14'; c.fillRect(x - 4, y + 20, 8, 70); }
-  c.fillStyle = 'rgba(0,0,0,0.12)'; c.fillRect(24, 24, W - 48, 268);
+  }
+  if (!day) { c.fillStyle = 'rgba(0,0,0,0.12)'; c.fillRect(24, 24, W - 48, 268); }
   c.fillStyle = '#2a2018'; c.font = '800 44px Inter, sans-serif'; c.textAlign = 'center'; c.fillText(month, W / 2, 352);
   c.font = '700 22px Inter, sans-serif'; c.fillStyle = '#5a4a3a'; ['S', 'M', 'T', 'W', 'T', 'F', 'S'].forEach((d, i) => c.fillText(d, 44 + i * 70.5 + 35, 396));
   const cell = (d) => { const i = d - 1 + startDay, col = i % 7, row = Math.floor(i / 7); return [44 + col * 70.5 + 35, 440 + row * 58]; };
@@ -151,10 +169,12 @@ export function calendar({ month = 'NOVEMBER', crossed = 17, circle = 18, startD
   for (let d = 1; d <= days; d++) { const [x, y] = cell(d); c.fillStyle = (d - 1 + startDay) % 7 === 0 ? '#a83a30' : '#2a2018'; c.fillText(String(d), x, y); }
   c.strokeStyle = 'rgba(60,50,40,0.5)'; c.lineWidth = 1.2; for (let i = 0; i <= 5; i++) { c.beginPath(); c.moveTo(44, 410 + i * 58); c.lineTo(W - 44, 410 + i * 58); c.stroke(); }
   // red marker X's: thick, quick, each one a little different
-  for (let d = 1; d <= crossed; d++) { const [x, y] = cell(d), j = (k) => (r() - 0.5) * k;
+  if (day) for (let d = 1; d < circle; d++) { if (d % 4 !== 2) continue; const [x, y] = cell(d); c.fillStyle = ['#f06a8a', '#6ab8f0', '#ffd23f'][d % 3]; c.beginPath(); c.arc(x + 20, y - 22, 5, 0, 7); c.fill(); }
+  for (let d = 1; d <= (day ? 0 : crossed); d++) { const [x, y] = cell(d), j = (k) => (r() - 0.5) * k;
     c.strokeStyle = `rgba(190,30,30,${0.85 + r() * 0.15})`; c.lineWidth = 4.5 + r() * 2.5; c.lineCap = 'round';
     c.beginPath(); c.moveTo(x - 27 + j(6), y - 30 + j(6)); c.lineTo(x + 27 + j(8), y + 12 + j(6)); c.stroke(); c.beginPath(); c.moveTo(x + 27 + j(6), y - 30 + j(6)); c.lineTo(x - 26 + j(8), y + 12 + j(6)); c.stroke(); }
-  if (circle) { const [x, y] = cell(circle); c.strokeStyle = '#b01818'; c.lineWidth = 6; for (let k = 0; k < 2; k++) { c.beginPath(); c.ellipse(x + (r() - 0.5) * 4, y - 9 + (r() - 0.5) * 4, 36 + k * 4, 31 + k * 3, r() * 0.3, 0.2, 6.9 + k * 0.3); c.stroke(); } c.fillStyle = '#b01818'; c.font = '800 34px Inter, sans-serif'; c.fillText(note, x + 52, y - 28); }
+  if (day && circle) { const [x, y] = cell(circle); c.strokeStyle = '#e0457a'; c.lineWidth = 5; c.beginPath(); c.ellipse(x, y - 9, 34, 29, 0.1, 0, 7); c.stroke(); c.fillStyle = '#e0457a'; c.font = '800 28px Inter, sans-serif'; c.fillText('PARTY!', x - 6, y + 44); for (const [dx, dy] of [[-26, -34], [26, -36]]) { c.beginPath(); c.arc(x + dx, y + dy, 6, 0, 7); c.fill(); } }
+  else if (circle) { const [x, y] = cell(circle); c.strokeStyle = '#b01818'; c.lineWidth = 6; for (let k = 0; k < 2; k++) { c.beginPath(); c.ellipse(x + (r() - 0.5) * 4, y - 9 + (r() - 0.5) * 4, 36 + k * 4, 31 + k * 3, r() * 0.3, 0.2, 6.9 + k * 0.3); c.stroke(); } c.fillStyle = '#b01818'; c.font = '800 34px Inter, sans-serif'; c.fillText(note, x + 52, y - 28); }
   const tex = ctex(cv);
   const g = new THREE.Group(), pw = 0.3, ph = pw * H / W;
   const geo = new THREE.PlaneGeometry(pw, ph, 12, 18); const p = geo.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i); const curl = Math.max(0, (-y / ph - 0.3)) * Math.max(0, (x / pw + 0.1)); p.setZ(i, curl * curl * 0.06 + Math.sin(y * 20) * 0.0015); } geo.computeVertexNormals();
@@ -166,17 +186,17 @@ export function calendar({ month = 'NOVEMBER', crossed = 17, circle = 18, startD
 
 // ============================================================================================== clocks
 // analogClock({ r, glow }) – hands at 3:00; the second hand ticks (closed form) and the face glows faintly.
-export function analogClock({ r = 0.17, glow = true, hour = 3, minute = 0, tick = true } = {}) {
-  const g = new THREE.Group(), brass = BRASS({ color: 0x8a6a30 });
+export function analogClock({ r = 0.17, glow = true, hour = 3, minute = 0, tick = true, day = false } = {}) {
+  const g = new THREE.Group(), brass = BRASS({ color: day ? 0xd8b050 : 0x8a6a30 });
   const S = 512, [cv, c] = newCanvas(S, S);
-  c.fillStyle = '#e6dcc0'; c.beginPath(); c.arc(S / 2, S / 2, S / 2, 0, 7); c.fill();
-  const rr = rng(8); for (let i = 0; i < 1500; i++) { c.fillStyle = `rgba(90,70,40,${rr() * 0.07})`; c.fillRect(rr() * S, rr() * S, 2 + rr() * 3, 2); }
-  const gr = c.createRadialGradient(S / 2, S / 2, S * 0.3, S / 2, S / 2, S / 2); gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(60,40,10,0.45)'); c.fillStyle = gr; c.beginPath(); c.arc(S / 2, S / 2, S / 2, 0, 7); c.fill();
+  c.fillStyle = day ? '#fffaee' : '#e6dcc0'; c.beginPath(); c.arc(S / 2, S / 2, S / 2, 0, 7); c.fill();
+  const rr = rng(8); for (let i = 0; i < (day ? 0 : 1500); i++) { c.fillStyle = `rgba(90,70,40,${rr() * 0.07})`; c.fillRect(rr() * S, rr() * S, 2 + rr() * 3, 2); }
+  const gr = c.createRadialGradient(S / 2, S / 2, S * 0.3, S / 2, S / 2, S / 2); gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(1, day ? 'rgba(60,40,10,0.06)' : 'rgba(60,40,10,0.45)'); c.fillStyle = gr; c.beginPath(); c.arc(S / 2, S / 2, S / 2, 0, 7); c.fill();
   c.fillStyle = '#1c1812'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = '800 54px Inter, sans-serif';
   for (let i = 1; i <= 12; i++) { const a = i / 12 * Math.PI * 2; c.fillText(String(i), S / 2 + Math.sin(a) * S * 0.37, S / 2 - Math.cos(a) * S * 0.37); }
   for (let i = 0; i < 60; i++) { const a = i / 60 * Math.PI * 2, L = i % 5 ? 10 : 20; c.strokeStyle = '#1c1812'; c.lineWidth = i % 5 ? 2 : 4; c.beginPath(); c.moveTo(S / 2 + Math.sin(a) * (S * 0.47 - L), S / 2 - Math.cos(a) * (S * 0.47 - L)); c.lineTo(S / 2 + Math.sin(a) * S * 0.47, S / 2 - Math.cos(a) * S * 0.47); c.stroke(); }
   const face = new THREE.Mesh(new THREE.CircleGeometry(r, 48), new THREE.MeshStandardMaterial({ map: ctex(cv), roughness: 0.6, emissive: glow ? 0xc8d8a0 : 0x000000, emissiveMap: ctex(cv), emissiveIntensity: glow ? 0.12 : 0 })); face.position.z = 0.012; g.add(face);
-  add(g, tor(r + 0.006, 0.016, 12, 48), brass, [0, 0, 0.02]); add(g, cyl(r + 0.014, r + 0.014, 0.03, 48), mat(0x20180e, { rough: 0.6 }), [0, 0, 0.0], [Math.PI / 2, 0, 0]);
+  add(g, tor(r + 0.006, 0.016, 12, 48), brass, [0, 0, 0.02]); add(g, cyl(r + 0.014, r + 0.014, 0.03, 48), mat(day ? 0xe8d8b8 : 0x20180e, { rough: 0.6 }), [0, 0, 0.0], [Math.PI / 2, 0, 0]);
   const glass = new THREE.Mesh(new THREE.CircleGeometry(r, 40), new THREE.MeshPhysicalMaterial({ transparent: true, opacity: 0.1, roughness: 0.02, clearcoat: 1, depthWrite: false })); glass.position.z = 0.04; g.add(glass);
   const mkHand = (len, wd, z, color, em) => { const h = new THREE.Group(); h.position.z = z; g.add(h); const m = new THREE.MeshStandardMaterial({ color, roughness: 0.5, emissive: em ?? 0x000000, emissiveIntensity: em ? 0.5 : 0 });
     const s = new THREE.Shape(); s.moveTo(-wd / 2, -len * 0.18); s.lineTo(wd / 2, -len * 0.18); s.lineTo(wd * 0.28, len * 0.96); s.lineTo(0, len); s.lineTo(-wd * 0.28, len * 0.96); s.closePath(); const mesh = new THREE.Mesh(new THREE.ExtrudeGeometry(s, { depth: 0.002, bevelEnabled: false }), m); mesh.castShadow = false; h.add(mesh); return h; };
@@ -199,8 +219,8 @@ function seg7(c, x, y, w, h, d, col, off) {
   const seg = { a: () => hz(x, y), g: () => hz(x, y + h / 2 - t * 0.45), d: () => hz(x, y + h - t * 0.9), f: () => vt(x, y), b: () => vt(x + w - t * 0.9, y), e: () => vt(x, y + h / 2), c: () => vt(x + w - t * 0.9, y + h / 2) };
   for (const k of 'abcdefg') { c.fillStyle = S.includes(k) ? col : off; seg[k](); }
 }
-export function digitalClock({ h = 3, m = 0, color = '#ff2a1a', size = 1 } = {}) {
-  const g = new THREE.Group(), body = mat(0x16161a, { rough: 0.45 });
+export function digitalClock({ h = 3, m = 0, color = '#ff2a1a', size = 1, ampm = 'AM', lightK = 1, haloK = 0.9, bodyColor = 0x16161a } = {}) {
+  const g = new THREE.Group(), body = mat(bodyColor, { rough: 0.45 });
   add(g, rbox(0.24 * size, 0.1 * size, 0.09 * size, 0.012), body, [0, 0.05 * size, 0]);
   add(g, box(0.2 * size, 0.012, 0.07 * size), mat(0x0a0a0c), [0, 0.1 * size + 0.002, 0]);
   const CW = 512, CH = 200, [cv, c] = newCanvas(CW, CH), [ev, e] = newCanvas(CW, CH);
@@ -209,44 +229,44 @@ export function digitalClock({ h = 3, m = 0, color = '#ff2a1a', size = 1 } = {})
     const dg = [Math.floor(h / 10) || -1, h % 10, Math.floor(m / 10), m % 10], xs = [40, 150, 290, 400];
     dg.forEach((d, i) => { if (d >= 0) { seg7(c, xs[i], 36, 76, 128, d, color, '#2a0608'); seg7(e, xs[i], 36, 76, 128, d, color, '#000'); } });
     if (blink) for (const yy of [74, 128]) { c.fillStyle = color; e.fillStyle = color; c.fillRect(250, yy, 14, 14); e.fillRect(250, yy, 14, 14); }
-    c.fillStyle = color; c.font = '700 22px Inter, sans-serif'; c.fillText('AM', 456, 60); e.fillStyle = color; e.font = '700 22px Inter, sans-serif'; e.fillText('AM', 456, 60);
+    c.fillStyle = color; c.font = '700 22px Inter, sans-serif'; c.fillText(ampm, 456, 60); e.fillStyle = color; e.font = '700 22px Inter, sans-serif'; e.fillText(ampm, 456, 60);
   };
   draw(true); const tm = ctex(cv), te = ctex(ev);
   const sm = new THREE.MeshStandardMaterial({ map: tm, emissive: 0xffffff, emissiveMap: te, emissiveIntensity: 2.2, roughness: 0.3, toneMapped: false });
   const scr = new THREE.Mesh(new THREE.PlaneGeometry(0.2 * size, 0.2 * size * CH / CW), sm); scr.position.set(0, 0.05 * size, 0.0456 * size); g.add(scr);
   add(g, box(0.206 * size, 0.088 * size, 0.003), mat(0x050506, { rough: 0.2 }), [0, 0.05 * size, 0.0444 * size]);
   for (let i = 0; i < 3; i++) add(g, cyl(0.007, 0.007, 0.012, 10), mat(0x2a2a30), [(i - 1) * 0.045 * size, 0.1 * size + 0.01, 0.025 * size]);
-  const hl = halo(0xff3020, 0.9 * size, 0.9); hl.position.set(0, 0.05 * size, 0.1 * size); g.add(hl);
-  const pl = new THREE.PointLight(0xff2a1a, 0.6, 3.5, 2); pl.position.set(0, 0.08 * size, 0.2 * size); g.add(pl);
+  const hl = halo(new THREE.Color(color).getHex(), 0.9 * size, haloK); hl.position.set(0, 0.05 * size, 0.1 * size); g.add(hl);
+  const pl = new THREE.PointLight(new THREE.Color(color).getHex(), 0.6 * lightK, 3.5, 2); pl.position.set(0, 0.08 * size, 0.2 * size); g.add(pl);
   let last = true;
-  const upd = (t) => { const b = (t % 1) < 0.6; if (b !== last) { draw(b); tm.needsUpdate = true; te.needsUpdate = true; last = b; } pl.intensity = 0.55 + 0.05 * Math.sin(t * 100); };
+  const upd = (t) => { const b = (t % 1) < 0.6; if (b !== last) { draw(b); tm.needsUpdate = true; te.needsUpdate = true; last = b; } pl.intensity = (0.55 + 0.05 * Math.sin(t * 100)) * lightK; };
   g.userData = { update: upd, light: pl };
   return g;
 }
 
 // ============================================================================================== phone
 // phone({ lines: [[who, text],...], time: '3:00', typing: true }) glowing lock screen (canvas), blue spill light. Lies flat or stands: origin = centre of the body.
-export function phone({ lines = [['MUM', '7 missed calls'], ['Unknown', "don't go outside"], ['MUM', 'where are you??']], time = '3:00', date = 'Tuesday 18 November', typing = true, light = true } = {}) {
+export function phone({ lines = [['MUM', '7 missed calls'], ['Unknown', "don't go outside"], ['MUM', 'where are you??']], time = '3:00', date = 'Tuesday 18 November', typing = true, light = true, day = false } = {}) {
   const g = new THREE.Group();
   const PW = 0.072, PH = 0.152, PD = 0.0085;
-  add(g, rbox(PW, PH, PD, 0.011), mat(0x0e0e12, { rough: 0.3, metal: 0.6 }), [0, 0, 0]);
+  add(g, rbox(PW, PH, PD, 0.011), mat(day ? 0xe8e4dc : 0x0e0e12, { rough: 0.3, metal: 0.4 }), [0, 0, 0]);
   const CW = 288, CH = 608, [cv, c] = newCanvas(CW, CH);
   const draw = (t) => {
-    const gr = c.createLinearGradient(0, 0, 0, CH); gr.addColorStop(0, '#0b1a33'); gr.addColorStop(1, '#14284a'); c.fillStyle = gr; c.fillRect(0, 0, CW, CH);
+    const gr = c.createLinearGradient(0, 0, 0, CH); if (day) { gr.addColorStop(0, '#4aa8f0'); gr.addColorStop(0.6, '#8ad0ff'); gr.addColorStop(1, '#ffd890'); } else { gr.addColorStop(0, '#0b1a33'); gr.addColorStop(1, '#14284a'); } c.fillStyle = gr; c.fillRect(0, 0, CW, CH);
     c.fillStyle = '#c8d8f0'; c.textAlign = 'center'; c.font = '600 18px Inter, sans-serif'; c.fillText(date, CW / 2, 92);
     c.font = '800 96px Inter, sans-serif'; c.fillStyle = '#f2f6ff'; c.fillText(time, CW / 2, 182);
     c.font = '600 14px Inter, sans-serif'; c.fillStyle = '#8fa8d0'; c.textAlign = 'left'; c.fillText('LTE', 22, 30); c.textAlign = 'right'; c.fillText('4%', CW - 22, 30);
     c.fillStyle = '#d04040'; c.fillRect(CW - 62, 20, 14, 8);
-    lines.forEach(([who, txt], i) => { const y = 240 + i * 92; c.fillStyle = 'rgba(255,255,255,0.14)'; c.beginPath(); c.roundRect(16, y, CW - 32, 80, 16); c.fill(); c.fillStyle = who === 'Unknown' ? '#ff8a7a' : '#9ec8ff'; c.font = '700 15px Inter, sans-serif'; c.textAlign = 'left'; c.fillText(who, 32, y + 28); c.fillStyle = '#eef3ff'; c.font = '500 19px Inter, sans-serif'; c.fillText(txt, 32, y + 56); });
+    lines.forEach(([who, txt], i) => { const y = 240 + i * 92; c.fillStyle = day ? 'rgba(255,255,255,0.8)' : 'rgba(255,255,255,0.14)'; c.beginPath(); c.roundRect(16, y, CW - 32, 80, 16); c.fill(); c.fillStyle = day ? '#2a6ac0' : (who === 'Unknown' ? '#ff8a7a' : '#9ec8ff'); c.font = '700 15px Inter, sans-serif'; c.textAlign = 'left'; c.fillText(who, 32, y + 28); c.fillStyle = day ? '#1a2a40' : '#eef3ff'; c.font = '500 19px Inter, sans-serif'; c.fillText(txt, 32, y + 56); });
     if (typing) { const y = 240 + lines.length * 92; c.fillStyle = 'rgba(255,255,255,0.14)'; c.beginPath(); c.roundRect(16, y, 118, 56, 28); c.fill(); for (let k = 0; k < 3; k++) { const ph = Math.max(0, Math.sin(t * 6 - k * 0.8)); c.fillStyle = `rgba(230,240,255,${0.35 + 0.6 * ph})`; c.beginPath(); c.arc(46 + k * 26, y + 28 - ph * 4, 7, 0, 7); c.fill(); } }
     c.fillStyle = 'rgba(255,255,255,0.8)'; c.beginPath(); c.roundRect(CW / 2 - 52, CH - 20, 104, 5, 3); c.fill();
   };
   draw(0); const tex = ctex(cv);
-  const scr = new THREE.Mesh(new THREE.PlaneGeometry(PW - 0.006, PH - 0.01), new THREE.MeshStandardMaterial({ map: tex, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 1.5, roughness: 0.15, toneMapped: false })); scr.position.z = PD / 2 + 0.0004; g.add(scr);
+  const scr = new THREE.Mesh(new THREE.PlaneGeometry(PW - 0.006, PH - 0.01), new THREE.MeshStandardMaterial({ map: tex, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: day ? 0.35 : 1.5, roughness: 0.15, toneMapped: !!day })); scr.position.z = PD / 2 + 0.0004; g.add(scr);
   add(g, cyl(0.0035, 0.0035, 0.002, 10), mat(0x050505), [0, PH / 2 - 0.007, PD / 2 + 0.0008], [Math.PI / 2, 0, 0]);
   add(g, rbox(0.03, 0.03, 0.002, 0.008), mat(0x1a1a22, { rough: 0.3 }), [-PW / 2 + 0.0, PH / 2 - 0.02, -PD / 2 - 0.0008]);
   const pl = new THREE.PointLight(0x7aa8ff, light ? 0.06 : 0, 1.6, 2); pl.position.set(0, 0, 0.12); g.add(pl);
-  const hl = halo(0x6a98ff, 0.1, 0.22); hl.position.z = 0.02; g.add(hl);
+  const hl = halo(0x6a98ff, 0.1, 0.22); hl.position.z = 0.02; hl.visible = !day; g.add(hl);
   let lastK = -1;
   const upd = (t) => { const k = Math.floor(t * 8); if (typing && k !== lastK) { draw(t); tex.needsUpdate = true; lastK = k; } pl.intensity = light ? 0.06 + 0.005 * Math.sin(t * 3) : 0; };
   g.userData = { update: upd, light: pl };
@@ -256,8 +276,8 @@ export function phone({ lines = [['MUM', '7 missed calls'], ['Unknown', "don't g
 // ============================================================================================== flashlight
 // flashlight({ beam, intensity, flicker, length, radius }) authored UPRIGHT (+y), grip point at the origin (use with ch.hold + POSES.holdR / holdFlashlight).
 // Beam = additive lightCone + a SpotLight along +y. flicker 0..1: dying battery (closed form).
-export function flashlight({ beam = true, intensity = 1, flicker = 0, length = 5.5, radius = 1.3, color = 0xfff0cc, spot = true, haloSize = 0.5, spotK = 1 } = {}) {
-  const g = new THREE.Group(), metal = surface('wetMetal', { color: 0x4a4e56, repeat: [1, 1], size: 128 }), rubber = mat(0x141416, { rough: 0.8 });
+export function flashlight({ beam = true, intensity = 1, flicker = 0, length = 5.5, radius = 1.3, color = 0xfff0cc, spot = true, haloSize = 0.5, spotK = 1, body = null } = {}) {
+  const g = new THREE.Group(), metal = body ? mat(body, { rough: 0.45, metal: 0.3 }) : surface('wetMetal', { color: 0x4a4e56, repeat: [1, 1], size: 128 }), rubber = mat(body ? shade(body, 0.35) : 0x141416, { rough: 0.8 });
   add(g, cyl(0.0255, 0.0255, 0.17, 24), metal, [0, 0.0, 0]);
   add(g, cyl(0.027, 0.027, 0.1, 24), rubber, [0, -0.02, 0]);
   for (let i = 0; i < 6; i++) add(g, tor(0.0275, 0.0025, 6, 24), mat(0x0a0a0c, { rough: 0.9 }), [0, -0.062 + i * 0.0165, 0], [Math.PI / 2, 0, 0]);
@@ -265,9 +285,9 @@ export function flashlight({ beam = true, intensity = 1, flicker = 0, length = 5
   add(g, cyl(0.026, 0.044, 0.05, 28, 1, true), metal, [0, 0.11, 0]);
   add(g, tor(0.044, 0.004, 8, 28), mat(0x303236, { metal: 0.7, rough: 0.3 }), [0, 0.136, 0], [Math.PI / 2, 0, 0]);
   add(g, cyl(0.04, 0.026, 0.045, 28, 1, true), mat(0xbfc4cc, { metal: 1, rough: 0.2, side: THREE.BackSide }), [0, 0.112, 0]);
-  const lens = add(g, cyl(0.04, 0.04, 0.004, 28), new THREE.MeshStandardMaterial({ color: 0x000000, emissive: color, emissiveIntensity: 4 * intensity, toneMapped: false }), [0, 0.1345, 0]);
+  const lens = add(g, cyl(0.04, 0.04, 0.004, 28), new THREE.MeshStandardMaterial({ color: 0x000000, emissive: color, emissiveIntensity: beam ? 4 * intensity : 0.05, toneMapped: false }), [0, 0.1345, 0]);
   add(g, sph(0.0095, 10, 8), mat(0xaa2222, { rough: 0.5 }), [0.0, 0.045, 0.026], [0, 0, 0], [1, 1.5, 0.5]);
-  const hl = halo(color, haloSize, 1.4 * intensity); hl.position.set(0, 0.15, 0); g.add(hl);
+  const hl = halo(color, haloSize, 1.4 * intensity); hl.position.set(0, 0.15, 0); hl.visible = beam; g.add(hl);
   let cone = null, sp = null;
   if (beam) {
     cone = lightCone({ length, radius, color, intensity: 0.4 * intensity, dust: 0.7 }); cone.rotation.x = Math.PI; cone.position.y = 0.137; g.add(cone);   // apex at the lens, opens toward +y
@@ -276,7 +296,7 @@ export function flashlight({ beam = true, intensity = 1, flicker = 0, length = 5
   const upd = (t) => {
     const f = flicker > 0 ? (hash(Math.floor(t * 17)) < flicker * 0.45 ? 0.15 + 0.3 * hash(Math.floor(t * 41)) : 1 - flicker * 0.18 * hash(Math.floor(t * 9))) : 1;
     if (cone) { cone.userData.update(t); cone.material.uniforms.uK.value = 0.4 * intensity * f; }
-    if (sp) sp.intensity = 24 * intensity * spotK * f; lens.material.emissiveIntensity = 4 * intensity * f; hl.material.color.set(color).multiplyScalar(1.4 * intensity * f);
+    if (sp) sp.intensity = 24 * intensity * spotK * f; lens.material.emissiveIntensity = beam ? 4 * intensity * f : 0.05; hl.material.color.set(color).multiplyScalar(1.4 * intensity * f);
   };
   upd(0);
   g.userData = { update: upd, grip: { upright: true, hand: 'grip' }, beam: cone, spot: sp };
@@ -287,9 +307,9 @@ export function flashlight({ beam = true, intensity = 1, flicker = 0, length = 5
 function flameGeo() { const pts = []; const prof = [[0, 0], [0.5, 0.03], [0.8, 0.18], [0.78, 0.38], [0.5, 0.62], [0.2, 0.86], [0.0, 1.0]]; for (const [r, y] of prof) pts.push(new THREE.Vector2(r, y)); return new THREE.LatheGeometry(pts, 14); }
 let _fg = null;
 // candle cluster: candles({ n, seed, light, saucer })  – flames flicker, halos pulse, one warm PointLight flickers. Origin: base of the saucer.
-export function candles({ n = 5, seed = 6, light = true, saucer = true, spread = 0.1, hMax = 0.22 } = {}) {
+export function candles({ n = 5, seed = 6, light = true, saucer = true, spread = 0.1, hMax = 0.22, waxColor = null, haloK = 0.8, flame = 1 } = {}) {
   _fg = _fg || flameGeo();
-  const g = new THREE.Group(), r = rng(seed * 5 + 1), brass = BRASS({ color: 0xb8923e }), wax = surface('wax', { color: 0xd8c8a0, dark: 0xb8a478, repeat: [1, 2], size: 128 });
+  const g = new THREE.Group(), r = rng(seed * 5 + 1), brass = BRASS({ color: 0xb8923e }), wax = waxColor ? surface('wax', { color: waxColor, dark: shade(waxColor, 0.85), repeat: [1, 2], size: 128 }) : surface('wax', { color: 0xd8c8a0, dark: 0xb8a478, repeat: [1, 2], size: 128 });
   if (saucer) { const pts = [[0.0, 0], [0.07, 0], [0.1, 0.008], [0.115, 0.02], [0.105, 0.022], [0.09, 0.012], [0.0, 0.012]].map(([a, b]) => new THREE.Vector2(a, b)); add(g, new THREE.LatheGeometry(pts, 36), brass, [0, 0, 0], [0, 0, 0], [spread / 0.1 * 0.9 + 0.5, 1, spread / 0.1 * 0.9 + 0.5]); add(g, new THREE.CylinderGeometry(0.09 * (spread / 0.1 + 0.2), 0.09 * (spread / 0.1 + 0.2), 0.004, 36), mat(0x9a8a6a, { rough: 0.5 }), [0, 0.011, 0]); }
   const flames = [], glows = [];
   for (let i = 0; i < n; i++) {
@@ -301,7 +321,7 @@ export function candles({ n = 5, seed = 6, light = true, saucer = true, spread =
     add(c, cyl(0.0013, 0.0013, 0.016, 6), mat(0x0a0a0a), [0, h + 0.006, 0]);
     const fl = new THREE.Mesh(_fg, new THREE.MeshBasicMaterial({ color: 0xffa838, toneMapped: false })); fl.position.set(0, h + 0.013, 0); fl.scale.set(0.0085, 0.032, 0.0085); c.add(fl);
     const core = new THREE.Mesh(_fg, new THREE.MeshBasicMaterial({ color: 0xfff4c0, toneMapped: false })); core.scale.set(0.0045, 0.018, 0.0045); core.position.set(0, h + 0.013, 0); c.add(core);
-    const gl = halo(0xff9a30, 0.12, 0.8); gl.position.set(0, h + 0.03, 0); c.add(gl);
+    const gl = halo(0xff9a30, 0.12, haloK); gl.position.set(0, h + 0.03, 0); c.add(gl);
     flames.push({ fl, core, c, ph: r() * 20, h }); glows.push(gl);
   }
   let pl = null; if (light) { pl = new THREE.PointLight(0xff9a40, 0.55, 4.5, 2); pl.position.set(0, hMax + 0.06, 0); g.add(pl); }
@@ -311,7 +331,7 @@ export function candles({ n = 5, seed = 6, light = true, saucer = true, spread =
       const w = Math.sin(t * 9.1 + f.ph) * 0.5 + Math.sin(t * 17.3 + f.ph * 1.7) * 0.3 + Math.sin(t * 31 + f.ph * 0.4) * 0.2, q = 0.85 + 0.2 * Math.sin(t * 6.2 + f.ph * 2);
       f.fl.scale.set(0.0085 * (1 + w * 0.06), 0.032 * (q + w * 0.08), 0.0085 * (1 - w * 0.05)); f.fl.rotation.z = w * 0.14; f.fl.rotation.x = Math.sin(t * 7 + f.ph) * 0.09;
       f.core.scale.set(0.0045, 0.018 * q, 0.0045); f.core.rotation.z = f.fl.rotation.z * 0.8;
-      glows[i].material.color.set(0xff9a30).multiplyScalar(0.9 + 0.25 * w + 0.1 * q); sum += w;
+      glows[i].material.color.set(0xff9a30).multiplyScalar((0.9 + 0.25 * w + 0.1 * q) * haloK / 0.8); sum += w;
     });
     if (pl) pl.intensity = 0.5 + 0.08 * (sum / flames.length) + 0.04 * Math.sin(t * 23);
   };
@@ -321,11 +341,15 @@ export function candles({ n = 5, seed = 6, light = true, saucer = true, spread =
 
 // ============================================================================================== mirror
 // mirror({ crack: 0..1, figure: 0..1 (tall dark shape standing behind the reflection), w, h })  – setCrack(k) re-paints. Origin: centre, glass faces +z.
-export function mirror({ crack = 0.6, figure = 0.0, w = 0.62, h = 0.98, seed = 5, oval = true } = {}) {
+export function mirror({ crack = 0.6, figure = 0.0, w = 0.62, h = 0.98, seed = 5, oval = true, day = false } = {}) {
   const g = new THREE.Group(), PX = 384, PY = Math.round(384 * h / w);
   const [cv, c] = newCanvas(PX, PY);
   const paint = (k, fig) => {
     const r = rng(seed * 19 + 7);
+    if (day) { const gd = c.createLinearGradient(0, 0, 0, PY); gd.addColorStop(0, '#f6efe2'); gd.addColorStop(0.7, '#e8dcc6'); gd.addColorStop(1, '#b89870'); c.fillStyle = gd; c.fillRect(0, 0, PX, PY);
+      c.fillStyle = '#8ac8f4'; c.fillRect(PX * 0.1, PY * 0.1, PX * 0.34, PY * 0.34); c.fillStyle = '#e8f4ff'; c.beginPath(); c.ellipse(PX * 0.22, PY * 0.2, 36, 12, 0, 0, 7); c.fill(); c.fillStyle = '#fff'; c.fillRect(PX * 0.1 + PX * 0.17 - 3, PY * 0.1, 6, PY * 0.34); c.fillRect(PX * 0.1, PY * 0.27 - 3, PX * 0.34, 6);
+      c.fillStyle = '#c85a3a'; c.fillRect(PX * 0.58, PY * 0.72, PX * 0.22, PY * 0.1); c.fillStyle = '#4aa04a'; for (const [dx, dy, rr2] of [[0.62, 0.62, 28], [0.7, 0.56, 34], [0.77, 0.64, 26]]) { c.beginPath(); c.arc(PX * dx, PY * dy, rr2, 0, 7); c.fill(); }
+      c.fillStyle = '#e8b0c0'; c.fillRect(PX * 0.55, PY * 0.45, PX * 0.3, PY * 0.1); c.fillStyle = 'rgba(255,255,255,0.5)'; c.beginPath(); c.moveTo(PX * 0.7, 0); c.lineTo(PX, 0); c.lineTo(PX * 0.5, PY); c.lineTo(PX * 0.3, PY); c.fill(); return; }
     // dim reflection of a dark room: wall, door frame, window glint, floor
     const gr = c.createLinearGradient(0, 0, 0, PY); gr.addColorStop(0, '#6a7284'); gr.addColorStop(0.55, '#4a4c58'); gr.addColorStop(1, '#2a2828'); c.fillStyle = gr; c.fillRect(0, 0, PX, PY);
     c.fillStyle = '#2b3a52'; c.fillRect(PX * 0.12, PY * 0.1, PX * 0.2, PY * 0.28); c.fillStyle = '#10141c'; c.fillRect(PX * 0.215, PY * 0.1, 5, PY * 0.28); c.fillRect(PX * 0.12, PY * 0.235, PX * 0.2, 5);
@@ -357,10 +381,10 @@ export function mirror({ crack = 0.6, figure = 0.0, w = 0.62, h = 0.98, seed = 5
   const shape = new THREE.Shape(); const rr = (rx, ry) => { const s = new THREE.Shape(); if (oval) s.absellipse(0, 0, rx, ry, 0, Math.PI * 2, false, 0); else { s.moveTo(-rx, -ry); s.lineTo(rx, -ry); s.lineTo(rx, ry); s.lineTo(-rx, ry); s.closePath(); } return s; };
   const outer = rr(w / 2 + 0.05, h / 2 + 0.05), hole = new THREE.Path(); if (oval) hole.absellipse(0, 0, w / 2, h / 2, 0, Math.PI * 2, true, 0); else { hole.moveTo(-w / 2, -h / 2); hole.lineTo(-w / 2, h / 2); hole.lineTo(w / 2, h / 2); hole.lineTo(w / 2, -h / 2); hole.closePath(); }
   outer.holes.push(hole);
-  const fr = new THREE.Mesh(new THREE.ExtrudeGeometry(outer, { depth: 0.03, bevelEnabled: true, bevelThickness: 0.012, bevelSize: 0.012, bevelSegments: 3, curveSegments: 48 }), BRASS({ color: 0x8a6a30, repeat: [1, 1] })); fr.castShadow = true; fr.receiveShadow = true; g.add(fr);
+  const fr = new THREE.Mesh(new THREE.ExtrudeGeometry(outer, { depth: 0.03, bevelEnabled: true, bevelThickness: 0.012, bevelSize: 0.012, bevelSegments: 3, curveSegments: 48 }), BRASS({ color: day ? 0xe0bc60 : 0x8a6a30, repeat: [1, 1] })); fr.castShadow = true; fr.receiveShadow = true; g.add(fr);
   const gs = new THREE.Shape(); if (oval) gs.absellipse(0, 0, w / 2 + 0.004, h / 2 + 0.004, 0, Math.PI * 2, false, 0); else gs.moveTo(-w / 2, -h / 2), gs.lineTo(w / 2, -h / 2), gs.lineTo(w / 2, h / 2), gs.lineTo(-w / 2, h / 2), gs.closePath();
   const gg = new THREE.ShapeGeometry(gs, 48); { const p = gg.attributes.position, uv = gg.attributes.uv; for (let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i) / w + 0.5, p.getY(i) / h + 0.5); }
-  const glass = new THREE.Mesh(gg, new THREE.MeshStandardMaterial({ map: tex, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 0.3, roughness: 0.08, metalness: 0.4 })); glass.position.z = 0.012; g.add(glass);
+  const glass = new THREE.Mesh(gg, new THREE.MeshStandardMaterial({ map: tex, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: day ? 0.5 : 0.3, roughness: 0.08, metalness: day ? 0.1 : 0.4 })); glass.position.z = 0.012; g.add(glass);
   // backboard + a hook ring
   add(g, tor(0.02, 0.005, 6, 14), BRASS(), [0, h / 2 + 0.07, 0.01], [0, 0, 0]);
   g.userData = { setCrack: (k, f = figure) => { c.clearRect(0, 0, PX, PY); paint(k, f); tex.needsUpdate = true; }, glass };
@@ -402,7 +426,7 @@ export function chefKnife({ len = 0.2 } = {}) {
 
 // ============================================================================================== dripping tap
 // drippingTap({ rate }) sink + chrome tap, one heavy drop swells, falls, rings the water. update(t) closed form. Origin: sink centre at counter height y=0.
-export function drippingTap({ rate = 0.72, wall = true } = {}) {
+export function drippingTap({ rate = 0.72, wall = true, day = false } = {}) {
   const g = new THREE.Group(), por = surface('porcelain', { color: 0xe8e4da, dark: 0xb8b2a4, crackAmount: 0.99, repeat: [1, 1], size: 128 }), chrome = mat(0xd8dde4, { metal: 1, rough: 0.12 });
   const outer = new THREE.Shape(); outer.moveTo(-0.3, -0.22); outer.lineTo(0.3, -0.22); outer.lineTo(0.3, 0.22); outer.lineTo(-0.3, 0.22); outer.closePath();
   const hole = new THREE.Path(); hole.moveTo(-0.24, -0.16); hole.lineTo(-0.24, 0.16); hole.lineTo(0.24, 0.16); hole.lineTo(0.24, -0.16); hole.closePath(); outer.holes.push(hole);
@@ -410,7 +434,7 @@ export function drippingTap({ rate = 0.72, wall = true } = {}) {
   add(g, box(0.5, 0.03, 0.34), por, [0, -0.125, 0]); add(g, box(0.5, 0.12, 0.014), por, [0, -0.08, 0.173]); add(g, box(0.5, 0.12, 0.014), por, [0, -0.08, -0.173]); add(g, box(0.014, 0.12, 0.34), por, [0.243, -0.08, 0]); add(g, box(0.014, 0.12, 0.34), por, [-0.243, -0.08, 0]);
   add(g, cyl(0.026, 0.026, 0.004, 24), mat(0x808890, { metal: 0.9, rough: 0.3 }), [0.0, -0.108, 0.02]);        // drain
   const WATER_Y = -0.11;
-  const water = new THREE.Mesh(new THREE.CircleGeometry(0.05, 28), new THREE.MeshStandardMaterial({ color: 0x1c2630, roughness: 0.04, metalness: 0.6, transparent: true, opacity: 0.85 })); water.rotation.x = -Math.PI / 2; water.position.set(0, WATER_Y, 0.02); g.add(water);
+  const water = new THREE.Mesh(new THREE.CircleGeometry(0.05, 28), new THREE.MeshStandardMaterial({ color: day ? 0x7ab8e0 : 0x1c2630, roughness: 0.04, metalness: day ? 0.1 : 0.6, transparent: true, opacity: day ? 0.7 : 0.85 })); water.rotation.x = -Math.PI / 2; water.position.set(0, WATER_Y, 0.02); g.add(water);
   // rust/limescale runs under the spout
   const run = new THREE.Mesh(new THREE.PlaneGeometry(0.03, 0.12), new THREE.MeshBasicMaterial({ color: 0x8a5a30, transparent: true, opacity: 0.35, depthWrite: false })); run.rotation.x = -Math.PI / 2; run.position.set(0, -0.1075, 0.02 - 0.02); g.add(run);
   // tap: base, neck, curved spout (tube), two crosshead handles
@@ -420,7 +444,7 @@ export function drippingTap({ rate = 0.72, wall = true } = {}) {
   add(g, new THREE.TubeGeometry(curve, 26, 0.0155, 14), chrome, [0, 0, 0]);
   add(g, cyl(0.017, 0.012, 0.01, 14), chrome, [0, 0.128, tz + 0.152]);
   for (const s of [-1, 1]) { add(g, cyl(0.014, 0.014, 0.06, 14), chrome, [s * 0.09, 0.035, tz + 0.01], [0, 0, Math.PI / 2 - 0.0]); add(g, cyl(0.022, 0.02, 0.04, 20), mat(s < 0 ? 0x2a60c0 : 0xc03030, { rough: 0.3 }), [s * 0.14, 0.035, tz + 0.01], [0, 0, Math.PI / 2]); add(g, box(0.05, 0.008, 0.008), chrome, [s * 0.14, 0.035, tz + 0.01]); }
-  if (wall) { const w = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 0.9), surface('tile', { period: 1, color: 0xd8d4c6, dark: 0x9a9688, grout: 0x4a4840, repeat: [1, 1], seed: 3, size: 256 })); w.material.map.repeat.set(1, 1); w.position.set(0, 0.35, tz - 0.06); w.receiveShadow = true; g.add(w); }
+  if (wall) { const w = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 0.9), surface('tile', { period: 1, color: day ? 0xf4f2ea : 0xd8d4c6, dark: day ? 0xe0ddd2 : 0x9a9688, grout: day ? 0xc8c4b8 : 0x4a4840, repeat: [1, 1], seed: 3, size: 256 })); w.material.map.repeat.set(1, 1); w.position.set(0, 0.35, tz - 0.06); w.receiveShadow = true; g.add(w); }
   // water drop
   const dropM = new THREE.MeshPhysicalMaterial({ color: 0xcfe4ff, roughness: 0.03, transmission: 0, transparent: true, opacity: 0.85, clearcoat: 1, emissive: 0x4a6a90, emissiveIntensity: 0.35 });
   const drop = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 12), dropM); g.add(drop);
@@ -446,7 +470,7 @@ export function drippingTap({ rate = 0.72, wall = true } = {}) {
 
 // ============================================================================================== child's drawing of a tall woman
 // childDrawing({ w }) – crayon on paper, folded in four, pinned with two tacks (origin: paper centre, faces +z). The tall woman: black, too tall, long arms, the smile too wide.
-export function childDrawing({ w = 0.21, seed = 8, tacks = true } = {}) {
+export function childDrawing({ w = 0.21, seed = 8, tacks = true, day = false } = {}) {
   const PX = 850, PY = 1200, [cv, c] = newCanvas(PX, PY), r = rng(seed * 9 + 1);
   paper(c, PX, PY, '#f1ead8', seed, 0.1);
   const crayon = (pts, col, wd, passes = 3, jit = 2.2) => { for (let p = 0; p < passes; p++) { c.strokeStyle = col; c.globalAlpha = 0.55 + r() * 0.35; c.lineWidth = wd * (0.7 + r() * 0.5); c.lineCap = 'round'; c.lineJoin = 'round'; c.beginPath(); pts.forEach((q, i) => { const x = q[0] + (r() - 0.5) * jit, y = q[1] + (r() - 0.5) * jit; i ? c.lineTo(x, y) : c.moveTo(x, y); }); c.stroke(); } c.globalAlpha = 1; };
@@ -463,6 +487,13 @@ export function childDrawing({ w = 0.21, seed = 8, tacks = true } = {}) {
   // the family: four little colourful stick people by the house
   const stick = (x, y, s, col, hairCol) => { ell(x, y - s * 1.9, s * 0.36, s * 0.36, col, 5); crayon([[x, y - s * 1.55], [x, y - s * 0.55]], col, 5); crayon([[x - s * 0.6, y - s * 1.2], [x, y - s * 1.4], [x + s * 0.6, y - s * 1.2]], col, 5); crayon([[x, y - s * 0.55], [x - s * 0.4, y]], col, 5); crayon([[x, y - s * 0.55], [x + s * 0.4, y]], col, 5); ell(x - s * 0.12, y - s * 1.95, 2, 2, '#000', 3); ell(x + s * 0.12, y - s * 1.95, 2, 2, '#000', 3); crayon([[x - s * 0.12, y - s * 1.78], [x, y - s * 1.72], [x + s * 0.12, y - s * 1.78]], '#d03030', 3, 1); };
   stick(330, 990, 34, '#e53935'); stick(390, 990, 38, '#8a52c9'); stick(450, 990, 40, '#2fa66a'); stick(505, 990, 22, '#f2a000');
+  if (day) {
+    // a happy normal family, a rainbow and flowers
+    for (let b = 0; b < 6; b++) { const col = ['#e53935', '#fb8c00', '#fdd835', '#43a047', '#1e88e5', '#8e24aa'][b]; ell(330, 560, 200 - b * 14, 200 - b * 14, col, 11, Math.PI, Math.PI * 2); }
+    stick(560, 990, 44, '#e0457a'); stick(330, 990, 34, '#e53935'); stick(390, 990, 38, '#8a52c9'); stick(450, 990, 40, '#2fa66a'); stick(505, 990, 22, '#f2a000');
+    for (const [fx, fy, fc] of [[60, 990, '#ff6a9a'], [200, 1000, '#ffb300'], [285, 985, '#ff6a9a']]) { ell(fx, fy - 40, 13, 13, fc, 7); crayon([[fx, fy - 28], [fx, fy + 4]], '#2f8a3a', 5, 1); }
+    c.fillStyle = '#e0457a'; c.font = '800 46px Inter, sans-serif'; c.textAlign = 'left'; let cx2 = 70; for (const ch of 'MY FAMILY') { c.save(); c.translate(cx2, 1130 + (r() - 0.5) * 8); c.rotate((r() - 0.5) * 0.18); c.fillText(ch, 0, 0); c.restore(); cx2 += c.measureText(ch).width + 3; }
+  } else {
   // THE TALL WOMAN: far taller than the house, black, thin, arms to her knees, a smile across the whole face
   const x = 470, top = 90, bot = 990;
   crayon([[x - 26, top + 110], [x - 30, top + 20], [x - 8, top - 4], [x + 22, top + 4], [x + 34, top + 60], [x + 26, top + 140]], '#0b0b10', 14, 3);                       // long hair
@@ -476,7 +507,10 @@ export function childDrawing({ w = 0.21, seed = 8, tacks = true } = {}) {
   crayon([[x - 40, top + 290], [x - 78, top + 560], [x - 82, bot - 40]], '#0b0b10', 11, 3); crayon([[x + 40, top + 290], [x + 80, top + 560], [x + 86, bot - 30]], '#0b0b10', 11, 3);       // arms to the ground
   for (const s of [-1, 1]) for (let f = 0; f < 4; f++) crayon([[x + s * 84, bot - 36], [x + s * (84 + (f - 1.5) * 9), bot + 24 + (f % 2) * 8]], '#0b0b10', 4, 1);
   // a child's caption, shaky capitals
+  if (!day) {
   c.fillStyle = '#4a3a8a'; c.font = '800 46px Inter, sans-serif'; c.textAlign = 'left'; const cap = 'THE NICE LADY'; let cx = 70; for (const ch of cap) { c.save(); c.translate(cx, 1130 + (r() - 0.5) * 8); c.rotate((r() - 0.5) * 0.18); c.globalAlpha = 0.85; c.fillText(ch, 0, 0); c.restore(); cx += c.measureText(ch).width + 3; }
+  }
+  }
   c.restore();
   // folds (quarters), crumple shading, a torn corner shadow
   c.strokeStyle = 'rgba(80,60,40,0.35)'; c.lineWidth = 2; c.beginPath(); c.moveTo(PX / 2, 0); c.lineTo(PX / 2, PY); c.moveTo(0, PY / 2); c.lineTo(PX, PY / 2); c.stroke(); c.strokeStyle = 'rgba(255,255,255,0.4)'; c.beginPath(); c.moveTo(PX / 2 + 2, 0); c.lineTo(PX / 2 + 2, PY); c.moveTo(0, PY / 2 + 2); c.lineTo(PX, PY / 2 + 2); c.stroke();

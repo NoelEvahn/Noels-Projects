@@ -55,7 +55,7 @@ function wingTex(kind, seed) {
     c = mix(c, [96, 84, 66], clamp(1 - u * 5, 0, 1) * 0.8);                                      // hairy root
     const band = sin(u * 30 + sin(v * 5 + seed) * 0.9), band2 = sin(u * 14 - v * 5 + 2) ;
     if (band > 0.94) c = mix(c, BN, 0.22); if (band2 > 0.96) c = mix(c, DK, 0.18);                // wavy cross-bands like a real moth
-    const ang = Math.atan2(v - (kind === 'fore' ? 0.42 : 0.62), u + 0.0001); if (Math.abs(sin(ang * 19)) > 0.965 && u > 0.12) c = mix(c, VEIN, 0.3);   // radiating veins
+    const ang = Math.atan2(v - (kind === 'fore' ? 0.42 : 0.62), u + 0.0001); if (Math.abs(sin(ang * 11)) > 0.985 && u > 0.12) c = mix(c, VEIN, 0.18);   // radiating veins
     c = c.map((q) => q * (0.9 + 0.2 * fine));                                                     // powdery scales
     // eye spots
     let em = c.map((q) => q * 0.2);
@@ -108,7 +108,7 @@ export function makeMothSaint(opts = {}) {
   const put = (parent, geo, m, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) => { const mm = new THREE.Mesh(geo, m); mm.position.set(x, y, z); mm.rotation.set(rx, ry, rz); mm.castShadow = mm.receiveShadow = true; parent.add(mm); return mm; };
   const skin = surface('skinPale', { size: 256, repeat: [2, 2], color: 0xe4dccf, dark: 0xb4aca0, vein: 0x7a8498 });
   const wax = surface('wax', { size: 256, repeat: [1, 1], color: 0xefe6d6, dark: 0xd0c4aa });
-  const furBase = surface('fur', { size: 256, repeat: [3, 4], color: 0xb4ab98, dark: 0x4a4438, normal: 0.8 });
+  const furBase = surface('fur', { size: 256, repeat: [3, 4], color: 0xe0d8c6, dark: 0x8a8272, normal: 0.8 });
   const cloth = surface('fur', { size: 256, repeat: [1, 1], color: 0xf6efe0, dark: 0xa8a090, normal: 0.7, side: THREE.DoubleSide }), clothPale = surface('fur', { size: 128, repeat: [2, 2], color: 0xf0e8d8, dark: 0x9a9282, normal: 0.5, seed: 9, side: THREE.DoubleSide });
   const hang = [];   // ribbons that always hang straight down in world space, whatever the body does
   const ribbons = (parent, items, m) => { for (const [x, y, z, w, L, yaw, seed, tilt = 0] of items) { const mm = new THREE.Mesh(ribbon(w, L, seed), m); mm.position.set(x, y, z); mm.castShadow = false; parent.add(mm); hang.push({ m: mm, par: parent, yaw, tilt, ph: r() * 6, a: 0.04 + 0.05 * r() }); } };
@@ -138,11 +138,14 @@ export function makeMothSaint(opts = {}) {
   const robe = put(torso, robeG, furBase); robe.scale.set(1, 1, 0.85);
   put(torso, robeG, mat(0x14110e, { rough: 1, side: THREE.BackSide })).scale.set(0.97, 0.99, 0.82);
   { const items = [], rr = (y) => { for (let i = 1; i < PROF.length; i++) if (y <= PROF[i][0]) { const a = PROF[i - 1], b = PROF[i]; return a[1] + (b[1] - a[1]) * (y - a[0]) / (b[0] - a[0]); } return PROF[PROF.length - 1][1]; };
-    [[1.45, 1.5, 24, 0.34, 0.04], [0.95, 1.5, 26, 0.38, 0.1], [0.4, 1.35, 28, 0.44, 0.22], [-0.1, 1.05, 30, 0.52, 0.3]].forEach(([y, L, n, w, tl], ti) => { for (let i = 0; i < n; i++) { const a = (i + (ti % 2) * 0.5 + (r() - 0.5) * 0.3) / n * PI * 2, q = rr(y) * 1.02; items.push([sin(a) * q, y, cos(a) * q * 0.85, w * (0.8 + r() * 0.5), L * (0.75 + r() * 0.5), a, 200 + ti * 50 + i, tl]); } });
+    [[1.45, 1.7, 34, 0.3, 0.04], [0.95, 1.7, 36, 0.34, 0.1], [0.4, 1.55, 40, 0.38, 0.22], [-0.1, 1.25, 44, 0.42, 0.3]].forEach(([y, L, n, w, tl], ti) => { for (let i = 0; i < n; i++) { const a = (i + (ti % 2) * 0.5 + (r() - 0.5) * 0.3) / n * PI * 2, q = rr(y) * 1.02; items.push([sin(a) * q, y, cos(a) * q * 0.85, w * (0.8 + r() * 0.5), L * (0.75 + r() * 0.5), a, 200 + ti * 50 + i, tl]); } });
     ribbons(torso, items, cloth); }
   // shoulder mantle + ruff round the neck (the fuzzy moth thorax)
-  const mantle = put(torso, new THREE.TorusGeometry(0.34, 0.14, 8, 28), furBase, 0, 1.62, 0, PI / 2); mantle.scale.set(1.4, 1.1, 0.95); fur(mantle, 1000, 0.13, { gravity: 0.7, width: 0.05, jitter: 0.3, droop: 0.4, color: 0x9a9080, tip: 0xf6efe0 });
-  const ruff = put(torso, new THREE.TorusGeometry(0.19, 0.09, 8, 20), furBase, 0, 1.78, 0.02, PI / 2); fur(ruff, 380, 0.12, { gravity: 0.5, width: 0.045, jitter: 0.35, color: 0x9a9080, tip: 0xf6efe0 });
+  const mantle = put(torso, new THREE.TorusGeometry(0.34, 0.14, 8, 28), furBase, 0, 1.62, 0, PI / 2); mantle.scale.set(1.4, 1.1, 0.95); mantle.visible = false;
+  { const fixed = (parent, items, m) => { for (const [x, y, z, w, L, yaw, tilt, seed] of items) { const mm = new THREE.Mesh(ribbon(w, L, seed, 0.35), m); mm.position.set(x, y, z); mm.rotation.set(0, yaw, 0); mm.rotateX(-tilt); mm.castShadow = false; parent.add(mm); } };
+    const it = []; [[1.74, 0.26, 26, 0.16, 0.34, 0.9], [1.66, 0.38, 30, 0.2, 0.42, 1.05], [1.54, 0.5, 34, 0.24, 0.5, 1.15]].forEach(([y, q, n, w, L, tl], ti) => { for (let i = 0; i < n; i++) { const a = (i + ti * 0.4 + (r() - 0.5) * 0.3) / n * PI * 2; it.push([sin(a) * q, y, cos(a) * q * 0.85, w * (0.8 + r() * 0.5), L * (0.8 + r() * 0.4), a, tl + (r() - 0.5) * 0.2, 500 + ti * 60 + i]); } });
+    fixed(torso, it, clothPale); }
+  const ruff = put(torso, new THREE.TorusGeometry(0.19, 0.09, 8, 20), furBase, 0, 1.78, 0.02, PI / 2); ruff.material = cloth;
 
   // ---------------- neck + head
   const neck = grp(torso, 0, TORSO_H, 0);
@@ -219,7 +222,7 @@ export function makeMothSaint(opts = {}) {
     put(arm, new THREE.CylinderGeometry(0.06, 0.055, L_UP, 8), skin, 0, -L_UP / 2, 0);
     put(fore, new THREE.SphereGeometry(0.06, 10, 8), skin);
     put(fore, new THREE.CylinderGeometry(0.056, 0.04, L_FORE, 10), skin, 0, -L_FORE / 2, 0);
-    const cuff = put(fore, new THREE.TorusGeometry(0.1, 0.05, 6, 14), furBase, 0, -L_FORE * 0.9, 0, PI / 2); fur(cuff, 60, 0.12, { gravity: 0.8, width: 0.04, color: 0x9a9080, tip: 0xf6efe0 });
+    const cuff = put(fore, new THREE.TorusGeometry(0.1, 0.05, 6, 14), furBase, 0, -L_FORE * 0.9, 0, PI / 2); cuff.material = cloth;
     put(hand, new RoundedBoxGeometry(0.13, 0.19, 0.045, 2, 0.015), skin, 0, -0.08, 0);
     const fing = [];
     [[-0.05, 0.4, -0.12], [-0.017, 0.54, -0.04], [0.017, 0.58, 0.03], [0.05, 0.5, 0.1]].forEach(([x, L, sp], i) => {
@@ -295,7 +298,7 @@ export const MOTH_POSES = {
     lLf: -0.45 + 0.1 * sin(t * 1.6), lRf: -0.5 + 0.1 * sin(t * 1.6 + 1), lLk: 0.5, lRk: 0.4, wo: 0.5, wa: 0.3, wf: 0.8 }),
   loom: (t = 0) => ({ bob: 0.12 + 0.05 * sin(t * 0.9), lean: 0.2 + 0.02 * sin(t * 0.8), hx: 0.34, hy: 0.06 * sin(t * 0.5), hz: 0.14, jaw: 0.1 + 0.02 * sin(t * 1.1), eo: 0, aLs: 0.7, aRs: 0.7, aLf: 0.2, aRf: 0.2, aLe: 0.3, aRe: 0.3, aLr: -0.3, aRr: -0.3, cL: 0.15 + 0.05 * sin(t * 1.4), cR: 0.15 + 0.05 * sin(t * 1.6),
     lLf: 0.1, lRf: 0.05, lLk: 0.25, lRk: 0.2, wo: 1, wa: 0.05, wf: 0.5 }),
-  reach: (t = 0) => ({ bob: 0.14, lean: 0.38, hx: 0.34, hz: 0.12, jaw: 0.22, eo: 0.2, aRf: 1.4 + 0.04 * sin(t * 1.3), aRs: 0.04, aRe: 0.12, cR: 0.05 + 0.04 * sin(t * 2), aLf: 0.55, aLs: 0.5, aLe: 0.3, cL: 0.3, lLf: 0.35, lRf: -0.25, lLk: 0.5, lRk: 0.3, wo: 0.9, wa: 0.06, wf: 0.5, twist: -0.12 }),
+  reach: (t = 0) => ({ bob: 0.14, lean: 0.4, hx: 0.34, hz: 0.12, jaw: 0.22, eo: 0.2, aRf: 1.0 + 0.04 * sin(t * 1.3), aRs: 0.02, aRe: 0.14, cR: 0.05 + 0.04 * sin(t * 2), aLf: 0.55, aLs: 0.5, aLe: 0.3, cL: 0.3, lLf: 0.35, lRf: -0.25, lLk: 0.5, lRk: 0.3, wo: 0.9, wa: 0.06, wf: 0.5, twist: -0.12 }),
   grab: (t = 0) => { const u = (t % 3.4) / 3.4, out = ss(0, 0.3, u) * (1 - ss(0.65, 0.92, u)), close = ss(0.28, 0.46, u) * (1 - ss(0.9, 1.0, u));
     return { bob: 0.14, lean: 0.22 + 0.32 * out, hx: 0.28, jaw: 0.2, eo: 0.1, aRf: 0.5 + 0.95 * out, aRs: 0.05, aRe: 0.4 - 0.3 * out, cR: 0.05 + 0.95 * close, aLf: 0.4, aLs: 0.45, aLe: 0.3, cL: 0.3, lLf: 0.2, lRf: -0.2, lLk: 0.4, lRk: 0.3, wo: 0.95, wa: 0.06, wf: 0.5, twist: -0.1 * out }; },
   // signature: arms rise, wings stand wide, the head tips back, eyes open on the gold rings and the proboscis unrolls from the smiling mouth

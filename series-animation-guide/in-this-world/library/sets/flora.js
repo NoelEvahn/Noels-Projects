@@ -164,7 +164,7 @@ export function leafyTree({ h = 7, seed = 1, kind = 'green', crown = 1, lean = 0
   for (const [c, R] of lobes) for (let i = 0; i < per; i++) {
     const v = new THREE.Vector3(r() - 0.5, (r() - 0.5) * 0.8, r() - 0.5).normalize().multiplyScalar(R * (0.35 + 0.65 * Math.cbrt(r()))), p = c.clone().add(v), s = R * (0.62 + r() * 0.45), a = r() * TAU, tl = (r() - 0.5) * 1.2;
     const k = Math.min(1, Math.max(0, (v.y / R + 1) * 0.5 * 0.6 + v.length() / R * 0.5 + (r() - 0.5) * 0.2)), tone = 0.8 + r() * 0.4, ca = Math.cos(a), sa = Math.sin(a);
-    for (const [ux, uy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { const lx = ux * s * 0.5, ly = uy * s * 0.5; pos.push(p.x + ca * lx - sa * ly * Math.sin(tl) * 0.0 + sa * 0 + (ca * lx), p.y + ly * Math.cos(tl), p.z + sa * lx + 0); uv.push(ux > 0 ? 1 : 0, uy > 0 ? 1 : 0); col.push(...[0, 1, 2].map((q) => (P.lo[q] + (P.hi[q] - P.lo[q]) * k) * tone)); }
+    for (const [ux, uy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { const lx = ux * s * 0.5, ly = uy * s * 0.5; pos.push(0, 0, 0); uv.push(ux > 0 ? 1 : 0, uy > 0 ? 1 : 0); col.push(...[0, 1, 2].map((q) => (P.lo[q] + (P.hi[q] - P.lo[q]) * k) * tone)); }
     // fix: build the card from two axes (horizontal dir and a tilted second axis) for proper orientation
     const b = n * 4, ax = new THREE.Vector3(ca, 0, sa), ay = new THREE.Vector3(-sa * Math.sin(tl), Math.cos(tl), ca * Math.sin(tl)); let q = 0;
     for (const [ux, uy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { const w = p.clone().addScaledVector(ax, ux * s * 0.5).addScaledVector(ay, uy * s * 0.5); pos[(b + q) * 3] = w.x; pos[(b + q) * 3 + 1] = w.y; pos[(b + q) * 3 + 2] = w.z; q++; }
@@ -184,7 +184,7 @@ export function flowers({ area = [-1, -1, 1, 1], count = 200, colors = [0xff5a6a
   const sway = (m) => { m.onBeforeCompile = (sh) => { sh.uniforms.uT = U; sh.uniforms.uB = { value: y };
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform float uT, uB;').replace('#include <begin_vertex>', `#include <begin_vertex>
       vec4 wq = instanceMatrix * vec4(position, 1.0); float hh = max(0.0, wq.y - uB) * 3.0; vec4 wo = instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0); float ph = wo.x * 0.9 + wo.z * 0.7;
-      transformed.x += (sin(uT * 1.9 + ph) * 0.5 + sin(uT * 0.8 + ph * 0.5) * 0.5) * 0.035 * hh * hh * 0.5; transformed.z += cos(uT * 1.5 + ph * 1.2) * 0.02 * hh * hh * 0.5;`); m.customProgramCacheKey = () => 'flsw'; return m; };
+      transformed.x += (sin(uT * 1.9 + ph) * 0.5 + sin(uT * 0.8 + ph * 0.5) * 0.5) * 0.035 * hh * hh * 0.5; transformed.z += cos(uT * 1.5 + ph * 1.2) * 0.02 * hh * hh * 0.5;`); }; m.customProgramCacheKey = () => 'flsw'; return m; };
   const stemG = new THREE.CylinderGeometry(0.004, 0.008, 1, 4, 3); stemG.translate(0, 0.5, 0);
   const leafG = new THREE.PlaneGeometry(0.1, 0.05); leafG.rotateX(-0.5); leafG.translate(0.05, 0.25, 0);
   const sm = new THREE.InstancedMesh(mergeGeometries([stemG, leafG].map((q) => { const t = q.index ? q.toNonIndexed() : q; if (t.attributes.uv) t.deleteAttribute('uv'); if (t.attributes.normal) t.deleteAttribute('normal'); return t; }), false), sway(new THREE.MeshStandardMaterial({ color: 0x3f8a2a, roughness: 0.8, side: THREE.DoubleSide })), pts.length);

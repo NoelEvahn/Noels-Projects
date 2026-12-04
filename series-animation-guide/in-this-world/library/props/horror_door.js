@@ -1,6 +1,6 @@
 // Front door unit, porch shoes, coat hooks, claw scratches. Textured through surface(); everything animates as a closed-form update(t).
 import * as THREE from 'three';
-import { mat, add, box, sph, cyl, cap, tor, rbox, rng, canvasTex, shade, clamp, lerp, smooth } from '/lib/util.js';
+import { mat, add, box, sph, cyl, cap, cone, tor, rbox, rng, canvasTex, shade, clamp, lerp, smooth } from '/lib/util.js';
 import { surface, halo, displace } from '../shaders.js';
 import { floorSpill } from './horror_kit.js';
 
@@ -35,7 +35,7 @@ export function frontDoor(o = {}) {
   const trimM = surface('plaster', { period: 1, color: shade(color, 1.12), dark: shade(color, 0.95), stain: shade(color, 0.85), repeat: [1, 1], seed: 12, normal: 0.2 });
   const brass = BRASS();
   // wall + frame (jambs, head, casing, threshold)
-  if (wall) g.add(wallWithOpening({ ox: HX - 0.03, ow: LW + 0.06, oh: LH + 0.05, d: 0.2 }));
+  if (wall) g.add(wallWithOpening({ ox: HX - 0.03, ow: LW + 0.06, oh: LH + 0.05, d: 0.2, ...(o.wallColor ? { color: o.wallColor, dark: shade(o.wallColor, 0.93) } : {}) }));
   const J = 0.1;
   for (const s of [-1, 1]) { add(g, box(J, LH + 0.1, 0.16), trimM, [s * (LW / 2 + 0.03 + J / 2), (LH + 0.1) / 2, -0.06]); add(g, box(0.06, LH + 0.16, 0.025), trimM, [s * (LW / 2 + 0.03 + J + 0.03), (LH + 0.16) / 2, 0.012]); }
   add(g, box(LW + 0.06 + 2 * J, J, 0.16), trimM, [0, LH + 0.05 + J / 2 - 0.0, -0.06]); add(g, box(LW + 0.06 + 2 * J + 0.12, 0.06, 0.025), trimM, [0, LH + 0.12 + 0.03 - 0.03, 0.012]);
@@ -66,6 +66,13 @@ export function frontDoor(o = {}) {
   const ph = new THREE.Group(); ph.position.set(LW * 0.5, 1.55, 0.02); leaf.add(ph);
   add(ph, tor(0.014, 0.004, 8, 24), brass, [0, 0, 0.004]); add(ph, cyl(0.016, 0.016, 0.008, 20), brass, [0, 0, 0.0], [Math.PI / 2, 0, 0]);
   add(ph, sph(0.012, 16, 12), new THREE.MeshStandardMaterial({ color: 0x050810, roughness: 0.05, metalness: 0.2, emissive: 0x101a28, emissiveIntensity: 0.6 }), [0, 0, 0.004], [0, 0, 0], [1, 1, 0.5]);
+  if (o.wreath) {    // a flower wreath with a ribbon bow, centred on the peephole
+    const w = new THREE.Group(); w.position.set(LW * 0.5, 1.56, 0.03); leaf.add(w);
+    add(w, tor(0.13, 0.03, 10, 30), mat(0x3a8a3a, { rough: 0.9 }), [0, 0, 0]);
+    const fc = [0xf06a8a, 0xffd23f, 0xffffff, 0xff8a3a, 0xb07af0]; for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2; add(w, sph(0.026, 8, 6), mat(fc[i % 5], { rough: 0.7 }), [Math.cos(a) * 0.13, Math.sin(a) * 0.13, 0.022]); }
+    add(w, rbox(0.07, 0.04, 0.014, 0.01), mat(0xd02a3a, { rough: 0.5 }), [-0.04, -0.13, 0.04], [0, 0, 0.5]); add(w, rbox(0.07, 0.04, 0.014, 0.01), mat(0xd02a3a, { rough: 0.5 }), [0.04, -0.13, 0.04], [0, 0, -0.5]); add(w, sph(0.02, 8, 6), mat(0xa01a2a, { rough: 0.5 }), [0, -0.13, 0.046]);
+  }
+  if (o.number) add(leaf, rbox(0.1, 0.06, 0.008, 0.004), BRASS(), [LW * 0.5, 1.84, 0.008]);
   // deadbolt (turn-knob inside) + door knob
   const dbx = LW - 0.08;
   add(leaf, cyl(0.026, 0.026, 0.012, 22), brass, [dbx, 1.26, 0.01], [Math.PI / 2, 0, 0]); add(leaf, cyl(0.016, 0.016, 0.03, 16), brass, [dbx, 1.26, 0.03], [Math.PI / 2, 0, 0]); add(leaf, box(0.052, 0.016, 0.014), brass, [dbx, 1.26, 0.052], [0, 0, 0.5]);
@@ -219,7 +226,13 @@ export function shoePile(kind = 'family', { seed = 3 } = {}) {
   const boot = (n) => shoe({ kind: 'boot', color: 0x5a4636, sole: 0x2a2018, dirt: 0.8, seed: n });
   const sneaker = (n) => shoe({ kind: 'sneaker', color: 0xe8e4d8, sole: 0xb08a58, accent: 0xb8222a, dirt: 0.4, seed: n });
   const flat = (n) => shoe({ kind: 'flat', color: 0xb84a6a, sole: 0x3a2a30, accent: 0x7a2a44, seed: n });
-  if (kind === 'pair') {
+  if (kind === 'tidy') {   // normal version: every pair side by side, toes to the door, lined up on the mat
+    const pair = (mk, x, gap, yaw = 0) => { put(mk(1), x, -gap, yaw); put(mk(2), x, gap, yaw); };
+    pair((n) => shoe({ kind: 'boot', color: 0x6a5240, sole: 0x3a2c20, dirt: 0.05, seed: n }), -0.36, 0.085, 0.04);
+    pair((n) => shoe({ kind: 'flat', color: 0xe0608a, sole: 0x6a3a4a, accent: 0xa02a5a, dirt: 0, seed: n }), -0.02, 0.07, -0.03);
+    pair((n) => shoe({ kind: 'sneaker', color: 0xf4f0e4, sole: 0xd8b078, accent: 0xd8323a, dirt: 0.05, seed: n }), 0.3, 0.09, 0.03);
+    pair((n) => shoe({ kind: 'boot', color: 0x3a9a5a, sole: 0x1c5a30, size: 0.62, dirt: 0.1, seed: n }), 0.58, 0.06, 0.0);   // Pip's green wellies
+  } else if (kind === 'pair') {
     put(boot(1), 0.0, -0.085, 0.05); put(boot(2), 0.02, 0.085, -0.04);
   } else if (kind === 'child') {
     const s = shoe({ kind: 'child', color: 0xe02a2a, sole: 0xe8e0cc, accent: 0xf0f0f0, untied: true, dirt: 0.7, seed: 4 });
@@ -267,11 +280,17 @@ export function coatHooks(o = {}) {
   add(coat, rbox(0.03, 0.05, 0.01, 0.004), brass, [0, -0.1, 0.116]);
   add(coat, rbox(0.22, 0.04, 0.02, 0.01), mat(0x2a3220, { rough: 1 }), [0, -0.98, 0.095]);
   // scarf on hook 3 and a cap on hook 0, keys on hook 4
+  if (o.day) {   // a red umbrella on the middle hook and a child's yellow raincoat bag
+    const um = new THREE.Group(); um.position.set(hx(2), 1.77, 0.1); g.add(um);
+    add(um, tor(0.03, 0.007, 6, 14, Math.PI * 1.1), mat(0x2a2a2a, { rough: 0.5 }), [0, -0.0, 0], [0, 0, Math.PI]); add(um, cyl(0.007, 0.007, 0.5, 8), mat(0x2a2a2a, { rough: 0.5 }), [-0.03, -0.27, 0]);
+    add(um, cone(0.07, 0.5, 14), mat(0xd22a3a, { rough: 0.55 }), [-0.03, -0.45, 0], [Math.PI, 0, 0], [1, 1, 0.8]);
+    const bag = new THREE.Group(); bag.position.set(hx(4) - 0.0, 1.77, 0.1); g.add(bag); bag.visible = false;
+  }
   const sc = new THREE.Group(); sc.position.set(hx(3), 1.77, 0.1); g.add(sc);
-  add(sc, tor(0.05, 0.03, 8, 14), mat(0x6a2024, { rough: 1 }), [0, 0, 0], [0, Math.PI / 2, 0]); add(sc, cap(0.04, 0.5, 4, 10), mat(0x6a2024, { rough: 1 }), [0.0, -0.3, 0.02], [0.08, 0, 0], [1, 1, 0.45]); add(sc, cap(0.04, 0.38, 4, 10), mat(0x5a181c, { rough: 1 }), [0.05, -0.24, -0.02], [-0.06, 0, 0.08], [1, 1, 0.45]);
-  for (let i = 0; i < 5; i++) add(sc, rbox(0.075, 0.015, 0.02, 0.005), mat(0x2a1a18, { rough: 1 }), [0.005, -0.12 - i * 0.1, 0.05], [0.08, 0, 0.0]);
+  add(sc, tor(0.05, 0.03, 8, 14), mat(o.day ? 0xf0b830 : 0x6a2024, { rough: 1 }), [0, 0, 0], [0, Math.PI / 2, 0]); add(sc, cap(0.04, 0.5, 4, 10), mat(o.day ? 0xf0b830 : 0x6a2024, { rough: 1 }), [0.0, -0.3, 0.02], [0.08, 0, 0], [1, 1, 0.45]); add(sc, cap(0.04, 0.38, 4, 10), mat(o.day ? 0xe8a020 : 0x5a181c, { rough: 1 }), [0.05, -0.24, -0.02], [-0.06, 0, 0.08], [1, 1, 0.45]);
+  for (let i = 0; i < 5; i++) add(sc, rbox(0.075, 0.015, 0.02, 0.005), mat(o.day ? 0xffffff : 0x2a1a18, { rough: 1 }), [0.005, -0.12 - i * 0.1, 0.05], [0.08, 0, 0.0]);
   const cp = new THREE.Group(); cp.position.set(hx(0), 1.77, 0.09); g.add(cp);
-  add(cp, sph(0.1, 20, 12, 0, Math.PI * 2, 0, Math.PI * 0.55), mat(0x3a4a6a, { rough: 1 }), [0, -0.12, 0.0], [0.3, 0, 0], [1, 0.9, 1]); add(cp, cyl(0.07, 0.07, 0.012, 16, 1, false, 0, Math.PI), mat(0x2a3a5a, { rough: 0.8 }), [0, -0.095, 0.1], [0.2, 0, 0], [1, 1, 0.8]);
+  add(cp, sph(0.1, 20, 12, 0, Math.PI * 2, 0, Math.PI * 0.55), mat(o.day ? 0x3a78c0 : 0x3a4a6a, { rough: 1 }), [0, -0.12, 0.0], [0.3, 0, 0], [1, 0.9, 1]); add(cp, cyl(0.07, 0.07, 0.012, 16, 1, false, 0, Math.PI), mat(0x2a3a5a, { rough: 0.8 }), [0, -0.095, 0.1], [0.2, 0, 0], [1, 1, 0.8]);
   const kyG = new THREE.Group(); kyG.position.set(hx(4), 1.77, 0.1); g.add(kyG);
   add(kyG, tor(0.02, 0.003, 6, 14), brass, [0, -0.02, 0], [0, Math.PI / 2, 0]);
   for (let i = 0; i < 3; i++) add(kyG, rbox(0.025, 0.06, 0.004, 0.002), brass, [(i - 1) * 0.01, -0.08, 0.002 * i], [0, 0, (i - 1) * 0.25]);

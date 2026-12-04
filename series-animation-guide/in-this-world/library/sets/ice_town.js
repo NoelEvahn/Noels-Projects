@@ -359,7 +359,7 @@ export function buildIceVillage(opts = {}) {
 //   open: 0 shut .. 1 wide open (the lid swings up on its hinge, the wheel spins as it opens). update(t) animates the lamp flicker, steam and, when `open` is animated by the caller via set(open), the lid.
 export function makeBunkerHatch(opts = {}) {
   const o = { open: 0, mood: 'normal', seed: 4, ...opts }, M = MATS(), g = new THREE.Group(); g.name = 'bunkerHatch';
-  const conc = mk('concrete', { repeat: [1, 1], size: 256, color: 0xb4b0a8, dark: 0x6a6760, seed: 6 }), rust = mk('rust', { repeat: [1, 1], size: 256, seed: 8, color: 0x7a8088 });
+  const conc = mk('concrete', { repeat: [1, 1], size: 256, color: 0xb4b0a8, dark: 0x6a6760, seed: 6 }), rust = new THREE.MeshStandardMaterial({ color: 0x55705e, roughness: 0.45, metalness: 0.7 });
   const horror = o.mood === 'horror';
   // mound of snow with the concrete block half buried in it
   put(g, boxUV(new THREE.BoxGeometry(9, 2.2, 7), 0.4), conc, [0, 1.1, 0]);
@@ -405,22 +405,22 @@ export function makeBunkerHatch(opts = {}) {
 //   anchors: { shaft, belt0, hopper, crusher, mat, bar (the jam point), catwalk }
 export function buildMachineryHall(opts = {}) {
   const o = { mood: 'normal', jam: 0, jamAt: null, seed: 3, ...opts }, horror = o.mood === 'horror', M = MATS(), g = new THREE.Group(), R = rng(o.seed); g.name = 'machineryHall';
-  const conc = mk('concrete', { repeat: [1, 1], size: 256, color: 0xa8a49c, dark: 0x5a5852, seed: 6 }), floorM = mk('concrete', { repeat: [1, 1], size: 256, color: 0x8a8880, dark: 0x403f3b, seed: 9 });
-  const steelM = mk('wetMetal', { repeat: [1, 1], size: 256, color: 0x8a9098, seed: 3 }), rustM = mk('rust', { repeat: [1, 1], size: 256, color: 0x7a8088, seed: 8 });
+  const conc = mk('concrete', { repeat: [1, 1], size: 256, color: 0xb4bcc8, dark: 0x6a7280, seed: 6, normalScale: 0.5 }), floorM = mk('concrete', { repeat: [1, 1], size: 256, color: 0x9aa0aa, dark: 0x4a4e58, seed: 9, normalScale: 0.4 });
+  const steelM = mk('wetMetal', { repeat: [1, 1], size: 256, color: 0x8a9098, seed: 3 }), rustM = new THREE.MeshStandardMaterial({ color: 0x5f7a96, roughness: 0.42, metalness: 0.65 });
   const paintM = (hex, r = 0.45, m = 0.5) => new THREE.MeshStandardMaterial({ color: hex, roughness: r, metalness: m });
   const L = 64, W = 18, Hh = 10, x0 = -32;
   // shell
   const flo = new THREE.Mesh(new THREE.PlaneGeometry(L, W), floorM); boxUV(flo.geometry, 0.3); flo.rotation.x = -PI / 2; flo.receiveShadow = true; g.add(flo);
   const uvPlane = (w, h, m, pos, rot, s = 0.25) => { const pl = new THREE.Mesh(boxUV(new THREE.PlaneGeometry(w, h), s), m); pl.position.set(...pos); pl.rotation.set(...rot); pl.receiveShadow = true; g.add(pl); return pl; };
   uvPlane(L, Hh, conc, [0, Hh / 2, -W / 2], [0, 0, 0], 0.3); uvPlane(L, Hh, conc, [0, Hh / 2, W / 2], [0, PI, 0], 0.3); uvPlane(W, Hh, conc, [x0, Hh / 2, 0], [0, PI / 2, 0], 0.3); uvPlane(W, Hh, conc, [x0 + L, Hh / 2, 0], [0, -PI / 2, 0], 0.3);
-  const ceil = uvPlane(L, W, mk('concrete', { repeat: [1, 1], size: 256, color: 0x7a7872, dark: 0x3a3936, seed: 12 }), [0, Hh, 0], [PI / 2, 0, 0], 0.3);
+  const ceil = uvPlane(L, W, mk('concrete', { repeat: [1, 1], size: 256, color: 0x8a909c, dark: 0x3e424c, seed: 12, normalScale: 0.4 }), [0, Hh, 0], [PI / 2, 0, 0], 0.3);
   for (let x = x0 + 3; x < x0 + L; x += 6) { put(g, bbox(0.4, 0.7, W, 0.03), paintM(0x3a3c42, 0.6, 0.6), [x, Hh - 0.35, 0]); for (const z of [-W / 2 + 0.1, W / 2 - 0.1]) put(g, bbox(0.9, Hh, 0.6, 0.03), conc, [x, Hh / 2, z]); }
   // hazard stripes on the floor round the belt and mat
   const hz = (() => { const c = document.createElement('canvas'); c.width = 128; c.height = 32; const x = c.getContext('2d'); x.fillStyle = '#d8b020'; x.fillRect(0, 0, 128, 32); x.fillStyle = '#1c1a18'; for (let i = -2; i < 12; i++) { x.beginPath(); x.moveTo(i * 20, 0); x.lineTo(i * 20 + 10, 0); x.lineTo(i * 20 - 6, 32); x.lineTo(i * 20 - 16, 32); x.fill(); } const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.RepeatWrapping; t.repeat.set(14, 1); return t; })();
   for (const z of [-1.9, 1.9]) { const st = new THREE.Mesh(new THREE.PlaneGeometry(30, 0.3), new THREE.MeshStandardMaterial({ map: hz, roughness: 0.8 })); st.rotation.x = -PI / 2; st.position.set(-12, 0.012, z); g.add(st); }
 
   // ---- the shaft the balls fall down (a ceiling hole at the west end) and the conveyor
-  const shaftX = -27.5; g.add(Object.assign(new THREE.Mesh(new THREE.CylinderGeometry(1.5, 1.5, 4.5, 24, 1, true), steelM), { position: new THREE.Vector3(shaftX, Hh - 2.25, 0) }));
+  const shaftX = -27.5; { const sh = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 1.5, 4.5, 24, 1, true), steelM); sh.position.set(shaftX, Hh - 2.25, 0); g.add(sh); }
   const shaftGlow = halo(0xbfe8ff, 6, 0.4); shaftGlow.position.set(shaftX, Hh - 0.3, 0); g.add(shaftGlow);
   const bx0 = -28.5, bxFlat = -9, bxEnd = -1.6, by0 = 1.0, byEnd = 3.5, bw = 1.7;
   const incLen = Math.hypot(bxEnd - bxFlat, byEnd - by0), incAng = Math.atan2(byEnd - by0, bxEnd - bxFlat), flatLen = bxFlat - bx0, TOT = flatLen + incLen;
@@ -457,11 +457,11 @@ export function buildMachineryHall(opts = {}) {
     for (let i = 0; i < 14; i++) for (let k = -1; k <= 1; k++) { const th = new THREE.Mesh(toothG, paintM(0x9a9ea6, 0.35, 0.8)); const a = i / 14 * TAU + (k ? 0.22 : 0); th.position.set(cos(a) * 0.96, sin(a) * 0.96, k * 1.2); th.rotation.z = a; th.castShadow = true; rg.add(th); }
     rollers.push({ rg, s }); }
   const lampRed = new THREE.MeshBasicMaterial({ color: 0xff2a1a, toneMapped: false }), lampOff = new THREE.MeshBasicMaterial({ color: 0x401010 });
-  const warn = new THREE.Mesh(new THREE.SphereGeometry(0.22, 12, 10), lampRed); warn.position.set(3.9, 5.1, 1.9); crusher.add(warn); const warnL = new THREE.PointLight(0xff2a1a, 0, 20, 1.5); warnL.position.set(3.9, 5.1, 1.9); crusher.add(warnL);
+  const warn = new THREE.Mesh(new THREE.SphereGeometry(0.3, 12, 10), lampRed); warn.position.set(-2.4, 5.2, 2.3); crusher.add(warn); const warnL = new THREE.PointLight(0xff2a1a, 0, 20, 1.5); warnL.position.set(-2.4, 5.2, 2.3); crusher.add(warnL); const cInner = new THREE.PointLight(0xcfe4ff, 26, 12, 1.6); cInner.position.set(0.9, cy + 0.6, 2.6); crusher.add(cInner); const wl = halo(0xff3020, 2.6, 0.9); wl.position.copy(warn.position); crusher.add(wl); warn.userData.halo = wl;
   const hyd = []; for (const sz of [-1, 1]) { put(crusher, new THREE.CylinderGeometry(0.22, 0.22, 1.4, 10), paintM(0xd8a020, 0.5, 0.5), [-0.4, 5.6, sz * 1.5]); const pr = put(crusher, new THREE.CylinderGeometry(0.1, 0.1, 1.4, 8), M.iron, [-0.4, 6.4, sz * 1.5]); hyd.push(pr); }
   // ---- jam bar (appears when jammed): a steel bar wedged between the rollers
-  const bar = new THREE.Group(); bar.position.set(cx + 0.9, cy + 1.0, 0.0); g.add(bar); const barM = put(bar, new THREE.CylinderGeometry(0.09, 0.09, 4.6, 10), paintM(0x7a7f88, 0.3, 0.9), [0, 0.0, 0]); barM.rotation.set(0.15, 0, PI / 2 - 0.3);
-  const spark = halo(0xffc060, 1.6, 1.0); spark.position.set(0, -0.8, 1.7); bar.add(spark);
+  const bar = new THREE.Group(); bar.position.set(cx + 0.9, cy + 1.0, 0.0); g.add(bar); const barM = put(bar, new THREE.CylinderGeometry(0.1, 0.1, 5.2, 10), paintM(0xb4bac4, 0.3, 0.9), [0, 0.0, 0.6]); barM.rotation.set(PI / 2, 0.0, 0.08);
+  const spark = halo(0xffc060, 1.6, 1.0); spark.position.set(0, -0.2, 2.3); bar.add(spark);
   // ---- slush chute and the heat mat
   const chuteA = new THREE.Group(); chuteA.position.set(cx + 1.2, 1.0, 0); chuteA.rotation.z = -0.32; g.add(chuteA); put(chuteA, bbox(4.0, 0.12, 3.2, 0.02), steelM, [1.9, 0, 0]); for (const sz of [-1, 1]) put(chuteA, bbox(4.0, 0.4, 0.1, 0.02), steelM, [1.9, 0.18, sz * 1.65]);
   const matX = 11.4, matW = 9.5, matD = 5.4;
@@ -472,7 +472,7 @@ export function buildMachineryHall(opts = {}) {
   const matLight = new THREE.PointLight(0xff8a30, 70, 26, 1.5); matLight.position.set(matX, 2.2, 0); g.add(matLight);
   const matHalo = halo(0xffa040, 12, 0.5); matHalo.position.set(matX, 1.2, 0); g.add(matHalo);
   // slush chunks sliding down the chute and melting on the mat (instanced, closed form)
-  const nS = 26, slush = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.22, 0), M.ice, nS); slush.frustumCulled = false; g.add(slush); const sd = []; for (let i = 0; i < nS; i++) sd.push({ ph: R(), z: (R() - 0.5) * 2.6, sc: 0.7 + R() * 0.9, rot: R() * 6, mz: (R() - 0.5) * 3 });
+  const nS = 26, slush = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.22, 0), new THREE.MeshStandardMaterial({ color: 0xd8f0ff, emissive: 0x4a90d0, emissiveIntensity: 0.35, roughness: 0.3 }), nS); slush.frustumCulled = false; g.add(slush); const sd = []; for (let i = 0; i < nS; i++) sd.push({ ph: R(), z: (R() - 0.5) * 2.6, sc: 0.7 + R() * 0.9, rot: R() * 6, mz: (R() - 0.5) * 3 });
   // hood + stack + vents
   const hood = new THREE.Mesh(new THREE.CylinderGeometry(1.0, 5.4, 2.6, 4, 1, true), new THREE.MeshStandardMaterial({ color: 0x6a7078, roughness: 0.45, metalness: 0.7, side: THREE.DoubleSide })); hood.rotation.y = PI / 4; hood.scale.set(1.0, 1, 0.7); hood.position.set(matX, 6.4, 0); g.add(hood);
   const stack = put(g, new THREE.CylinderGeometry(0.9, 0.9, 3, 16), paintM(0x6a7078, 0.45, 0.7), [matX, 8.8, 0]); const stackLid = hood;
@@ -515,9 +515,9 @@ export function buildMachineryHall(opts = {}) {
     for (const r of rollers) { r.rg.rotation.z = -r.s * (t * 3.2) * run + (J > 0.5 ? shake : 0); }
     hyd.forEach((h, i) => { h.position.y = 6.4 + 0.25 * sin(t * 3.2 + i * PI) * run; });
     crusher.position.y = shake * 0.5;
-    bar.visible = J > 0.05; bar.position.set(cx + 0.9 + 0.0, cy + 0.9 + (1 - J) * 2.2, 0.0); spark.material.opacity = J > 0.5 ? 0.5 + 0.5 * Math.abs(sin(t * 23)) : 0;
+    bar.visible = J > 0.05; bar.position.set(cx + 0.9, cy + 0.62 + (1 - J) * 2.6, 0.2); spark.material.opacity = J > 0.5 ? 0.5 + 0.5 * Math.abs(sin(t * 23)) : 0;
     // warning light
-    const on = J > 0.3 ? (sin(t * 7) > 0 ? 1 : 0) : 0; warn.material = on ? lampRed : lampOff; warnL.intensity = on * 60;
+    const on = J > 0.3 ? (sin(t * 7) > 0 ? 1 : 0) : 0; warn.material = on ? lampRed : lampOff; warnL.intensity = on * 60; warn.userData.halo.visible = !!on;
     // slush
     for (let i = 0; i < nS; i++) { const d = sd[i], u = ((t * 0.32 * run + d.ph) % 1 + 1) % 1; const jammed = J > 0.5 ? 0 : 1; const x = cx + 2.2 + u * 9.0, y = u < 0.22 ? 1.4 - u * 2.4 : 0.55 + 0.1 * (1 - u), z = d.mz * u * 0.5 + d.z * 0.3; Q.setFromEuler(new THREE.Euler(d.rot + u * 4, d.rot * 2, 0)); const k = d.sc * (u < 0.35 ? 1 : clamp(1 - (u - 0.35) / 0.6, 0, 1)) * jammed; M4.compose(new THREE.Vector3(x, y, z), Q, Sc.setScalar(Math.max(0.0001, k))); slush.setMatrixAt(i, M4); }
     slush.instanceMatrix.needsUpdate = true;
