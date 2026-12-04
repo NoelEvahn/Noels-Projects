@@ -1,6 +1,6 @@
 # Story bible
 
-Every story: first line states the rule ("In this town, …"). The hero is a teen (red hoodie, the series hero); his crush, mum, dad, little brother and grandma recur. Shown through shadows, sound and cutaways, never gore.
+Every story: first line states the rule ("In this town, …"). The hero is a teen with this series' own look (Roblox R6, new design, not the doubling hero); his sisters, crush, mum, dad and grandma recur. Shown through shadows, sound and cutaways, never gore.
 
 | # | Title | Rule | Twist | Monster |
 |---|---|---|---|---|

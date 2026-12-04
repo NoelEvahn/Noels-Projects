@@ -12,7 +12,7 @@ Dark "In this town…" horror shorts (9:16, ~2 min, WORLD format in `../MASTER_P
 | `library/viewer.html`, `library/tools/shoot.mjs` | Viewer + screenshot tool (serves `/lib/` = `../assets/library`) |
 | `episode-N/` | Episodes (brief, source, final video) |
 
-Look: **monsters and environments detailed** (textures, normal maps, fur, glowing eyes, fog, beams); **people simple and geometric** (the series rig; hero and family never change).
+Look: **monsters and environments detailed** (textures, normal maps, fur, glowing eyes, fog, beams); **people are Roblox R6 blocky** (`library/people/r6.js`) with this series' own cast: a new hero, his sisters, crush, parents — not the doubling series' characters.
 Reuse: the doubling series' library (`../assets/library`) is imported read-only via `/lib/...`; this folder never edits it.
 
 Screenshots:
