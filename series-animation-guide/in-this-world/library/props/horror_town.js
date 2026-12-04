@@ -12,7 +12,7 @@ const newCanvas = (w, h) => { const c = document.createElement('canvas'); c.widt
 // lotteryDrum({ n, speed }) – a wire-cage drum on a wooden stand with a crank, full of folded paper slips that tumble (closed form).
 // userData: update(t), slipsMesh, drum (rotating group). Origin: floor under the drum; axis along x, drum centre at y=0.62.
 export function lotteryDrum({ n = 110, speed = 1.1, seed = 4 } = {}) {
-  const g = new THREE.Group(), wood = surface('wood', { color: 0x6a4428, dark: 0x24150a, repeat: [1, 1], seed: 17 }), brass = BRASS({ color: 0xb8923e });
+  const g = new THREE.Group(), wood = surface('wood', { period: 1, color: 0x6a4428, dark: 0x24150a, repeat: [1, 1], seed: 17 }), brass = BRASS({ color: 0xb8923e });
   const AX = 0.62, DR = 0.27, DL = 0.46;
   // stand: two A-frame uprights + base rails
   for (const s of [-1, 1]) {
@@ -67,10 +67,10 @@ export function paperSlip({ marked = true, w = 0.075, h = 0.05, seed = 2 } = {})
 }
 // the black box the slips used to come from + a table of slips (scene dressing for the lottery square)
 export function lotteryTable({ seed = 5 } = {}) {
-  const g = new THREE.Group(), r = rng(seed), wood = surface('wood', { color: 0x70502e, dark: 0x2a1a0c, repeat: [1, 1], seed: 4 });
+  const g = new THREE.Group(), r = rng(seed), wood = surface('wood', { period: 1, color: 0x70502e, dark: 0x2a1a0c, repeat: [1, 1], seed: 4 });
   add(g, box(1.5, 0.05, 0.8), wood, [0, 0.76, 0]); for (const sx of [-1, 1]) for (const sz of [-1, 1]) add(g, box(0.06, 0.74, 0.06), wood, [sx * 0.68, 0.37, sz * 0.34]);
   add(g, box(0.6, 0.004, 0.45), mat(0x4a1010, { rough: 0.95 }), [-0.4, 0.787, 0.0]);                         // faded cloth
-  const bk = add(g, box(0.26, 0.26, 0.26), surface('wood', { color: 0x1a1612, dark: 0x080604, repeat: [1, 1] }), [0.45, 0.92, 0.0], [0, 0.3, 0]);      // the black box
+  const bk = add(g, box(0.26, 0.26, 0.26), surface('wood', { period: 1, color: 0x1a1612, dark: 0x080604, repeat: [1, 1] }), [0.45, 0.92, 0.0], [0, 0.3, 0]);      // the black box
   add(g, box(0.28, 0.02, 0.28), mat(0x0c0a08, { rough: 0.7 }), [0.45, 1.06, 0.0], [0, 0.3, 0]);
   for (let i = 0; i < 18; i++) { const s = paperSlip({ marked: i === 4, seed: i + 2 }); s.scale.setScalar(0.5 + r() * 0.2); s.rotation.set(-Math.PI / 2 + (r() - 0.5) * 0.1, 0, r() * 6.28); s.position.set(-0.55 + r() * 0.5, 0.79 + i * 0.0015, (r() - 0.5) * 0.4); g.add(s); }
   return g;
@@ -82,7 +82,7 @@ const COF = [[-0.2, -1.0], [0.2, -1.0], [0.33, -0.5], [0.14, 1.0], [-0.14, 1.0],
 const inset = (pts, d) => { const cx = pts.reduce((a, p) => a + p[0], 0) / pts.length, cz = pts.reduce((a, p) => a + p[1], 0) / pts.length; return pts.map(([x, z]) => { const L = Math.hypot(x - cx, z - cz); return [x - (x - cx) / L * d, z - (z - cz) / L * d]; }); };
 const poly = (pts) => { const s = new THREE.Shape(); pts.forEach(([x, z], i) => (i ? s.lineTo(x, -z) : s.moveTo(x, -z))); s.closePath(); return s; };
 export function coffin({ open = 0.35, stand = true, wood: wc = 0x4a2418 } = {}) {
-  const g = new THREE.Group(), wood = surface('wood', { color: wc, dark: shade(wc, 0.25), repeat: [1, 1], seed: 8, size: 256 }), brass = BRASS({ color: 0xc09a48 }), silk = surface('cloth', { color: 0xc8b8b0, dark: 0x6a5a58, repeat: [2, 2], dirt: 0.5, size: 128 });
+  const g = new THREE.Group(), wood = surface('wood', { period: 1, color: wc, dark: shade(wc, 0.25), repeat: [1, 1], seed: 8, size: 256 }), brass = BRASS({ color: 0xc09a48 }), silk = surface('cloth', { color: 0xc8b8b0, dark: 0x6a5a58, repeat: [2, 2], dirt: 0.5, size: 128 });
   const H = 0.42, base = stand ? 0.48 : 0.0;
   const body = new THREE.Group(); body.position.y = base; g.add(body);
   const sh = poly(COF); sh.holes.push(new THREE.Path(poly(inset(COF, 0.05)).getPoints()));

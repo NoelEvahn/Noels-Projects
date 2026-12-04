@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { NIGHT, GRADE, fogCards, lightCone, halo, surface } from '../shaders.js';
-import { makeCharacter, PRESETS, POSES } from '/lib/character.js';
+import { makeR6, R6_PRESETS, R6_POSES } from '../people/r6.js';
 import { mk } from '../monsters/b_kit.js';
 import { makeTimekeeper, TIMEKEEPER_POSES } from '../monsters/timekeeper.js';
 import { makeEye, EYE_POSES } from '../monsters/eye.js';
@@ -13,7 +13,7 @@ const ground = (g, kind = 'concrete', size = 360, tile = 6, opt = { color: 0x4a4
   const m = new THREE.Mesh(geo, mk(kind, { repeat: [1 / tile, 1 / tile], size: 256, rough: 0.7, ...opt })); m.rotation.x = -Math.PI / 2; m.position.y = 0.01; m.receiveShadow = true; g.add(m); return m; };
 // extra lights for giants: warm low front light + cold back rim
 function lights(g, o = {}) { const w = new THREE.DirectionalLight(o.warm ?? 0xff9a50, o.wi ?? 1.3); w.position.set(...(o.wp ?? [18, 5, 40])); g.add(w); const c = new THREE.DirectionalLight(o.cold ?? 0x7fa0ff, o.ci ?? 2.2); c.position.set(...(o.cp ?? [-25, 30, -45])); g.add(c); return [w, c]; }
-const withHero = (g, x, z, ry = 0, pose = 'idle') => { const ch = makeCharacter(PRESETS.hero); ch.root.position.set(x, 0, z); ch.root.rotation.y = ry; ch.pose(POSES[pose](0)); g.add(ch.root); return ch; };
+const withHero = (g, x, z, ry = 0, pose = 'idle', t = 0, y = 0) => { const ch = makeR6(R6_PRESETS.hero); ch.root.position.set(x, y, z); ch.root.rotation.y = ry; ch.act(pose, t); g.add(ch.root); return ch; };
 
 ITEMS.push({ id: 'monsters_b_timekeeper_hero', cat: 'monsters_b', title: 'The Timekeeper (hero)', note: 'clock-faced colossus, 26 m', stage: big(NIGHT.moon), post: GRADE.moon,
   build({ stage }) {
@@ -80,7 +80,7 @@ ITEMS.push({ id: 'monsters_b_warden_face', cat: 'monsters_b', title: 'The Warden
 ITEMS.push({ id: 'monsters_b_warden_reach', cat: 'monsters_b', title: 'The Warden (reaching through the bars)', note: 'leans on the bars, arm through', stage: WARD, post: GRADE.moon,
   build({ stage }) {
     const { g, cage, wd, fog } = wardenScene(stage, { locked: true, z: 1.2 });
-    withHero(g, -4, cage.frontZ + 8, 0.4, 'shock');
+    withHero(g, -4, cage.frontZ + 8, 0.4, 'cower');
     return { obj: g, cam: { pos: [-16, 2.4, cage.frontZ + 20], target: [0, 8, 4], fov: 55, keyDist: 60 }, update: (t, cam) => { wd.pose(WARDEN_POSES.reachThrough(t)); wd.update(t); cage.update(t); fog.userData.update(t, cam); } };
   } });
 ITEMS.push({ id: 'monsters_b_warden_lock', cat: 'monsters_b', title: 'The Warden cage: the open padlock', note: 'locked:false', stage: WARD, post: GRADE.moon,
@@ -89,12 +89,6 @@ ITEMS.push({ id: 'monsters_b_warden_lock', cat: 'monsters_b', title: 'The Warden
     withHero(g, 2.2, cage.frontZ + 3.2, Math.PI + 0.35, 'idle');
     return { obj: g, cam: { pos: [-1.8, 2.6, cage.frontZ + 9], target: [0.5, 3.6, cage.frontZ], fov: 46, keyDist: 60 }, update: (t, cam) => { wd.pose(WARDEN_POSES.idle(t)); wd.update(t); cage.update(t); } };
   } });
-ITEMS.push({ id: 'monsters_b_dbg_warden', cat: 'dbg', title: 'dbg warden', stage: WARD, post: GRADE.moon,
-  build({ stage }) { tuneShadow(stage, 30, 200); const g = new THREE.Group(); ground(g); lights(g, { wi: 1.6, ci: 2.4 }); const wd = makeWarden(); g.add(wd.root);
-    return { obj: g, cam: { pos: [12, 2.5, 36], target: [0, 8.5, 0], fov: 56, keyDist: 50 }, update: (t) => { wd.pose(WARDEN_POSES.idle(t)); wd.update(t); } }; } });
-ITEMS.push({ id: 'monsters_b_dbg_warden_face', cat: 'dbg', title: 'dbg warden face', stage: WARD, post: GRADE.moon,
-  build({ stage }) { tuneShadow(stage, 30, 200); const g = new THREE.Group(); ground(g); lights(g, { wi: 1.6, ci: 2.4 }); const wd = makeWarden(); g.add(wd.root);
-    return { obj: g, cam: { pos: [6, 12, 18], target: [0, 13.2, 0], fov: 42, keyDist: 50 }, update: (t) => { wd.pose(WARDEN_POSES.headTilt(t, 0.7)); wd.update(t); } }; } });
 
 // ---------------------------------------------------------------- Eye
 const EYESKY = { sky: ['#07060f', '#1c1a30', '#0c0a1a'], fog: [0x0c0a18, 400, 1800], key: 0x8fa0ff, keyI: 0.6, hemiI: 0.3, hemiSky: 0x5060a0, hemiGround: 0x14100c, fillC: 0x3a3a70, fillI: 0.3, rimC: 0xa090ff, rimI: 1.0, ground: 0x0e0e12, env: 0.25, groundR: 900, shadow: { size: 1024, extent: 60 } };

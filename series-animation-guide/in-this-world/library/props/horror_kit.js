@@ -8,7 +8,7 @@ export function nightRoom({ w = 8, d = 8, h = 3, back = -1, wall = 'plaster', wa
   const g = new THREE.Group();
   const wm = surface(wall, { color: wallColor, dark: wallDark, repeat: [wallRepeat, wallRepeat * h / w], seed: 4 });
   const bw = new THREE.Mesh(new THREE.PlaneGeometry(w, h), wm); bw.position.set(0, h / 2, back); bw.receiveShadow = true; g.add(bw);
-  const fm = surface(floor, { color: floorColor, dark: floorDark, repeat: [floorRepeat, floorRepeat * d / w], seed: 9 });
+  const fm = surface(floor, { period: 1, color: floorColor, dark: floorDark, repeat: [floorRepeat, floorRepeat * d / w], seed: 9 });
   const fl = new THREE.Mesh(new THREE.PlaneGeometry(w, d), fm); fl.rotation.x = -Math.PI / 2; fl.position.set(0, 0, back + d / 2); fl.receiveShadow = true; g.add(fl);
   if (side) for (const s of [-1, 1]) { const sw = new THREE.Mesh(new THREE.PlaneGeometry(d, h), wm); sw.rotation.y = -s * Math.PI / 2; sw.position.set(s * w / 2, h / 2, back + d / 2); sw.receiveShadow = true; g.add(sw); }
   if (baseboard) add(g, box(w, 0.12, 0.03), mat(0x2a2218, { rough: 0.7 }), [0, 0.06, back + 0.015]);

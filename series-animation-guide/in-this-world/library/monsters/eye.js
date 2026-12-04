@@ -9,6 +9,7 @@
 //   track(v): v = world position the eye should look at (clamped to a believable range). Call after pose() (it overrides lookX/lookY).
 //   EYE_POSES: idle(t) walk(t) loom(t) reach(t) grab(t) blink(t, t0) stare(t)
 import * as THREE from 'three';
+import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { fbm, displace } from '../shaders.js';
 import { rng, canvasTex, lerp, clamp, smooth } from '/lib/util.js';
 import { TAU, hash1, puffTex, mk, taperTube } from './b_kit.js';
@@ -34,12 +35,12 @@ function scleraTextures() {
   const W = 2048, H = 1024;
   const map = canvasTex(W, H, (g) => {
     const r = rng(2);
-    g.fillStyle = '#d8cdbf'; g.fillRect(0, 0, W, H);
-    const grd = g.createRadialGradient(W * 0.25, H * 0.5, 100, W * 0.25, H * 0.5, 560); grd.addColorStop(0, 'rgba(236,230,218,0.95)'); grd.addColorStop(0.6, 'rgba(210,190,176,0.6)'); grd.addColorStop(1, 'rgba(150,96,92,0.75)'); g.fillStyle = grd; g.fillRect(0, 0, W, H);
+    g.fillStyle = '#a8947f'; g.fillRect(0, 0, W, H);
+    const grd = g.createRadialGradient(W * 0.25, H * 0.5, 100, W * 0.25, H * 0.5, 560); grd.addColorStop(0, 'rgba(190,176,156,0.95)'); grd.addColorStop(0.6, 'rgba(160,130,112,0.6)'); grd.addColorStop(1, 'rgba(110,60,58,0.8)'); g.fillStyle = grd; g.fillRect(0, 0, W, H);
     for (let i = 0; i < 900; i++) { const x = r() * W, y = r() * H, rad = 10 + r() * 60, q = g.createRadialGradient(x, y, 0, x, y, rad), a = 0.03 + r() * 0.07; q.addColorStop(0, r() < 0.6 ? `rgba(150,80,70,${a})` : `rgba(230,214,150,${a})`); q.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = q; g.fillRect(x - rad, y - rad, 2 * rad, 2 * rad); }
     g.lineCap = 'round'; drawVeins(g, W, H, 5, '120,18,24', 0.62, 1.0); drawVeins(g, W, H, 5, '200,70,70', 0.18, 2.6);
   });
-  const glow = canvasTex(W, H, (g) => { g.fillStyle = '#000'; g.fillRect(0, 0, W, H); g.lineCap = 'round'; drawVeins(g, W, H, 5, '170,150,255', 0.9, 0.9); drawVeins(g, W, H, 5, '110,90,230', 0.4, 2.4); });
+  const glow = canvasTex(W, H, (g) => { g.fillStyle = '#000'; g.fillRect(0, 0, W, H); g.lineCap = 'round'; drawVeins(g, W, H, 5, '170,150,255', 0.8, 0.7); drawVeins(g, W, H, 5, '110,90,230', 0.25, 1.6); });
   return { map, glow };
 }
 function irisTexture() {
@@ -77,13 +78,13 @@ export function makeEye(opts = {}) {
   const ball = new THREE.Group(); root.add(ball); parts.ball = ball;
   // sclera
   const sc = scleraTextures(), flesh = mk('flesh', { repeat: [3, 2], size: 256, seed: 4, normal: 0.8 });
-  const scleraMat = new THREE.MeshPhysicalMaterial({ map: sc.map, emissiveMap: sc.glow, emissive: 0x9a8aff, emissiveIntensity: 0.6, roughness: 0.42, clearcoat: 0.9, clearcoatRoughness: 0.12, normalMap: flesh.normalMap, normalScale: new THREE.Vector2(0.4, 0.4), sheen: 0.4, sheenColor: new THREE.Color(0xffd0c0) });
+  const scleraMat = new THREE.MeshPhysicalMaterial({ map: sc.map, emissiveMap: sc.glow, emissive: 0x6050b0, emissiveIntensity: 0.12, roughness: 0.5, clearcoat: 0.9, clearcoatRoughness: 0.12, normalMap: flesh.normalMap, normalScale: new THREE.Vector2(0.4, 0.4), sheen: 0.4, sheenColor: new THREE.Color(0xffd0c0) });
   const sclera = new THREE.Mesh(new THREE.SphereGeometry(Rr, low ? 64 : 128, low ? 40 : 80), scleraMat); sclera.castShadow = false; sclera.receiveShadow = true; ball.add(sclera); parts.sclera = sclera;
   // iris cap (dome with a slight bulge) + pupil
   const thI = 0.43, irisGeo = new THREE.SphereGeometry(Rr * 1.003, 128, 24, 0, TAU, 0, thI); irisGeo.rotateX(Math.PI / 2);
   { const p = irisGeo.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), rad = Math.hypot(x, y), f = Math.min(1, rad / (Rr * Math.sin(thI))), k = 1 + (0.045 * (1 - f * f)); p.setXYZ(i, x * 1, y * 1, z * k); } irisGeo.computeVertexNormals(); }
   const irisTex = irisTexture();
-  const irisMat = new THREE.MeshPhysicalMaterial({ map: irisTex, emissiveMap: irisTex, emissive: 0xffb050, emissiveIntensity: 0.55, roughness: 0.4, clearcoat: 1, clearcoatRoughness: 0.08 });
+  const irisMat = new THREE.MeshPhysicalMaterial({ map: irisTex, emissiveMap: irisTex, emissive: 0xffb050, emissiveIntensity: 0.22, roughness: 0.4, clearcoat: 1, clearcoatRoughness: 0.08 });
   const iris = new THREE.Mesh(irisGeo, irisMat); ball.add(iris); parts.iris = iris;
   const pupil = new THREE.Mesh(new THREE.CircleGeometry(1, 64), new THREE.MeshBasicMaterial({ color: 0x000000, alphaMap: radialAlpha(0.8), transparent: true, depthWrite: false })); pupil.position.z = Rr * 1.003 * 1.045 + 0.4; ball.add(pupil); parts.pupil = pupil;
   const pupilRim = new THREE.Mesh(new THREE.RingGeometry(0.97, 1.28, 64), new THREE.MeshBasicMaterial({ color: 0x1a0d04, transparent: true, opacity: 0.55, depthWrite: false })); pupilRim.position.z = pupil.position.z - 0.2; ball.add(pupilRim);
@@ -92,7 +93,7 @@ export function makeEye(opts = {}) {
 
   // ---- storm-cloud eyelids
   const cloudTex = cloudTexture(); cloudTex.wrapS = cloudTex.wrapT = THREE.RepeatWrapping; cloudTex.repeat.set(3, 2); cloudTex.needsUpdate = true;
-  const cloudMat = new THREE.MeshStandardMaterial({ map: cloudTex, bumpMap: cloudTex, bumpScale: 6, color: 0x7c84a4, roughness: 1, metalness: 0, side: THREE.DoubleSide, emissive: 0x1a1030, emissiveIntensity: 0.6 });
+  const cloudMat = new THREE.MeshStandardMaterial({ map: cloudTex, bumpMap: cloudTex, bumpScale: 6, color: 0x7a8098, roughness: 1, metalness: 0, side: THREE.DoubleSide, emissive: 0x120a22, emissiveIntensity: 0.5 });
   const cloudMatLow = new THREE.MeshStandardMaterial({ map: cloudTex, color: 0x4c5270, roughness: 1, emissive: 0x120a22, emissiveIntensity: 0.6 });
   function lidGeo(sign, Rl, lonMax, latOpen, seed) {
     const nL = low ? 56 : 110, nT = low ? 18 : 34, pos = [], idx = [], uv = [];
@@ -107,8 +108,12 @@ export function makeEye(opts = {}) {
     for (let i = 0; i < nL; i++) for (let j = 0; j < nT; j++) { const a = i * (nT + 1) + j, b = a + 1, c = a + nT + 1, d = c + 1; if (sign > 0) idx.push(a, c, b, b, c, d); else idx.push(a, b, c, b, d, c); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals(); return g;
   }
-  const lumpGeos = [0, 1, 2].map((i) => displace(new THREE.IcosahedronGeometry(1, low ? 3 : 4), 0.28, 2.2, 11 + i * 5));
-  const puffMat = new THREE.SpriteMaterial({ map: puffTex(), color: 0x6a7090, transparent: true, opacity: 0.55, depthWrite: false });
+  // indexed (welded) lumps so the displacement stays closed and the normals are smooth (a plain Icosahedron is non-indexed = flat facets + cracks)
+  const lumpGeos = [0, 1, 2].map((i) => { const ico = new THREE.IcosahedronGeometry(1, low ? 3 : 4); ico.deleteAttribute('normal'); ico.deleteAttribute('uv'); const g = displace(mergeVertices(ico, 1e-4), 0.2, 1.5, 11 + i * 5), pp = g.attributes.position, uv = new Float32Array(pp.count * 2);
+    for (let k = 0; k < pp.count; k++) { const x = pp.getX(k), y = pp.getY(k), z = pp.getZ(k); uv[k * 2] = x * 0.8 + z * 0.6 + i * 0.37; uv[k * 2 + 1] = y * 0.8 - z * 0.4 + i * 0.21; }
+    g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); return g; });
+  const lumpMat = cloudMat.clone(); lumpMat.bumpScale = 1.2; lumpMat.map = cloudTex;
+  const puffMat = new THREE.SpriteMaterial({ map: puffTex(), color: 0x3c4058, transparent: true, opacity: 0.5, depthWrite: false });
   function mkLid(sign, Rl, lonMax, latOpen, seed) {
     const pivot = new THREE.Group(); ball.parent.add(pivot);
     const shell = new THREE.Mesh(lidGeo(sign, Rl, lonMax, latOpen, seed), cloudMat); shell.castShadow = false; pivot.add(shell);
@@ -140,7 +145,7 @@ export function makeEye(opts = {}) {
   parts.bolts = bolts.map((b) => b.m);
   const flashes = [];
   for (let i = 0; i < 3; i++) { const L = new THREE.PointLight(i ? 0xb8a0ff : 0xcfe0ff, 0, 700, 2); L.position.set((i - 1) * 90, i === 1 ? -50 : 70, Rr * 1.4); root.add(L); flashes.push(L); }
-  const frontLight = new THREE.PointLight(0xb8c8ff, 250000, 900, 2); frontLight.position.set(0, 30, Rr * 3.2); root.add(frontLight);
+  const frontLight = new THREE.PointLight(0xc4d0ff, 150000, 900, 2); frontLight.position.set(0, 30, Rr * 3.2); root.add(frontLight);
 
   // ---- surrounding storm bank (soft sprites far behind and around)
   const storm = new THREE.Group(); root.add(storm); parts.storm = storm;
@@ -197,9 +202,9 @@ export function makeEye(opts = {}) {
     // lightning
     let flashSum = 0;
     for (const bo of bolts) { const w = Math.max(0, Math.sin(t * bo.f * 2.2 + bo.ph)), e = Math.pow(w, 26) * bo.k * S.flash * 3 + 0.12; bo.m.material.opacity = Math.min(1, e); flashSum += e; }
-    flashes.forEach((L, i) => { const w = Math.pow(Math.max(0, Math.sin(t * (0.9 + i * 0.37) * 2.2 + i * 17)), 30); L.intensity = S.flash * (w * 2.5e5 + 1.5e4); });
-    scleraMat.emissiveIntensity = 0.35 + 0.2 * Math.min(4, flashSum * 0.2) * S.flash;
-    irisMat.emissiveIntensity = 0.5 + 0.1 * Math.sin(t * 0.7);
+    flashes.forEach((L, i) => { const w = Math.pow(Math.max(0, Math.sin(t * (0.9 + i * 0.37) * 2.2 + i * 17)), 30); L.intensity = S.flash * (w * 9e4 + 1.2e3); });
+    scleraMat.emissiveIntensity = 0.06 + 0.05 * Math.min(4, flashSum * 0.2) * S.flash;
+    irisMat.emissiveIntensity = 0.2 + 0.05 * Math.sin(t * 0.7);
     // beam
     const k = clamp(S.beam, 0, 1); beamG.visible = k > 0.004; beamMats.forEach((m, i) => { m.uniforms.uK.value = k * (1 + 0.04 * Math.sin(t * 9 + i)); m.uniforms.uT.value = t; });
     moteMat.uniforms.uT.value = t; moteMat.uniforms.uK.value = k; beamLight.intensity = k * 600000 * (0.96 + 0.04 * Math.sin(t * 11));

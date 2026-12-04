@@ -13,12 +13,12 @@ const MOON = { ...GRADE.moon, bloom: 0.6, threshold: 0.9 };
 const reg = (id, title, note, stage, post, build) => ITEMS.push({ id, cat: 'props', title, note, stage, post, build });
 const ups = (...list) => (t, cam) => list.forEach((o) => o?.userData?.update?.(t, cam));
 // interior wall (plaster) at z=back, floor, shared helper for context shots
-const room = (back = 0, o = {}) => nightRoom({ w: 8, d: 7, h: 3, back, floor: 'wood', floorColor: 0x6a4a2c, floorDark: 0x1f130a, floorRepeat: 3, wallColor: 0x9a917c, ...o });
+const room = (back = 0, o = {}) => nightRoom({ w: 8, d: 7, h: 3, back, floor: 'wood', floorColor: 0x6a4a2c, floorDark: 0x1f130a, floorRepeat: 7, wallColor: 0x9a917c, ...o });
 
 // ---------------------------------------------------------------- front door
 reg('people_door_knock', 'Front door: knock', 'frontDoor({ pattern, leak }) — knock(t) closed form: leaf shudder, chain rattle, lintel dust; light leaks under the door', NIGHT.interior, PP, () => {
   const g = new THREE.Group();
-  const floor = new THREE.Mesh(new THREE.PlaneGeometry(8, 6), surface('wood', { color: 0x6a4a2c, dark: 0x1f130a, repeat: [3, 2], seed: 9 })); floor.rotation.x = -Math.PI / 2; floor.position.z = 2.4; floor.receiveShadow = true; g.add(floor);
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(8, 6), surface('wood', { period: 1, color: 0x6a4a2c, dark: 0x1f130a, repeat: [3, 2], seed: 9 })); floor.rotation.x = -Math.PI / 2; floor.position.z = 2.4; floor.receiveShadow = true; g.add(floor);
   const door = frontDoor({ pattern: [0.4, 1.1, 1.7], leak: 0.9, feet: 0.8 }); g.add(door);
   g.add(pointLight(0x9fb4ff, 6, 8, [1.6, 2.4, 1.9])); g.add(pointLight(0xffb070, 4.5, 6, [-1.1, 1.0, 1.8])); g.add(pointLight(0xffa860, 3.0, 5, [0.0, 0.25, 0.65]));
   g.add(spotLight(0xffb068, 40, [0.0, 0.3, 1.4], [0, 1.5, 0], 0.7, 0.9, 6));
@@ -26,7 +26,7 @@ reg('people_door_knock', 'Front door: knock', 'frontDoor({ pattern, leak }) — 
 });
 reg('people_door_open', 'Front door: open a crack', 'frontDoor({ open: 0.22 }) — outside light fans across the floor, chain off; setOpen(a) animates', NIGHT.interior, PP, () => {
   const g = new THREE.Group();
-  const floor = new THREE.Mesh(new THREE.PlaneGeometry(8, 6), surface('wood', { color: 0x6a4a2c, dark: 0x1f130a, repeat: [3, 2], seed: 9 })); floor.rotation.x = -Math.PI / 2; floor.position.z = 2.4; floor.receiveShadow = true; g.add(floor);
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(8, 6), surface('wood', { period: 1, color: 0x6a4a2c, dark: 0x1f130a, repeat: [3, 2], seed: 9 })); floor.rotation.x = -Math.PI / 2; floor.position.z = 2.4; floor.receiveShadow = true; g.add(floor);
   const door = frontDoor({ open: 0.22, leak: 1, outside: 0x9fb8ff }); g.add(door);
   g.add(pointLight(0x9fb8ff, 7, 9, [-0.1, 1.4, -0.4])); g.add(pointLight(0xffb070, 3.5, 6, [-1.3, 1.1, 2.0]));
   g.add(spotLight(0xa8c0ff, 70, [0.0, 1.8, -0.3], [0.15, 0, 2.0], 0.8, 0.9, 7));
@@ -34,7 +34,7 @@ reg('people_door_open', 'Front door: open a crack', 'frontDoor({ open: 0.22 }) �
 });
 reg('people_door_feet', 'Door: feet in the light gap', 'frontDoor({ feet: 1 }) — two dark shapes break the light under the door (someone is standing outside)', NIGHT.interior, PP, () => {
   const g = new THREE.Group();
-  const floor = new THREE.Mesh(new THREE.PlaneGeometry(8, 6), surface('wood', { color: 0x6a4a2c, dark: 0x1f130a, repeat: [3, 2], seed: 9 })); floor.rotation.x = -Math.PI / 2; floor.position.z = 2.4; floor.receiveShadow = true; g.add(floor);
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(8, 6), surface('wood', { period: 1, color: 0x6a4a2c, dark: 0x1f130a, repeat: [3, 2], seed: 9 })); floor.rotation.x = -Math.PI / 2; floor.position.z = 2.4; floor.receiveShadow = true; g.add(floor);
   const door = frontDoor({ pattern: [], leak: 1, feet: 1, outside: 0xffc070 }); g.add(door);
   g.add(pointLight(0x7f9cff, 3, 7, [1.6, 2.0, 2.0]));
   return { obj: g, cam: { pos: [0.35, 0.34, 2.1], target: [0.0, 0.2, 0.0], fov: 40 }, update: ups(door) };
@@ -80,7 +80,7 @@ reg('people_calendar_clock', 'Calendar, 3:00 clocks', 'calendar({crossed, circle
   const g = new THREE.Group(); g.add(room(0));
   const cal = calendar({ crossed: 17, circle: 18 }); cal.position.set(-0.45, 2.15, 0.0); cal.scale.setScalar(1.5); g.add(cal);
   const ac = analogClock({ r: 0.22 }); ac.position.set(0.45, 1.85, 0.02); g.add(ac);
-  const tab = add(g, rbox(1.1, 0.05, 0.5, 0.01), surface('wood', { color: 0x5a3a20, dark: 0x1c1008, repeat: [1, 1] }), [0.05, 0.82, 0.3]); for (const sx of [-1, 1]) for (const sz of [-1, 1]) add(g, box(0.05, 0.8, 0.05), surface('wood', { color: 0x4a3018, dark: 0x1a0e06, repeat: [1, 1] }), [0.05 + sx * 0.5, 0.4, 0.3 + sz * 0.2]);
+  const tab = add(g, rbox(1.1, 0.05, 0.5, 0.01), surface('wood', { period: 1, color: 0x5a3a20, dark: 0x1c1008, repeat: [1, 1] }), [0.05, 0.82, 0.3]); for (const sx of [-1, 1]) for (const sz of [-1, 1]) add(g, box(0.05, 0.8, 0.05), surface('wood', { period: 1, color: 0x4a3018, dark: 0x1a0e06, repeat: [1, 1] }), [0.05 + sx * 0.5, 0.4, 0.3 + sz * 0.2]);
   const dc = digitalClock({ size: 1.3 }); dc.position.set(0.0, 0.845, 0.33); g.add(dc);
   add(g, cyl(0.04, 0.034, 0.1, 18), new THREE.MeshPhysicalMaterial({ color: 0xbfd0d8, roughness: 0.05, transparent: true, opacity: 0.35, clearcoat: 1 }), [0.36, 0.9, 0.3]);
   g.add(pointLight(0xffb070, 3, 5, [-1.4, 2.3, 1.3])); g.add(pointLight(0x7f9cff, 3, 6, [1.8, 2.4, 1.6]));
@@ -101,7 +101,7 @@ reg('people_phone', 'Phone with glowing screen', 'phone({ lines, time }) — can
 reg('people_flashlight', 'Flashlight with beam', 'flashlight({ flicker }) — upright, grip at origin; lightCone + SpotLight; flicker closed form', NIGHT.interior, PP, () => {
   const g = new THREE.Group(); g.add(room(-1.8));
   const fl = flashlight({ flicker: 0.35, length: 4.5, radius: 1.5 }); fl.position.set(0.0, 0.62, 1.4); fl.rotation.set(Math.PI / 2 + 0.05, 0.12, 0); g.add(fl);
-  const tbl = add(g, box(0.8, 0.05, 0.5), surface('wood', { color: 0x5a3a20, dark: 0x1c1008, repeat: [1, 1] }), [0.0, 0.58, 1.4]); for (const sx of [-1, 1]) for (const sz of [-1, 1]) add(g, box(0.04, 0.58, 0.04), surface('wood', { color: 0x4a3018, dark: 0x1a0e06, repeat: [1, 1] }), [sx * 0.35, 0.29, 1.4 + sz * 0.2]);
+  const tbl = add(g, box(0.8, 0.05, 0.5), surface('wood', { period: 1, color: 0x5a3a20, dark: 0x1c1008, repeat: [1, 1] }), [0.0, 0.58, 1.4]); for (const sx of [-1, 1]) for (const sz of [-1, 1]) add(g, box(0.04, 0.58, 0.04), surface('wood', { period: 1, color: 0x4a3018, dark: 0x1a0e06, repeat: [1, 1] }), [sx * 0.35, 0.29, 1.4 + sz * 0.2]);
   add(g, box(1.0, 0.05, 0.05), mat(0x111111), [0, 0.1, -1.7]);
   g.add(pointLight(0x7f9cff, 3, 7, [1.8, 2.2, 1.0]));
   return { obj: g, cam: { pos: [-0.55, 0.95, 2.6], target: [0.1, 0.6, 0.2], fov: 38 }, update: ups(fl) };
@@ -110,7 +110,7 @@ reg('people_flashlight', 'Flashlight with beam', 'flashlight({ flicker }) — up
 // ---------------------------------------------------------------- candles
 reg('people_candles', 'Candles', 'candles({ n, light }) — flames flicker closed form, halos pulse, wax drips, one flickering PointLight', NIGHT.interior, PP, () => {
   const g = new THREE.Group(); g.add(room(-0.9, { wallColor: 0x8c8470 }));
-  const tbl = add(g, box(1.6, 0.05, 1.0), surface('wood', { color: 0x4a2e1a, dark: 0x160c06, repeat: [1, 1] }), [0, 0.74, 0.1]);
+  const tbl = add(g, box(1.6, 0.05, 1.0), surface('wood', { period: 1, color: 0x4a2e1a, dark: 0x160c06, repeat: [1, 1] }), [0, 0.74, 0.1]);
   const cl = candles({ n: 6, hMax: 0.26, spread: 0.12 }); cl.position.set(-0.05, 0.765, 0.15); g.add(cl);
   const c2 = candles({ n: 2, hMax: 0.2, spread: 0.07, light: false, seed: 11 }); c2.position.set(0.45, 0.765, -0.1); g.add(c2);
   g.add(pointLight(0x6f8cff, 2.5, 6, [1.8, 2.2, 1.6]));
@@ -129,7 +129,7 @@ reg('people_mirror', 'Cracked mirror', 'mirror({ crack: 0..1, figure: 0..1 }) �
 // ---------------------------------------------------------------- lottery
 reg('people_lottery', 'Lottery drum + slips', 'lotteryDrum() cage turns, ~110 paper slips tumble (instanced, closed form); lotteryTable() with the black box and one marked slip', NIGHT.sodium, { ...GRADE.sodium, bloom: 0.6 }, () => {
   const g = new THREE.Group();
-  const floor = new THREE.Mesh(new THREE.PlaneGeometry(12, 10), surface('wood', { color: 0x5a3a20, dark: 0x1c1008, repeat: [4, 3] })); floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; g.add(floor);
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(12, 10), surface('wood', { period: 1, color: 0x5a3a20, dark: 0x1c1008, repeat: [4, 3] })); floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; g.add(floor);
   const wall = new THREE.Mesh(new THREE.PlaneGeometry(12, 5), surface('plaster', { color: 0x8a8068, dark: 0x3a3426, repeat: [1, 1] })); wall.material.map.repeat.set(3, 1.5); wall.position.set(0, 2.5, -2.3); g.add(wall);
   const tb = lotteryTable(); tb.position.set(0.0, 0, 0.0); tb.rotation.y = 0; g.add(tb);
   const dr = lotteryDrum(); dr.scale.setScalar(0.9); dr.position.set(-0.28, 0.8, -0.05); g.add(dr);
@@ -143,7 +143,7 @@ reg('people_lottery', 'Lottery drum + slips', 'lotteryDrum() cage turns, ~110 pa
 // ---------------------------------------------------------------- coffin
 reg('people_coffin', 'Coffin', 'coffin({ open: 0..1 }) — stepped lid with brass handles slides off diagonally; setOpen(k)', NIGHT.interior, PP, () => {
   const g = new THREE.Group();
-  const floor = new THREE.Mesh(new THREE.PlaneGeometry(10, 9), surface('tile', { color: 0x6a6860, dark: 0x2a2824, grout: 0x1a1816, repeat: [1, 1] })); floor.material.map.repeat.set(5, 4.5); floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; g.add(floor);
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(10, 9), surface('tile', { period: 1, color: 0x6a6860, dark: 0x2a2824, grout: 0x1a1816, repeat: [1, 1] })); floor.material.map.repeat.set(5, 4.5); floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; g.add(floor);
   const wall = new THREE.Mesh(new THREE.PlaneGeometry(10, 4), surface('stone', { color: 0x6a665c, dark: 0x25231f, repeat: [1, 1] })); wall.material.map.repeat.set(4, 1.5); wall.position.set(0, 2, -2.2); g.add(wall);
   const cf = coffin({ open: 0.45 }); cf.rotation.y = 0.5; g.add(cf);
   const cl = candles({ n: 4, hMax: 0.32, spread: 0.14, light: true, seed: 3 }); cl.position.set(-0.85, 0, -0.9); const cl2 = candles({ n: 3, hMax: 0.3, spread: 0.1, light: false, saucer: false, seed: 4 }); cl2.position.set(0.8, 0, 0.9); g.add(cl, cl2);
@@ -189,7 +189,7 @@ reg('people_tap', 'Dripping tap', 'drippingTap({ rate }) — a drop swells, fall
 // ---------------------------------------------------------------- claw scratches
 reg('people_scratches', 'Claw scratches on the door', 'clawScratches({ count, kind }) — blood-free decal: gouges through the paint into raw wood (alpha + bump), offset 6 mm', NIGHT.interior, PP, () => {
   const g = new THREE.Group();
-  const dm = surface('wood', { color: 0x3d5a47, dark: 0x12201a, repeat: [1, 1], seed: 11 });
+  const dm = surface('wood', { period: 1, color: 0x3d5a47, dark: 0x12201a, repeat: [1, 1], seed: 11 });
   const slab = add(g, box(1.0, 2.0, 0.05), dm, [0, 1.0, -0.025]);
   for (const [px, py, pw, ph] of [[-0.24, 1.45, 0.34, 0.8], [0.24, 1.45, 0.34, 0.8], [-0.24, 0.55, 0.34, 0.7], [0.24, 0.55, 0.34, 0.7]]) { add(g, rbox(pw, ph, 0.016, 0.006), dm, [px, py, 0.006]); }
   const sc = clawScratches({ w: 0.52, h: 0.9, count: 4, seed: 3 }); sc.position.set(0.0, 1.25, 0.012); g.add(sc);

@@ -1,7 +1,7 @@
 // Pack monsters_a: the Tall Mother, the Grinner, the Choir, the Reflection.
 import * as THREE from 'three';
 import { surface, NIGHT, GRADE, halo, lightCone, fogCards, eyeMat } from '../shaders.js';
-import { makeCharacter, PRESETS, POSES } from '/lib/character.js';
+import { makeR6, R6_PRESETS, R6_POSES } from '../people/r6.js';
 import { makeTallMother, TALL_MOTHER_POSES } from '../monsters/tall_mother.js';
 
 export const ITEMS = [];
@@ -28,7 +28,7 @@ function porch({ doorZ = -1.2, lamp = true, wide = 8, flip = false } = {}) {
   }
   return g;
 }
-const heroChar = (x, z, ry = 0) => { const c = makeCharacter(PRESETS.hero); c.root.position.set(x, 0, z); c.root.rotation.y = ry; c.pose(POSES.idle(0)); return c; };
+const heroR6 = (x, z, ry = 0, face = 'scared') => { const c = makeR6(R6_PRESETS.hero); c.root.position.set(x, 0, z); c.root.rotation.y = ry; c.pose(R6_POSES.idle(0)); c.setFace(face); return c; };
 
 // ================================================================= THE TALL MOTHER
 const tallScene = (posefn, { d = 0, porchOpts, extra, camera, fogK = 0.28, key = 0xc8d8ff, keyK = 110, keyPos = [-3, 1.5, 8], keyTarget = [0, 2.3, 0], keyAngle = 0.6, post } = {}) => ({
@@ -58,30 +58,30 @@ const tallScene = (posefn, { d = 0, porchOpts, extra, camera, fogK = 0.28, key =
     { camera: { pos: [0.5, 3.75, 2.3], target: [0.0, 3.62, 0.2], fov: 26 }, keyPos: [-1.6, 3.8, 4], keyTarget: [0, 3.6, 0.2], keyK: 40, keyAngle: 0.5 });
   mk('monsters_a_tall_mother_reach', 'The Tall Mother: reach', 'right arm reaching toward the viewer', (t) => TALL_MOTHER_POSES.reach(1.5 + 0.15 * Math.sin(t)),
     { camera: { pos: [1.6, 1.6, 6.4], target: [-0.2, 2.1, 0.8], fov: 42 } });
-  ITEMS.push({ id: 'monsters_a_tall_mother_scale', cat: 'monsters_a', title: 'The Tall Mother: scale shot with the hero', note: 'idle next to makeCharacter(PRESETS.hero)',
+  ITEMS.push({ id: 'monsters_a_tall_mother_scale', cat: 'monsters_a', title: 'The Tall Mother: scale shot with the hero', note: 'idle next to makeR6(R6_PRESETS.hero)',
     stage: { ...NIGHT.interior, keyI: 0.35, hemiI: 0.28, env: 0.1 }, post: { ...GRADE.interior, bloom: 0.9, vignette: 0.6 },
     build() {
       const g = new THREE.Group(); g.add(porch());
-      const m = makeTallMother({}); g.add(m.root); const h = heroChar(1.5, 1.4, -2.0); g.add(h.root);
+      const m = makeTallMother({}); g.add(m.root); const h = heroR6(1.3, 2.2, 0.5); g.add(h.root);
       g.add(spot(0xc8d8ff, 150, [-3, 1.5, 8], [0.4, 2.3, 0.4], 0.6, true)); g.add(spot(0xffd0a0, 55, [2.5, 0.7, 7.5], [0.4, 1.2, 0.4], 0.5)); g.add(spot(0x6080ff, 60, [3.5, 4, -0.6], [0, 2.4, 0], 0.7));
-      return { obj: g, cam: { pos: [0.6, 1.4, 10.5], target: [0.6, 2.0, 0.4], fov: 40 }, update: (t) => { m.pose(TALL_MOTHER_POSES.idle(t)); m.update(t); h.pose(POSES.idle(t)); } };
+      return { obj: g, cam: { pos: [0.6, 1.4, 10.5], target: [0.6, 2.0, 0.4], fov: 40 }, update: (t) => { m.pose(TALL_MOTHER_POSES.idle(t)); m.update(t); h.pose({ ...R6_POSES.frozen(t), head: [-0.25, -0.8, 0] }); } };
     } });
 }
 
 {
   const mk = (id, title, note, posefn, o = {}) => ITEMS.push({ id, cat: 'monsters_a', title, note, ...tallScene(posefn, o) });
   mk('monsters_a_tall_mother_walk', 'The Tall Mother: stilted walk', 'walk(t): long high steps, backward knees, arms trailing', (t) => TALL_MOTHER_POSES.walk(t), { camera: { pos: [5.5, 1.6, 6.5], target: [0, 1.9, 0], fov: 42 } });
-  mk('monsters_a_tall_mother_peek', 'The Tall Mother: peephole', 'peek(t): bent at the peephole, head tilted 90 degrees', (t) => TALL_MOTHER_POSES.peek(t, { doorZ: 1.0 }), { porchOpts: { doorZ: 1.15, flip: true }, camera: { pos: [6.2, 1.6, 0.4], target: [0, 1.7, 0.4], fov: 42 }, keyPos: [4, 2.5, 5], keyTarget: [0, 2, 0.4] });
+  mk('monsters_a_tall_mother_peek', 'The Tall Mother: peephole', 'peek(t): bent at the peephole, head tilted 90 degrees', (t) => TALL_MOTHER_POSES.peek(t, { doorZ: 1.09 }), { porchOpts: { doorZ: 1.15, flip: true }, camera: { pos: [5.0, 1.7, 0.2], target: [0, 1.7, 0.5], fov: 42 }, keyPos: [4, 2.5, 5], keyTarget: [0, 1.6, 0.4] });
   mk('monsters_a_tall_mother_knock', 'The Tall Mother: knock', 'knock(t): three slow knocks on the door', (t) => TALL_MOTHER_POSES.knock(t, { doorZ: 1.0 }), { porchOpts: { doorZ: 1.15, flip: true }, camera: { pos: [5.2, 1.8, 2.6], target: [0, 2.0, 0.5], fov: 42 }, keyPos: [4, 2.5, 5], keyTarget: [0, 2, 0.4] });
   mk('monsters_a_tall_mother_headtilt', 'The Tall Mother: head tilt', 'headTilt(t): the signature, head rolls to 80 degrees', (t) => TALL_MOTHER_POSES.headTilt(t), { camera: { pos: [0, 2.6, 6.2], target: [0, 2.9, 0], fov: 40 } });
   mk('monsters_a_tall_mother_drag', 'The Tall Mother: drag', 'drag(t): walking off, dragging, head turned back', (t) => TALL_MOTHER_POSES.drag(t), { camera: { pos: [3.5, 1.8, 6.5], target: [0, 1.9, -0.4], fov: 42 } });
-  ITEMS.push({ id: 'monsters_a_tall_mother_disguise', cat: 'monsters_a', title: 'The Tall Mother: disguise 1 / 0.6 / 0.3 / 0', note: 'makeTallMother({ disguise })',
+  ITEMS.push({ id: 'monsters_a_tall_mother_disguise', cat: 'monsters_a', title: 'The Tall Mother: disguise 1 / 0.8 / 0.62 / 0.35 / 0', note: 'makeTallMother({ disguise })',
     stage: { ...NIGHT.interior, keyI: 0.5, hemiI: 0.4, env: 0.12 }, post: { ...GRADE.interior, bloom: 0.8, vignette: 0.5 },
     build() {
       const g = new THREE.Group(); const ms = [];
-      [1, 0.6, 0.3, 0].forEach((d, i) => { const m = makeTallMother({ disguise: d }); m.root.position.x = (i - 1.5) * 1.9; g.add(m.root); ms.push(m); });
+      [1, 0.8, 0.62, 0.35, 0].forEach((d, i) => { const m = makeTallMother({ disguise: d }); m.root.position.x = (i - 2) * 1.55; g.add(m.root); ms.push(m); });
       const fl = new THREE.Mesh(new THREE.PlaneGeometry(30, 12), surface('wood', { repeat: [6, 3], color: 0x5a4430, dark: 0x1c130c })); fl.rotation.x = -Math.PI / 2; fl.position.z = 2; fl.receiveShadow = true; g.add(fl);
-      g.add(spot(0xe8e0ff, 190, [-3, 5, 9], [0, 2.2, 0], 0.7, true)); g.add(spot(0x6a88ff, 150, [3, 6, -3], [0, 2.4, 0], 0.7)); g.add(spot(0xffd0a0, 60, [2, 1, 9], [0, 1.5, 0], 0.6));
-      return { obj: g, cam: { pos: [0, 1.7, 10.5], target: [0, 1.9, 0], fov: 46 }, update: (t) => ms.forEach((m) => { m.pose(TALL_MOTHER_POSES.idle(t)); m.update(t); }) };
+      g.add(spot(0xe8e0ff, 380, [-3, 5, 9], [0, 2.0, 0], 0.8, true)); g.add(spot(0x6a88ff, 190, [3, 6, -3], [0, 2.4, 0], 0.8)); g.add(spot(0xffd0a0, 150, [2, 1, 9], [0, 1.5, 0], 0.8));
+      return { obj: g, cam: { pos: [0, 1.8, 12], target: [0, 1.7, 0], fov: 46 }, update: (t) => ms.forEach((m) => { m.pose({ ...TALL_MOTHER_POSES.idle(t), disguise: m.opts.disguise }); m.update(t); }) };
     } });
 }

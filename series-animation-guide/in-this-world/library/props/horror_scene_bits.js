@@ -15,7 +15,7 @@ export function cornerWall({ edge = 0.18, len = 1.6, h = 2.6, thick = 0.2, z = 0
 // A plain door slab at plane z (face toward the camera or away), 0.9 x 2.0, with knob. Faces +z if front=true.
 export function doorSlab({ z = 0.52, x = 0, front = true, w = 1.1, h = 2.1 } = {}) {
   const g = new THREE.Group();
-  const dm = surface('wood', { color: 0x8a6a46, dark: 0x3a2a1a, repeat: [1, 1] });
+  const dm = surface('wood', { period: 1, color: 0x8a6a46, dark: 0x3a2a1a, repeat: [1, 1] });
   const slab = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.05), dm); slab.position.set(x, h / 2, z + (front ? 0.025 : -0.025)); slab.castShadow = slab.receiveShadow = true; g.add(slab);
   for (const [py, ph] of [[1.5, 0.7], [0.55, 0.8]]) add(g, rbox(w * 0.7, ph, 0.02, 0.01), dm, [x, py, z + (front ? -0.003 : 0.003)]);
   add(g, box(w + 0.16, 0.08, 0.1), mat(0x2a2218), [x, h + 0.04, z]); for (const s of [-1, 1]) add(g, box(0.08, h + 0.08, 0.1), mat(0x2a2218), [x + s * (w / 2 + 0.04), h / 2 + 0.04, z]);

@@ -5,9 +5,11 @@
 //   const m = makeTallMother({ disguise: 0, detail: 'high' });  scene.add(m.root);
 //   m.pose(TALL_MOTHER_POSES.walk(t)); m.update(t);          // pose = closed-form joints, update = secondary motion (hair, rags, glints, tremor)
 //
-// opts.disguise 0..1 : 0 = full monster. 1 = she passes as the hero's mum (PRESETS.mum look: tan skin, purple tee, navy trousers, pink shoes,
-//   bun, big eyes, a smile slightly too wide) on a slightly-too-tall body with a slightly-too-long neck. In between the mask slips, the neck
-//   stretches and the limbs lengthen (everything is a closed-form function of `disguise`, also settable per frame: pose({ disguise })).
+// opts.disguise 0..1 : 0 = full monster. 1 = she passes as the R6 mum (R6_PRESETS.mum, face 'wrongSmile') stretched a little too tall (~2.3 m).
+//   0..0.55: the monster itself, the mask slips and the body humanises a little. 0.55..0.72: the stretched R6 mum dithers in over it (both at
+//   the same ~3.4 m, alphaHash). 0.72..1: the R6 mum shrinks from 3.4 m to the 'slightly too tall' 2.3 m. The R6 mum copies the monster's
+//   solved arm / leg / head directions, so every pose works at any disguise. Everything is a closed-form function of `disguise`,
+//   also settable per frame: pose({ disguise }).
 // Rig: { root, parts:{ head, neck, torso, armL, armR, elbowL, elbowR, handL, handR, legL, legR, kneeL, kneeR, footL, footR, eyes, mask, hair, skirt },
 //        pose(p), update(t), setDisguise(d), heightM }.  root faces +Z, feet on y=0, 1 unit = 1 m.
 // pose(p) keys (all optional):
@@ -16,11 +18,12 @@
 //   footL / footR : [x, lift, z] target of the foot (rig space; lift = height of the sole above the floor)   footYawL/R
 //   armL / armR : { to:[x,y,z] wrist target (rig space), pole:[x,y,z], palm:[x,y,z] }   |  hangL / hangR (0..1, arm hangs straight down, 0.94 = fingertips at the floor)
 //   aLf aLs aLe aRf aRs aRe : FK shoulder swing / raise / elbow bend (used instead of IK when given)
-//   fL fR : finger curl 0..1    sL sR : finger spread 0..1    look:[x,y] eye-glint offset    maskSlip 0..1    disguise 0..1   smile (painted smile wideness mood, unused)
+//   fL fR : finger curl 0..1    sL sR : finger spread 0..1    look:[x,y] eye-glint offset    maskSlip 0..1    disguise 0..1
+// parts.r6 = the R6 mum rig (makeR6) while disguise > 0.55.
 import * as THREE from 'three';
 import { surface, noise2, fbm } from '../shaders.js';
 import { rng, mat, add, sph, lerp, clamp, smooth } from '/lib/util.js';
-import { latheProfile } from '/lib/character.js';
+import { makeR6, R6_PRESETS } from '../people/r6.js';
 
 const L = lerp, ss = (a, b, x) => smooth((x - a) / (b - a));
 const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
@@ -354,12 +357,20 @@ export function makeTallMother(opts = {}) {
   hg.setAttribute('position', new THREE.Float32BufferAttribute(hpos, 3)); hg.setAttribute('aRoot', new THREE.Float32BufferAttribute(hroot, 3));
   hg.setAttribute('aOut', new THREE.Float32BufferAttribute(hout, 3)); hg.setAttribute('aPar', new THREE.Float32BufferAttribute(hpar, 4)); hg.setAttribute('normal', new THREE.Float32BufferAttribute(hnorm, 3)); hg.setIndex(hidx);
   hg.boundingSphere = new THREE.Sphere(V3(0, 0, 0), 4);
-  const hairMat = hairM.clone();
+  const hairMat = hairM.clone(); hairMat.roughness = 0.4; hairMat.metalness = 0.12;
   hairMat.onBeforeCompile = (sh) => {
+    // sheen: a cold fresnel glow plus glossy bands along each strand, so the black hair catches the porch light
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying float vHs; varying float vHp;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vHs; varying float vHp;')
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+        float hf = pow( 1.0 - clamp( abs( dot( normalize( normal ), normalize( vViewPosition ) ) ), 0.0, 1.0 ), 2.2 );
+        float hb = 0.35 + 0.65 * pow( 0.5 + 0.5 * sin( vHs * 11.0 + vHp * 6.0 ), 6.0 );
+        totalEmissiveRadiance += vec3( 0.10, 0.12, 0.2 ) * hf * hb * ( 0.5 + 0.7 * vHs );`);
     Object.assign(sh.uniforms, { uLen: hairU.uLen, uDown: hairU.uDown, uT: hairU.uT, uKick: hairU.uKick, uHead: { value: hairU.head } });
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 aRoot; attribute vec3 aOut; attribute vec4 aPar; uniform float uLen, uT, uKick; uniform vec3 uDown; uniform vec4 uHead;')
       .replace('#include <beginnormal_vertex>', 'vec3 objectNormal = normalize( aOut );')
       .replace('#include <begin_vertex>', `
+        vHs = aPar.x; vHp = aPar.z;
         float s = aPar.x * aPar.w * uLen; vec3 dn = normalize( uDown ); vec3 lat = normalize( cross( dn, aOut ) );
         vec3 rt = aRoot * uHead.xyz + vec3(0.0, uHead.w, 0.0);
         float kv = 0.65 + 0.7 * fract( aPar.z * 7.31 ); vec3 p = rt + aOut * uKick * kv * ( 1.0 - exp( -s * 5.0 ) ) + dn * s + lat * sin( s * 7.0 + aPar.z + uT * 1.1 ) * 0.02 * s + aOut * cos( s * 5.0 + aPar.z * 2.0 + uT * 0.8 ) * 0.015 * s;
@@ -381,6 +392,47 @@ export function makeTallMother(opts = {}) {
   }
   parts.armL = arms[0].sh; parts.armR = arms[1].sh; parts.elbowL = arms[0].el; parts.elbowR = arms[1].el; parts.handL = arms[0].hand.g; parts.handR = arms[1].hand.g;
 
+  // ---------------------------------------------------------------- the disguise: an R6 mum stretched a little too tall
+  // lathe-monster parameter: the monster itself only goes 0 -> M_MAX (a partly humanised monster); past FADE0 the R6 mum takes over
+  const M_MAX = 0.35, FADE0 = 0.55, FADE1 = 0.72, TALL = 1.18;
+  const monsterK = (d) => M_MAX * clamp(d / FADE0, 0, 1);
+  const dx = tallMotherDims(M_MAX), H_X = (dx.ankle + dx.thigh + dx.shin) * 0.89 + dx.neckY + dx.neck + dx.Ry * 1.64;
+  const r6 = makeR6(R6_PRESETS.mum); r6.setFace('wrongSmile'); parts.r6 = r6;
+  const r6g = new THREE.Group(); r6g.add(r6.root); root.add(r6g); r6g.visible = false;
+  const fadeMats = { mon: [], r6: [] };
+  { // own copies of every material so the two bodies can dither in and out independently (R6 materials are shared and cached)
+    const cl = new Map();
+    r6.root.traverse((m) => { if (!m.isMesh) return; const f = (x) => { if (!cl.has(x)) cl.set(x, x.clone()); return cl.get(x); }; m.material = Array.isArray(m.material) ? m.material.map(f) : f(m.material); });
+    cl.forEach((m) => { m.alphaHash = !m.transparent; fadeMats.r6.push(m); });
+    const seen = new Set();
+    rig.traverse((m) => { if (!m.isMesh) return; (Array.isArray(m.material) ? m.material : [m.material]).forEach((x) => { if (seen.has(x)) return; seen.add(x); x.alphaHash = true; fadeMats.mon.push(x); }); });
+  }
+  const setOp = (arr, a) => arr.forEach((m) => { m.opacity = a; });
+  function setR6Fade(dReq) {
+    const a = ss(FADE0, FADE1, dReq);
+    S.r6a = a; r6g.visible = a > 0.002; rig.visible = a < 0.998;
+    setOp(fadeMats.mon, 1 - a); setOp(fadeMats.r6, a);
+    const k = ss(FADE1, 1, dReq), sy = L(H_X / 1.95 * 0.97, TALL, k), sx = 1 / Math.pow(sy, 0.5);
+    r6g.scale.set(sx, sy, sx); S.r6sy = sy;
+  }
+  const _a = V3(), _b = V3(), _c = V3();
+  const rigPos = (o3, out) => rig.worldToLocal(o3.getWorldPosition(out));
+  // copies the monster's solved limb directions onto the R6 mum (rig space -> R6 joint angles)
+  function poseR6(j) {
+    r6g.position.copy(rig.position); r6g.rotation.y = rig.rotation.y;
+    const lean = j.lean * 0.9, drop = Math.min(0.12, Math.max(0, (0.955 - j.hip) * 0.5));
+    const arm = (a) => {
+      const S0 = rigPos(a.sh, _a), W = rigPos(a.hand.g, _b), v = _c.copy(W).sub(S0).normalize();
+      const fwd = Math.atan2(v.z, -v.y) - lean * 0.9, out = clamp(Math.asin(clamp(v.x * a.sgn, -1, 1)), 0.05, 1.3);
+      return [fwd, 0, out];
+    };
+    const leg = (lg) => {
+      const H = rigPos(lg.hp, _a), A = rigPos(lg.foot, _b), v = _c.copy(A).sub(H).normalize();
+      return [clamp(Math.atan2(v.z, -v.y) * 1.35, -0.95, 1.1), 0, 0.03];
+    };
+    r6.pose({ body: { y: -drop }, lean: [lean, j.twist, j.roll], head: [j.hx + j.nk * 0.6, j.hy, j.hz], armL: arm(arms[0]), armR: arm(arms[1]), legL: leg(legs[0]), legR: leg(legs[1]) });
+  }
+
   // ---------------------------------------------------------------- layout (everything that depends on `disguise`)
   let D = tallMotherDims(0);
   const plateXY = (u, v, d) => {
@@ -388,8 +440,8 @@ export function makeTallMother(opts = {}) {
     return [dm.hw * u * w, dm.hh * v + dm.Ry * 0.82];
   };
   const plateZ = (x, y, d, dm) => { const yy = (y - dm.Ry * 0.82) / dm.Ry, xx = x / dm.Rx; return dm.Rz * Math.sqrt(Math.max(0, 1 - xx * xx - yy * yy)) + 0.012; };
-  function layout(d) {
-    S.d = d; D = tallMotherDims(d); const dm = D;
+  function layout(dReq) {
+    S.d = dReq; const d = monsterK(dReq); S.m = d; D = tallMotherDims(d); const dm = D; setR6Fade(dReq);
     const pk = ss(0.45, 0.95, d), pk2 = ss(0.6, 1.0, d), skinK = d;
     // tints
     skinM.color.setRGB(L(0.95, 1.55, skinK), L(0.98, 1.0, skinK), L(1.05, 0.72, skinK));
@@ -495,7 +547,7 @@ export function makeTallMother(opts = {}) {
     const sk = clamp((hipY + 0.04 - 0.03) / (skirtLen + 0.04), 0.22, 1); skirtG.scale.set(1 / Math.sqrt(sk), sk, 1 / Math.sqrt(sk)); skirtG.position.y = 0;
     skirtG.rotation.x = -(j.lean) * 0.25;
     // mask slip
-    const sl = Math.max(j.maskSlip, 4 * d * (1 - d) * 0.9); S.slip = sl; plateG.position.set(sl * 0.05, -sl * 0.02 - 0.0, 0.005 * sl); plateG.rotation.set(0, 0, -sl * 0.18);
+    const mk = S.m, sl = Math.max(j.maskSlip, 4 * (mk / 0.7) * (1 - mk / 0.7) * 0.9); S.slip = sl; plateG.position.set(sl * 0.05, -sl * 0.02 - 0.0, 0.005 * sl); plateG.rotation.set(0, 0, -sl * 0.18);
     rig.updateMatrixWorld(true);
     // legs (IK, knees bend backward)
     const legT = [j.footL ?? [dm.hipW * 1.05, 0, 0], j.footR ?? [-dm.hipW * 1.05, 0, 0]];
@@ -533,6 +585,7 @@ export function makeTallMother(opts = {}) {
     // hair gravity in head space
     rig.updateMatrixWorld(true);
     const hq = head.getWorldQuaternion(new THREE.Quaternion()).invert(); hairU.uDown.value.set(0, -1, 0).applyQuaternion(hq);
+    if (S.r6a > 0.002) poseR6(j);
     S.base = j;
   }
   const pose = (p) => { S.posed = true; applyPose(p); };
@@ -544,7 +597,7 @@ export function makeTallMother(opts = {}) {
     rags.forEach((r, i) => { r.pv.rotation.x = Math.sin(t * 1.6 + r.ph) * r.amp + Math.sin(t * 0.7 + r.ph * 2) * 0.03; r.pv.rotation.z = Math.cos(t * 1.3 + r.ph) * r.amp * 0.6; });
     // glints wander
     eyeList.forEach((e, i) => {
-      const lx = S.look[0] * 0.5 + Math.sin(t * 0.6 + i) * 0.04, ly = S.look[1] * 0.5 + Math.sin(t * 0.43 + i * 2) * 0.03, dd = S.d;
+      const lx = S.look[0] * 0.5 + Math.sin(t * 0.6 + i) * 0.04, ly = S.look[1] * 0.5 + Math.sin(t * 0.43 + i * 2) * 0.03, dd = S.m;
       const place = (m, x, y) => { const z = Math.sqrt(Math.max(0.02, 1 - x * x - y * y)); m.position.set(x, y, z * 1.0); };
       place(e.glint, -0.3 + lx, 0.36 + ly); e.glint.scale.setScalar(L(0.05, 0.1, dd) * (1 + 0.25 * Math.sin(t * 7 + i * 3)));
       place(e.glint2, 0.28 + lx, -0.3 + ly); e.glint2.scale.setScalar(L(0.02, 0.05, dd)); e.glint2.visible = dd > 0.4;
@@ -588,7 +641,9 @@ export const TALL_MOTHER_POSES = {
   grab: (t = 0, o = {}) => { const p = ((t % 2.6) + 2.6) % 2.6; const out = smooth(clamp(p / 0.55)), shut = smooth(clamp((p - 0.55) / 0.12)), back = smooth(clamp((p - 0.95) / 1.1)); const z = 0.5 + 1.75 * out * (1 - 0.55 * back);
     return { hip: 0.9, lean: 0.3 * out + 0.1, twist: -0.3 * out, hz: 0.08, hx: 0.2 * out, stretch: 0.15 * out, armR: { to: [o.x ?? -0.3, (o.y ?? 1.35) - 0.5 * back, z], pole: [-0.5, -0.6, -0.3], palm: [0, -0.7, 0.7] }, hangL: 0.94, fR: shut * 1.0 + (1 - out) * 0.2, sR: (1 - shut) * 0.9 * out, fL: 0.3 }; },
   // bent at the peephole: knees folded backwards, torso over, neck straight up, head tilted 90 degrees so the mask faces the door
-  peek: (t = 0, o = {}) => { const doorZ = o.doorZ ?? 1.05; return { hip: 0.5, lean: 1.2, nk: -1.1, stretch: 0.25, hx: 0.0, hy: 0, hz: 1.45 + 0.04 * sin(t * 0.8), sway: 0, footL: [0.34, 0, -0.55], footR: [-0.3, 0, -0.85], armR: { to: [-0.3, 1.45, doorZ - 0.12], pole: [-0.7, -0.3, -0.2], palm: [0, 0, -1] }, hangL: 0.9, hangZL: 0.35, fR: 0.3, sR: 0.8, fL: 0.4, look: [0, 0] }; },
+  peek: (t = 0, o = {}) => { const doorZ = o.doorZ ?? 1.05, ey = o.eyeY ?? 1.55, pz = doorZ - (o.reach ?? 1.62), br = 0.012 * sin(t * 1.3);
+    return { hip: 0.3, lean: 1.25 + br, nk: -0.55, stretch: 0, hx: -0.7, hy: 0, hz: 1.45 + 0.04 * sin(t * 0.8), pos: [0, 0, pz], footL: [0.34, 0, -0.1], footR: [-0.3, 0, -0.4],
+      armR: { to: [-0.45, ey + 0.35, doorZ - 0.06 - pz], pole: [-0.7, -0.3, -0.2], palm: [0, 0, 1] }, hangL: 0.9, hangZL: 0.35, hangXL: 0.15, fR: 0.1, sR: 0.9, fL: 0.4, look: [0, 0] }; },
   crouchUnderDoor: (t = 0) => ({ hip: 0.52, lean: 0.9, nk: -0.6, hx: 0.25, hz: 0.12 * sin(t * 0.6), stretch: 0.1, footL: [0.34, 0, 0.1], footR: [-0.34, 0, -0.5], hangL: 0.9, hangR: 0.9, hangZL: 0.4, hangZR: 0.4, fL: 0.35, fR: 0.35 }),
   // three slow knocks on a door in front of her (door plane at doorZ), upright, head tilted, smiling
   knock: (t = 0, o = {}) => { const doorZ = o.doorZ ?? 1.1, h = o.height ?? 1.5, c = ((t % 3.0) + 3.0) % 3.0; const hit = pulse(c - 0.4, 0.07) + pulse(c - 1.0, 0.07) + pulse(c - 1.6, 0.07);

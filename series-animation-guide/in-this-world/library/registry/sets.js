@@ -14,5 +14,5 @@ function add(id, title, note, stage, post, mk, cam) {
 }
 for (const c of ['down_street', 'across_road', 'lamp_up']) add('sets_street_' + c, 'Night street: ' + c, 'wet asphalt, sodium lamps, fog', STAGE_STREET, POST_STREET, () => buildStreet(), c);
 
-for (const c of Object.keys(INTERIOR_CAMS)) add('sets_house_' + c, 'Hero house at 3 AM: ' + c, 'interior', STAGE_HOUSE, POST_HOUSE, () => buildHouseInterior(), c);
+for (const c of Object.keys(INTERIOR_CAMS)) add('sets_house_' + c, 'Hero house at 3 AM: ' + c, 'interior', STAGE_HOUSE, POST_HOUSE, () => buildHouseInterior({ tvOn: c === 'living_tv' }), c);
 for (const c of Object.keys(EXTERIOR_CAMS)) add('sets_house_' + c, 'Hero house exterior: ' + c, 'exterior, porch, street', { ...STAGE_HOUSE, hemiI: 0.5, fillI: 0.15, rimI: 0.5, shadow: { extent: 14, size: 2048 } }, POST_HOUSE, () => buildHouseExterior(), c);

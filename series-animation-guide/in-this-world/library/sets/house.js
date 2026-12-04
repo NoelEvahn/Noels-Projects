@@ -5,7 +5,7 @@
 // heroHouse(opts) -> { obj, anchors, update(t, cam), lights } (shell + furnished interior + porch).  buildHouseInterior / buildHouseExterior (bottom of file) are the full sets.
 import * as THREE from 'three';
 import { NIGHT, GRADE, lightCone, halo, fogCards, fbm, noise2 } from '../shaders.js';
-import { sidingMat, floorMat, shingleMat, S, M, B, wbox, wplane, vplane, cylM, sphM, wall, architrave, decay, castAll, updatesOf, place, TAU, rng, shade, ptex, paperMat, windowPane, windowTex, gableRoof, lightPool, groundMat, nightSky } from './kit.js';
+import { sidingMat, floorMat, shingleMat, S, M, B, wbox, wplane, vplane, cylM, sphM, wall, architrave, decay, castAll, updatesOf, place, TAU, rng, shade, ptex, paperMat, paintMat, windowPane, windowTex, gableRoof, lightPool, groundMat, nightSky } from './kit.js';
 import { MAT } from './town.js';
 import { flicker, stutter } from '../fx/flicker.js';
 import { dustMotes } from '../fx/dust.js';
@@ -27,10 +27,10 @@ function mats() {
     siding,
     hall: paperMat({ base: 0x6a6150, stripe: 0x58503f, motif: 0x887c5c, stain: 0x1e1a12 }),
     living: paperMat({ base: 0x4e6454, stripe: 0x445a4a, motif: 0x6f8a70, stain: 0x1c241c }),
-    bedroom: S('plaster', { color: 0x58718a, dark: 0x2c3a4a, stain: 0x141a22, size: 256 }),
-    kitchenUp: S('plaster', { color: 0xb8a878, dark: 0x6a5a38, stain: 0x2a2010, size: 256 }),
+    bedroom: paintMat({ base: 0x6a86a8, dark: 0x3e5068, stain: 0x1a2230 }),
+    kitchenUp: paintMat({ base: 0xc8b888, dark: 0x8a7a50, stain: 0x3a2c14, grime: 0.7 }),
     cavity: S('plaster', { color: 0x504a40, dark: 0x201c18, size: 128 }),
-    ceiling: S('plaster', { color: 0xc0b8a4, dark: 0x6a6252, stain: 0x6a6252, size: 256 }),
+    ceiling: paintMat({ base: 0x948c7a, dark: 0x6e6858, stain: 0x3c3020, ceiling: true }),
     trim: S('plaster', { color: 0xcfc6b0, dark: 0x7a705c, stain: 0x3a3024, size: 128 }),
     floorHall: floorMat({ base: 0x8a6240, dark: 0x2a180c }),
     floorLiving: floorMat({ base: 0x9a7048, dark: 0x30200e }),
@@ -195,7 +195,7 @@ export function heroHouse(o = {}) {
   }
   const out = { obj: g, anchors, lights, mats: m, ups, parts: { g, m } };
   g.userData.heroHouse = out;
-  if (interior) furnish(out, o);
+  out.tvOn = tvOn; if (interior) furnish(out, o);
   // placeholder front door (stand-in; the real door unit replaces it)
   if (placeholderDoor) { const d = new THREE.Group(); d.position.set(0, 0, -0.12); g.add(d); const hg = new THREE.Group(); hg.position.set(-0.5, 0, 0); hg.rotation.y = -doorOpen; d.add(hg);
     const lf = M(hg, wbox(1.0, 2.15, 0.06, 1.2, [0, 0, 0]), m.door, [0.5, 1.075, 0], [0, 0, 0], { cast: true }); for (const yy of [0.55, 1.62]) { B(hg, [0.7, yy < 1 ? 0.8 : 0.6, 0.02], [0.5, yy, 0.035], m.wood, { tile: 1, cast: false }); B(hg, [0.7, yy < 1 ? 0.8 : 0.6, 0.02], [0.5, yy, -0.035], m.wood, { tile: 1, cast: false }); }
@@ -206,7 +206,7 @@ export function heroHouse(o = {}) {
   const all = updatesOf(g); const sm = (a, b, x) => { const u = Math.min(1, Math.max(0, (x - a) / (b - a))); return u * u * (3 - 2 * u); };
   out.update = (t, cam) => { for (const f of ups) f(t, cam); for (const f of all) f(t, cam);
     const inside = cam ? (Math.abs(cam.position.x) < 5.4 && cam.position.z > -9.4 ? 1 - sm(-0.7, 0.9, cam.position.z) : 0) : 0; out.insideK = inside;
-    if (lights.porch) lights.porch.intensity *= (1 - inside * 0.97); if (lights.spillLiving) { lights.spillLiving.intensity = 80 * inside * flicker(t, { seed: 5, rate: 4, depth: 0.08 }); lights.spillBed.intensity = 70 * inside * flicker(t, { seed: 6, rate: 4, depth: 0.08 }); } };
+    for (const f of out.fills || []) f.l.intensity = f.k * inside * (f.fl ? f.fl(t) : 1); if (lights.porch) lights.porch.intensity *= (1 - inside * 0.97); if (lights.porchSpill) lights.porchSpill.intensity *= (1 - inside * 0.92); if (lights.spillLiving) { lights.spillLiving.intensity = 80 * inside * flicker(t, { seed: 5, rate: 4, depth: 0.08 }); lights.spillBed.intensity = 70 * inside * flicker(t, { seed: 6, rate: 4, depth: 0.08 }); } };
   return out;
 }
 
@@ -222,8 +222,11 @@ export const INTERIOR_CAMS = {
   kitchen_fridge: { pos: [2.0, 1.5, -2.5], target: [4.3, 1.0, -5.4], fov: 68, keyDist: 18 },
   kitchen_sink: { pos: [3.3, 1.5, -5.9], target: [3.3, 1.2, 0], fov: 62, keyDist: 18 },
   living_window: { pos: [-3.3, 1.5, -6.0], target: [-3.2, 1.3, 0], fov: 62, keyDist: 18 },
-  living_tv: { pos: [-2.2, 1.35, -0.7], target: [-3.5, 0.9, -6.0], fov: 66, keyDist: 18 },
-  bedroom: { pos: [-1.85, 4.45, -5.8], target: [-3.8, 3.7, -1.6], fov: 72, keyDist: 18 },
+  living_tv: { pos: [-1.75, 1.4, -1.0], target: [-3.5, 0.85, -5.8], fov: 68, keyDist: 18 },
+  living_sofa: { pos: [-3.2, 1.15, -5.9], target: [-3.0, 0.9, -0.4], fov: 64, keyDist: 18 },
+  bedroom: { pos: [-1.7, 4.5, -5.9], target: [-3.8, 3.6, -1.8], fov: 74, keyDist: 18 },
+  bedroom_door: { pos: [-1.55, 4.55, -5.7], target: [-3.9, 3.5, -2.6], fov: 66, keyDist: 18 },
+  bedroom_bed: { pos: [-3.7, 3.75, -3.0], target: [-1.6, 4.1, -5.0], fov: 70, keyDist: 18 },
   bedroom_window: { pos: [-3.2, 4.3, -1.2], target: [0.4, 2.4, 6.0], fov: 62, keyDist: 18 },
   up_hall: { pos: [0.9, 4.45, -8.4], target: [-0.1, 4.0, -0.5], fov: 66, keyDist: 18 },
 };
@@ -329,6 +332,15 @@ function furnish(h, o) {
   buildLiving(h, { D, L_, blk, cloth, light, emis, warm, cold, wd0: null });
   buildKitchen(h, { D, L_, blk, cloth, light, emis });
   buildBedroom(h, { D, L_, blk, cloth, light, emis });
+  // =========================== room fills: soft cool bounce, no shadows, only on while the camera is inside (they would glow through the walls otherwise)
+  h.fills = [];
+  const fill = (c, k, d, x, y, z, dec = 1.5, fl = null) => { const l = new THREE.PointLight(c, 0, d, dec); l.position.set(x, y, z); g.add(l); h.fills.push({ l, k, fl }); return l; };
+  const cool = 0x7a92d0, moon = 0x8aa4e0;
+  fill(cool, 7, 6.5, 0.0, 2.0, -3.4); fill(cool, 5, 6.5, 0.1, 1.9, -7.2); fill(0x8a6a58, 2.2, 4.0, 0.2, 0.7, -5.0);          // hall: blue wash, plus a faint warm bounce off the runner
+  fill(cool, 8, 6.5, 0.2, F2 + 2.0, -2.6); fill(cool, 6, 6.5, 0.2, F2 + 2.0, -6.0);                                           // up hall
+  fill(moon, 13, 8.5, -3.1, 2.15, -2.4); fill(0x6a5a8a, 5, 5.5, -3.2, 0.6, -5.2);                                           // living: moon through the window + a violet low fill
+  fill(0x9ab0cf, 10, 8, 3.1, 2.15, -2.3, 1.5); fill(0x7a6a50, 3, 4.5, 3.1, 0.7, -4.4);                                       // kitchen
+  fill(moon, 30, 9, -3.0, F2 + 2.0, -2.6); fill(0x6a5a9a, 12, 6, -3.1, F2 + 0.9, -4.6); fill(0x8a98c8, 8, 5, -2.2, F2 + 1.6, -5.4);                                    // bedroom
   // =========================== moonbeams, dust ===========================
   const md = new THREE.Vector3(...MOON_DIR).normalize(), v = md.clone().negate(), q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, -1, 0), v);
   const beam = (x, y, z, w, hh, len, k = 0.22) => { const c = lightCone({ length: len, radius: 0.5, apex: 0.5, color: 0xa4bcff, intensity: k, dust: 0.9 }); c.scale.set(w / 1.0, 1, hh / 1.0); const gr = new THREE.Group(); gr.position.set(x, y, z); gr.quaternion.copy(q); gr.add(c); g.add(gr); ups.push((t) => c.userData.update(t)); return gr; };
@@ -341,7 +353,7 @@ function furnish(h, o) {
 function buildLiving(h, K) {
   const { D, L_, blk, cloth, light, emis } = K, g = h.obj, m = h.mats, ups = h.ups, lights = h.lights;
   B(g, [2.5, 0.014, 1.9], [-3.0, 0.008, -4.4], cloth(0x5a3032, 0.6), { tile: 1.2, cast: false });
-  L_(D(sofa({ seats: 3, color: 0x6a4a42, seed: 2 })), -3.0, 0, -3.55, Math.PI);
+  L_(D(sofa({ seats: 3, color: 0x7a5a50, seed: 2 }), { dark: 0.75 }), -3.0, 0, -3.55, Math.PI);
   { const bl = new THREE.Group(); bl.position.set(-3.5, 0.62, -3.7); bl.rotation.set(0.1, 0.4, 0.05); g.add(bl); B(bl, [0.8, 0.05, 0.55], [0, 0, 0], cloth(0x3a4a58, 0.7), { tile: 0.6 }); B(bl, [0.5, 0.08, 0.4], [0.2, 0.05, 0.1], cloth(0x3a4a58, 0.7), { tile: 0.6 }); }
   const ct = D(coffeeTable(0x5a4030)); L_(ct, -3.0, 0, -4.8, 0.1);
   { const pm = S('porcelain', { size: 128, crackAmount: 0.3 }); cylM(g, 0.12, 0.1, 0.02, 14, pm, [-3.2, 0.44, -4.8], {}); B(g, [0.04, 0.02, 0.15], [-3.15, 0.46, -4.8], blk(0x403828), { tile: 1 }); const mg = D(mug(0xb08060, { steamOn: false })); mg.position.set(-2.75, 0.43, -4.9); g.add(mg); B(g, [0.24, 0.008, 0.3], [-2.9, 0.43, -4.65], cloth(0x8a3a30, 0.2), { tile: 0.3, cast: false }); B(g, [0.045, 0.02, 0.15], [-3.35, 0.43, -4.95], blk(0x0e0e10, 0.4), { tile: 1 }); }
@@ -367,7 +379,7 @@ function buildKitchen(h, K) {
   const runB = D(kitchenRun({ w: 2.2, d: 0.62, h: 0.9, color: cab, top, seed: 3 }), { dark: 0.55, desat: 0.2 }); L_(runB, 4.44, 0, -2.5, -Math.PI / 2);
   L_(D(cooker({ pots: true, seed: 2 }), { dark: 0.55 }), 4.44, 0, -4.2, -Math.PI / 2);
   const fr = D(fridge({ open: 0.14, seed: 3, magnets: true }), { dark: 0.6, desat: 0.3 }); L_(fr, 4.38, 0, -5.55, -Math.PI / 2); lights.fridge = fr;
-  const fl = light(0xdcefff, 18, 7.5, 3.55, 1.25, -5.55, 1.7); ups.push((t) => { fl.intensity = 18 * (0.94 + 0.06 * Math.sin(t * 50) * Math.sin(t * 2.3)); });
+  const fl = light(0xdcefff, 8, 7.5, 3.15, 1.3, -5.5, 1.7); ups.push((t) => { fl.intensity = 8 * (0.94 + 0.06 * Math.sin(t * 50) * Math.sin(t * 2.3)); });
   const fp = lightPool(0xcfe6ff, 1.0, 0.55, 0.017); fp.position.set(3.7, 0, -5.45); fp.scale.set(1.6, 1, 1.2); g.add(fp);
   // upper cabinets on the right wall, range hood
   for (const [z0, z1] of [[-1.4, -3.5]]) B(g, [0.34, 0.75, z0 - z1 > 0 ? z0 - z1 : z1 - z0], [4.57, 1.88, (z0 + z1) / 2], blk(cab, 0.6), { tile: 1.2 });

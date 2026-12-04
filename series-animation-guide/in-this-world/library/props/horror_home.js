@@ -79,7 +79,7 @@ export function drawPhoto(kind = 'family', { W = 320, H = 240, scratched = false
 // photoFrame({ kind, w, h (frame outer), wood: 0xhex, brass: bool, cracked: 0..1, scratched: 'dad', dust })
 export function photoFrame(o = {}) {
   const { kind = 'family', w = 0.34, h = 0.26, wood = 0x4a3220, scratched = false, seed = 3, metal = false, cracked = 0, fallen = 0 } = o;
-  const g = new THREE.Group(), fm = metal ? BRASS({ color: 0xb89850 }) : surface('wood', { color: wood, dark: shade(wood, 0.3), repeat: [1, 1], seed: seed + 20 });
+  const g = new THREE.Group(), fm = metal ? BRASS({ color: 0xb89850 }) : surface('wood', { period: 1, color: wood, dark: shade(wood, 0.3), repeat: [1, 1], seed: seed + 20 });
   const fw = 0.028, d = 0.022;
   add(g, rbox(w, h, d, 0.006), fm, [0, 0, 0]);                                                                 // frame body
   const inner = new THREE.Mesh(new THREE.BoxGeometry(w - fw * 2 - 0.02, h - fw * 2 - 0.02, 0.004), mat(0xe8e0cc, { rough: 1 })); inner.position.z = d / 2 - 0.0005; g.add(inner);   // card mount
@@ -350,7 +350,7 @@ export function mirror({ crack = 0.6, figure = 0.0, w = 0.62, h = 0.98, seed = 5
 // ============================================================================================== kitchen knife block
 // knifeBlock({ missing: [slot indices] }) – block of beech with 5 knives; the missing ones leave dark empty slots. Origin: block centre on the counter.
 export function knifeBlock({ missing = [3], seed = 3 } = {}) {
-  const g = new THREE.Group(), wood = surface('wood', { color: 0xb88a56, dark: 0x5a3a1c, repeat: [1, 1], seed: 15 });
+  const g = new THREE.Group(), wood = surface('wood', { period: 1, color: 0xb88a56, dark: 0x5a3a1c, repeat: [1, 1], seed: 15 });
   const sh = new THREE.Shape(); sh.moveTo(-0.07, 0); sh.lineTo(0.07, 0); sh.lineTo(0.07, 0.17); sh.lineTo(-0.07, 0.25); sh.closePath();
   const bg = new THREE.ExtrudeGeometry(sh, { depth: 0.17, bevelEnabled: true, bevelThickness: 0.004, bevelSize: 0.004, bevelSegments: 2 }); bg.rotateY(-Math.PI / 2); bg.translate(0.085, 0, 0);
   const blk = new THREE.Mesh(bg, wood); blk.castShadow = blk.receiveShadow = true; g.add(blk);
@@ -400,7 +400,7 @@ export function drippingTap({ rate = 0.72, wall = true } = {}) {
   add(g, new THREE.TubeGeometry(curve, 26, 0.0155, 14), chrome, [0, 0, 0]);
   add(g, cyl(0.017, 0.012, 0.01, 14), chrome, [0, 0.128, tz + 0.152]);
   for (const s of [-1, 1]) { add(g, cyl(0.014, 0.014, 0.06, 14), chrome, [s * 0.09, 0.035, tz + 0.01], [0, 0, Math.PI / 2 - 0.0]); add(g, cyl(0.022, 0.02, 0.04, 20), mat(s < 0 ? 0x2a60c0 : 0xc03030, { rough: 0.3 }), [s * 0.14, 0.035, tz + 0.01], [0, 0, Math.PI / 2]); add(g, box(0.05, 0.008, 0.008), chrome, [s * 0.14, 0.035, tz + 0.01]); }
-  if (wall) { const w = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 0.9), surface('tile', { color: 0xd8d4c6, dark: 0x9a9688, grout: 0x4a4840, repeat: [1, 1], seed: 3, size: 256 })); w.material.map.repeat.set(1, 1); w.position.set(0, 0.35, tz - 0.06); w.receiveShadow = true; g.add(w); }
+  if (wall) { const w = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 0.9), surface('tile', { period: 1, color: 0xd8d4c6, dark: 0x9a9688, grout: 0x4a4840, repeat: [1, 1], seed: 3, size: 256 })); w.material.map.repeat.set(1, 1); w.position.set(0, 0.35, tz - 0.06); w.receiveShadow = true; g.add(w); }
   // water drop
   const dropM = new THREE.MeshPhysicalMaterial({ color: 0xcfe4ff, roughness: 0.03, transmission: 0, transparent: true, opacity: 0.85, clearcoat: 1, emissive: 0x4a6a90, emissiveIntensity: 0.35 });
   const drop = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 12), dropM); g.add(drop);

@@ -31,15 +31,15 @@ export function frontDoor(o = {}) {
   const { open = 0, leak = 0.8, feet = 0, color = 0x3d5a47, wall = true, chain = true, slot = 0, outside = 0xffb868, pattern = [0.4, 1.2, 1.9], strength = 1, seed = 4 } = o;
   const g = new THREE.Group();
   const LW = 0.95, LH = 2.04, LT = 0.045, HX = -LW / 2;
-  const paint = surface('wood', { color, dark: shade(color, 0.28), repeat: [1, 1], seed: 11 });
-  const trimM = surface('wood', { color: shade(color, 1.05), dark: shade(color, 0.3), repeat: [1, 1], seed: 12 });
+  const paint = surface('wood', { period: 1, color, dark: shade(color, 0.28), repeat: [1, 1], seed: 11 });
+  const trimM = surface('wood', { period: 1, color: shade(color, 1.05), dark: shade(color, 0.3), repeat: [1, 1], seed: 12 });
   const brass = BRASS();
   // wall + frame (jambs, head, casing, threshold)
   if (wall) g.add(wallWithOpening({ ox: HX - 0.03, ow: LW + 0.06, oh: LH + 0.05, d: 0.2 }));
   const J = 0.1;
   for (const s of [-1, 1]) { add(g, box(J, LH + 0.1, 0.16), trimM, [s * (LW / 2 + 0.03 + J / 2), (LH + 0.1) / 2, -0.06]); add(g, box(0.06, LH + 0.16, 0.025), trimM, [s * (LW / 2 + 0.03 + J + 0.03), (LH + 0.16) / 2, 0.012]); }
   add(g, box(LW + 0.06 + 2 * J, J, 0.16), trimM, [0, LH + 0.05 + J / 2 - 0.0, -0.06]); add(g, box(LW + 0.06 + 2 * J + 0.12, 0.06, 0.025), trimM, [0, LH + 0.12 + 0.03 - 0.03, 0.012]);
-  add(g, box(LW + 0.1, 0.02, 0.2), surface('wood', { color: 0x6a5a48, dark: 0x2a2018, repeat: [1, 1] }), [0, 0.01, -0.05]);          // threshold
+  add(g, box(LW + 0.1, 0.02, 0.2), surface('wood', { period: 1, color: 0x6a5a48, dark: 0x2a2018, repeat: [1, 1] }), [0, 0.01, -0.05]);          // threshold
   // void behind the opening (dark, or lit from outside)
   const behind = new THREE.Mesh(new THREE.PlaneGeometry(LW + 0.1, LH + 0.1), new THREE.MeshBasicMaterial({ color: 0x020203 })); behind.position.set(0, (LH + 0.1) / 2 + 0.02, -0.17); g.add(behind);
   const glowBehind = new THREE.Mesh(new THREE.PlaneGeometry(LW + 0.1, LH + 0.1), new THREE.MeshBasicMaterial({ color: new THREE.Color(outside).multiplyScalar(0.5), toneMapped: false, transparent: true, opacity: 0 })); glowBehind.position.set(0, (LH + 0.1) / 2 + 0.02, -0.165); g.add(glowBehind);
@@ -229,8 +229,8 @@ export function shoePile(kind = 'family', { seed = 3 } = {}) {
 // userData.update(t): the coat sways in a draft (closed form), userData.sway = amplitude (rad).
 export function coatHooks({ n = 5, w = 1.5, sway = 1 } = {}) {
   const g = new THREE.Group(), brass = BRASS();
-  const board = add(g, rbox(w, 0.16, 0.03, 0.01), surface('wood', { color: 0x6a4a30, dark: 0x25170c, repeat: [1, 1], seed: 21 }), [0, 1.78, 0.015]);
-  add(g, box(w + 0.04, 0.025, 0.045), surface('wood', { color: 0x5a3f28, dark: 0x201408, repeat: [1, 1] }), [0, 1.87, 0.02]);
+  const board = add(g, rbox(w, 0.16, 0.03, 0.01), surface('wood', { period: 1, color: 0x6a4a30, dark: 0x25170c, repeat: [1, 1], seed: 21 }), [0, 1.78, 0.015]);
+  add(g, box(w + 0.04, 0.025, 0.045), surface('wood', { period: 1, color: 0x5a3f28, dark: 0x201408, repeat: [1, 1] }), [0, 1.87, 0.02]);
   const hx = (i) => -w / 2 + 0.2 + i * ((w - 0.4) / (n - 1));
   const hooks = [];
   for (let i = 0; i < n; i++) {

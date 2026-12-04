@@ -218,6 +218,22 @@ export function paperMat(o = {}) {
     const m = new THREE.MeshStandardMaterial({ map, roughness: 0.92, color: 0xffffff }); return m;
   });
 }
+// painted plaster wall / ceiling: soft mottling, fine speckle, vertical damp streaks hanging from the top (v up), ceilings get a ringed water stain.
+// o: { base, dark, stain, ceiling:false, grime:0.5 }
+export function paintMat(o = {}) {
+  return cached('pt' + JSON.stringify(o), () => {
+    const b = hs(o.base ?? 0xb8b0a0), d = hs(o.dark ?? 0x8a8272), st = hs(o.stain ?? 0x4a4030), grime = o.grime ?? 0.5, ceil = !!o.ceiling;
+    const map = ptex(256, (u, v) => {
+      const n = fbm(u * 4, v * 4, 31, 4, 4), fine = noise2(u * 160, v * 160, 7, 160), blot = fbm(u * 2, v * 2, 41, 3, 2);
+      let c = mixc(d, b, 0.55 + (n - 0.5) * 0.9); c = mixc(c, [c[0] * 0.8, c[1] * 0.8, c[2] * 0.8], Math.max(0, blot - 0.55) * 1.4);
+      let s = 0;
+      if (ceil) { const dx = u - 0.35, dy = v - 0.6, r = Math.hypot(dx * 1.0, dy * 1.2) + (fbm(u * 6, v * 6, 5, 3, 6) - 0.5) * 0.12; s = (r < 0.2 ? 0.28 : 0) + (Math.abs(r - 0.2) < 0.012 ? 0.45 : 0); }
+      else { const sk = noise2(u * 26, v * 1.4, 9, 26), top = Math.pow(v, 2.2); s = Math.max(0, sk - 0.52) * 2.2 * top + Math.max(0, fbm(u * 3, v * 1.5, 12, 4, 3) - 0.6) * 1.2 * (0.3 + top); }
+      c = mixc(c, st, Math.min(0.7, s * grime)); const k = 0.94 + (fine - 0.5) * 0.12; return [c[0] * k, c[1] * k, c[2] * k];
+    });
+    return new THREE.MeshStandardMaterial({ map, roughness: 0.93, color: 0xffffff });
+  });
+}
 // curtain / lit window texture: kind 'lit' (warm light through a curtain), 'tv' (blue), 'dim' (nightlight), 'dark' (nothing). Used as emissiveMap on a pane.
 export function windowTex(kind = 'lit', seed = 1) {
   return cached('wt' + kind + seed, () => ptex(128, (u, v) => {

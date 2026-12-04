@@ -38,7 +38,7 @@ export function buildStreet(o = {}) {
     h.position.set(x, 0, side === 'n' ? 0 : 24); if (side === 's') h.rotation.y = Math.PI; root.add(h); ups.push(h.userData.update); return h; };
   let i = 0; for (const x of [-98, -84, -70, -56, -42, -28, -14, 14, 28, 42, 56, 70, 84, 98]) mk(x, 'n', i++);
   for (const x of [-91, -77, -63, -49, -35, -21, -7, 7, 21, 35, 49, 63, 77, 91]) mk(x, 's', i++);
-  if (hero) { const h = heroHouse({ interior: heroInterior, stage }); root.add(h.obj); ups.push(h.update); Object.assign(anchors, h.anchors); }
+  if (hero) { const h = heroHouse({ interior: heroInterior, stage, tvOn: o.tvOn }); root.add(h.obj); ups.push(h.update); Object.assign(anchors, h.anchors); }
   // yards: fences, hedges, bins, mailboxes, tufts
   for (const x of [-98, -84, -70, -56, -42, -28, -14, 14, 28, 42, 56, 70, 84, 98]) { const f = fence(7.5, 0.95, { seed: Math.abs(x) + 2 }); f.position.set(x, 0, 6.2); root.add(f); if (r() < 0.5) { const b = bins({ seed: Math.abs(x) }); b.position.set(x + 4.6, 0, 3.0); root.add(b); } if (r() < 0.5) { const h = hedge(3.2, 1.0, Math.abs(x)); h.position.set(x - 3, 0, 5.4); root.add(h); } }
   for (const x of [-91, -77, -63, -49, -35, -21, -7, 7, 21, 35, 49, 63, 77, 91]) { const f = fence(7.5, 0.95, { seed: Math.abs(x) + 9 }); f.position.set(x, 0, 17.8); root.add(f); if (r() < 0.5) { const b = bins({ seed: Math.abs(x) + 3 }); b.position.set(x - 4.2, 0, 20.5); root.add(b); } }

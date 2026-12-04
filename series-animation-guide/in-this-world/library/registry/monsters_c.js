@@ -1,7 +1,7 @@
 // Pack monsters_c: The Colossus, The Collector, The Scarecrow King, The Moth Saint.
 import * as THREE from 'three';
 import { surface, lightCone, fogCards, halo, NIGHT, GRADE } from '../shaders.js';
-import { makeCharacter, PRESETS, POSES } from '/lib/character.js';
+import { makeR6, R6_PRESETS, R6_POSES } from '../people/r6.js';
 import { rng } from '/lib/util.js';
 import { makeColossus, COLOSSUS_POSES } from '../monsters/colossus.js';
 import { makeCollector, COLLECTOR_POSES } from '../monsters/collector.js';
@@ -10,7 +10,7 @@ export const ITEMS = [];
 
 const BIG = { ...NIGHT.moon, keyI: 3.4, hemiI: 0.9, fillI: 0.9, rimI: 2.6, env: 0.3, groundR: 320, fog: [0x141b2c, 55, 320], shadow: { extent: 38, size: 2048 } };
 const POST = { ...GRADE.moon, vignette: 0.5, grain: 0.05 };
-const hero = (x, z, ry, pose = POSES.idle(0)) => { const ch = makeCharacter(PRESETS.hero); ch.root.position.set(x, 0, z); ch.root.rotation.y = ry; ch.pose(pose); return ch; };
+const hero = (x, z, ry, act = 'idle', t = 0, preset = R6_PRESETS.hero) => { const ch = makeR6(preset); ch.root.position.set(x, 0, z); ch.root.rotation.y = ry; ch.act(act, t); return ch; };
 
 // ---- shared set dressing
 function road(g, size = 160, rep = 50) { const m = new THREE.Mesh(new THREE.PlaneGeometry(size, size), surface('asphalt', { repeat: [rep, rep] })); m.rotation.x = -Math.PI / 2; m.position.y = 0.02; m.receiveShadow = true; g.add(m); }
@@ -34,19 +34,21 @@ const colossusScene = (poseName, tFn, withHero) => () => {
   const g = new THREE.Group(); road(g); village(g, 7, { skip: (x, z) => Math.hypot(x, z) < 26 || (z > 22 && Math.abs(x) < 45) });
   lampPost(g, 11, 14); lampPost(g, -13, 22);
   const c = makeColossus({ seed: 21 }); g.add(c.root);
-  let ch = null; if (withHero) { ch = hero(2.5, 17, Math.PI + 0.2, POSES.shock ? POSES.shock(0) : POSES.idle(0)); g.add(ch.root); }
+  let ch = null; if (withHero) { ch = hero(-2.2, 15.5, 0.35, 'frozen'); g.add(ch.root); }
   const fog = fogCards({ count: 22, area: [120, 90], y: [0.5, 4], size: 22, opacity: 0.22, seed: 3 }); g.add(fog);
   return { g, c, ch, fog };
 };
 ITEMS.push({ id: 'monsters_c_colossus_hero', cat: 'monsters_c', title: 'The Colossus', note: 'makeColossus() ~30 m stone golem of the dead, loom pose', stage: BIG, post: POST,
   build() { const { g, c, fog } = colossusScene()(); return { obj: g, cam: { pos: [-28, 5, 58], target: [0, 16.5, 0], fov: 36, keyDist: 28 }, update: (t, cam) => { c.pose(COLOSSUS_POSES.loom(t)); c.update(t); fog.userData.update(t, cam); } }; } });
-ITEMS.push({ id: 'monsters_c_colossus_scale', cat: 'monsters_c', title: 'The Colossus, scale shot', note: 'hero character (1.7 m) at its feet', stage: BIG, post: POST,
+ITEMS.push({ id: 'monsters_c_colossus_scale', cat: 'monsters_c', title: 'The Colossus, scale shot', note: 'R6 hero (1.95 m) at its feet', stage: BIG, post: POST,
   build() { const { g, c, fog } = colossusScene(null, null, true)(); return { obj: g, cam: { pos: [-3, 1.5, 30], target: [0, 11, 0], fov: 52, keyDist: 28 }, update: (t, cam) => { c.pose(COLOSSUS_POSES.idle(t)); c.update(t); fog.userData.update(t, cam); } }; } });
 ITEMS.push({ id: 'monsters_c_colossus_face', cat: 'monsters_c', title: 'The Colossus, face', note: "the dad's face in the stone, jaw hanging open", stage: BIG, post: POST,
   build() { const { g, c } = colossusScene()(); return { obj: g, cam: { pos: [8, 21, 36], target: [0, 26.5, 0], fov: 36, keyDist: 28 }, update: (t) => { c.pose({ ...COLOSSUS_POSES.loom(t), lean: 0.12, hx: 0.1, jaw: 0.27 }); c.update(t); } }; } });
-ITEMS.push({ id: 'monsters_c_colossus_reach', cat: 'monsters_c', title: 'The Colossus, reach', note: 'reach pose over someone cowering in the road', stage: BIG, post: POST,
-  build() { const { g, c, fog } = colossusScene()(); const v = hero(-9, 24, Math.PI + 0.4, POSES.cower(0)); g.add(v.root);
-    return { obj: g, cam: { pos: [50, 6, 16], target: [-4, 14, 14], fov: 44, keyDist: 28 }, update: (t, cam) => { c.pose(COLOSSUS_POSES.reach(t)); c.update(t); fog.userData.update(t, cam); } }; } });
+ITEMS.push({ id: 'monsters_c_colossus_reach', cat: 'monsters_c', title: 'The Colossus, reach', note: 'reach pose; an R6 victim cowers in the road beneath the hand, lit by a streetlamp', stage: BIG, post: POST,
+  build() { const { g, c, fog } = colossusScene()(); const v = hero(-9.2, 16.2, 0.45, 'cower'); v.pose({ ...R6_POSES.cower(0), head: [-0.55, 0.15, 0.06] }); v.setFace('terror'); g.add(v.root);
+    lampPost(g, -13.5, 17.5, 0xffb868); const pl = new THREE.PointLight(0xffb070, 220, 30, 2); pl.position.set(-12.2, 6.2, 17.8); g.add(pl);
+    const pf = new THREE.PointLight(0x8aa0d0, 90, 30, 2); pf.position.set(-6, 12, 16); g.add(pf);
+    return { obj: g, cam: { pos: [-1.8, 0.85, 26.5], target: [-9.2, 6.4, 13.5], fov: 74, keyDist: 28 }, update: (t, cam) => { c.pose(COLOSSUS_POSES.reach(t)); c.update(t); fog.userData.update(t, cam); } }; } });
 ITEMS.push({ id: 'monsters_c_colossus_walk', cat: 'monsters_c', title: 'The Colossus, walk', note: 'heavy walk cycle', stage: BIG, post: POST,
   build() { const { g, c, fog } = colossusScene()(); return { obj: g, cam: { pos: [44, 4, 40], target: [0, 14, 0], fov: 42, keyDist: 28 }, update: (t, cam) => { c.pose(COLOSSUS_POSES.walk(t)); c.update(t); fog.userData.update(t, cam); } }; } });
 ITEMS.push({ id: 'monsters_c_colossus_punch', cat: 'monsters_c', title: 'The Colossus, punch', note: 'punch pose', stage: BIG, post: POST,
@@ -69,8 +71,8 @@ const collectorScene = (hz) => { const g = new THREE.Group(), env = alley(g), c 
 const colUpd = (c, env, poseFn) => (t, cam) => { c.pose(poseFn(t)); c.update(t); env.cone.userData.update(t); env.fog.userData.update(t, cam); };
 ITEMS.push({ id: 'monsters_c_collector_hero', cat: 'monsters_c', title: 'The Collector', note: 'makeCollector() ~5 m, eight legs, coat of kids\' things, loom', stage: ALLEY, post: POST_S,
   build() { const { g, c, env } = collectorScene(); return { obj: g, cam: { pos: [5, 1.6, 13.5], target: [0, 2.9, 0], fov: 40 }, update: colUpd(c, env, COLLECTOR_POSES.loom) }; } });
-ITEMS.push({ id: 'monsters_c_collector_scale', cat: 'monsters_c', title: 'The Collector, scale shot', note: 'hero character (1.7 m) beneath it', stage: ALLEY, post: POST_S,
-  build() { const { g, c, env } = collectorScene(); const ch = hero(1.3, 3.5, Math.PI + 0.3, POSES.shock(0)); g.add(ch.root);
+ITEMS.push({ id: 'monsters_c_collector_scale', cat: 'monsters_c', title: 'The Collector, scale shot', note: 'R6 hero (1.95 m) beneath it', stage: ALLEY, post: POST_S,
+  build() { const { g, c, env } = collectorScene(); const ch = hero(1.3, 3.5, Math.PI + 0.3, 'frozen'); g.add(ch.root);
     return { obj: g, cam: { pos: [-3.4, 1.1, 10], target: [0.3, 2.3, 1.2], fov: 46 }, update: colUpd(c, env, COLLECTOR_POSES.idle) }; } });
 ITEMS.push({ id: 'monsters_c_collector_face', cat: 'monsters_c', title: 'The Collector, face', note: 'pale face in the hood, too many eyes', stage: ALLEY, post: POST_S,
   build() { const { g, c, env } = collectorScene(); return { obj: g, cam: { pos: [0.8, 4.0, 4.2], target: [0, 4.55, 0.55], fov: 28 }, update: (t, cam) => { c.pose({ ...COLLECTOR_POSES.loom(t), hx: 0.2, lean: 0.3 }); c.update(t); env.fog.userData.update(t, cam); env.cone.userData.update(t); } }; } });
