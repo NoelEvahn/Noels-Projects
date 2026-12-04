@@ -5,6 +5,7 @@ import { mk, street } from '../monsters/b_kit.js';
 import { makeTimekeeper, TIMEKEEPER_POSES } from '../monsters/timekeeper.js';
 import { makeEye, EYE_POSES } from '../monsters/eye.js';
 import { makeWarden, WARDEN_POSES, makeWardenCage } from '../monsters/warden.js';
+import { makeLantern, LANTERN_POSES } from '../monsters/lantern.js';
 
 export const ITEMS = [];
 const big = (st, ext = 24, far = 260, ground = 400) => ({ ...st, keyI: st.keyI * 2.6, hemiI: st.hemiI * 2.6, env: 0.7, rimI: st.rimI * 2.2, fillI: st.fillI * 2, shadow: { size: 2048, extent: ext }, groundR: ground, fog: [st.fog[0], 70, far] });
@@ -131,4 +132,49 @@ ITEMS.push({ id: 'monsters_b_eye_beam', cat: 'monsters_b', title: 'The Eye (the 
       eye.pose({ ...EYE_POSES.grab(t), dilate: 0.12 }); eye.update(t, cam); st.userData.update(t);
       const u = Math.min(1, t / 3), rise = 7 + 150 * u * u; hero.root.position.set(0.1 * Math.sin(t * 2), rise, -25.4); hero.root.rotation.y = 0.4 + t * 0.35; hero.pose({ ...R6_POSES.scream(t), body: { rx: 0.1 * Math.sin(t * 2.3), rz: 0.2 * Math.sin(t * 1.7) } });
     } };
+  } });
+
+// ---------------------------------------------------------------- Lantern (month of winter dark: its eyes are the only light)
+const LANT = { ...NIGHT.moon, keyI: 0.3, hemiI: 0.1, env: 0.08, rimI: 0.9, fillI: 0.12, groundR: 400, fog: [0x0a0c14, 50, 260], shadow: { size: 2048, extent: 45 } };
+const snow = (g) => ground(g, 'plaster', 400, 8, { color: 0xaab4c8, dark: 0x3a4254 });
+const lanternScene = (stage, { dim = 0, face = 0, ext = 45, snowy = true, fogOn = true } = {}) => {
+  tuneShadow(stage, ext, 220);
+  const g = new THREE.Group(); if (snowy) snow(g);
+  const ln = makeLantern({ dim, face }); g.add(ln.root);
+  const fog = fogCards({ count: 26, area: [90, 70], y: [0.5, 5], size: 16, opacity: 0.2, color: dim > 0.5 ? 0x4a5060 : 0x806a60 }); if (fogOn) g.add(fog);
+  return { g, ln, fog };
+};
+ITEMS.push({ id: 'monsters_b_lantern_hero', cat: 'monsters_b', title: 'The Lantern (hero)', note: '20 m fur mountain, furnace-slit eyes the only light in the dark', stage: LANT, post: { ...GRADE.sodium, bloom: 1.1, vignette: 0.45 },
+  build({ stage }) {
+    const { g, ln, fog } = lanternScene(stage);
+    return { obj: g, cam: { pos: [20, 4.5, 58], target: [0, 10.5, 0], fov: 46, keyDist: 60 }, update: (t, cam) => { ln.pose(LANTERN_POSES.idle(t)); ln.update(t, cam); fog.userData.update(t, cam); } };
+  } });
+ITEMS.push({ id: 'monsters_b_lantern_scale', cat: 'monsters_b', title: 'The Lantern (scale, with hero)', note: 'hero in the snow, lit by its eyes, throwing a long shadow', stage: LANT, post: { ...GRADE.sodium, bloom: 1.1, vignette: 0.45 },
+  build({ stage }) {
+    const { g, ln, fog } = lanternScene(stage);
+    withHero(g, 1.2, 30, Math.PI + 0.2, 'frozen', 0, 0, { head: [-0.5, 0, 0] });
+    return { obj: g, cam: { pos: [-5, 1.4, 41], target: [0, 9, 8], fov: 58, keyDist: 60 }, update: (t, cam) => { ln.pose(LANTERN_POSES.lookDown(t)); ln.update(t, cam); fog.userData.update(t, cam); } };
+  } });
+ITEMS.push({ id: 'monsters_b_lantern_face', cat: 'monsters_b', title: 'The Lantern (face close-up)', note: 'furnace slits under a singed brow, embers rising', stage: LANT, post: { ...GRADE.sodium, bloom: 1.2, vignette: 0.5 },
+  build({ stage }) {
+    const { g, ln, fog } = lanternScene(stage, { ext: 20, fogOn: false });
+    return { obj: g, cam: { pos: [3, 12.6, 22], target: [0, 12.8, 10], fov: 40, keyDist: 30 }, update: (t, cam) => { ln.pose(LANTERN_POSES.blaze(t)); ln.update(t, cam); } };
+  } });
+ITEMS.push({ id: 'monsters_b_lantern_reach', cat: 'monsters_b', title: 'The Lantern (reach over the street)', note: 'the hand comes down between the houses', stage: LANT, post: { ...GRADE.sodium, bloom: 1.1, vignette: 0.45 },
+  build({ stage }) {
+    tuneShadow(stage, 50, 220);
+    const g = new THREE.Group(); const st = street({ seed: 11, z0: 30, z1: -80, road: 11, lit: 0.05 }); g.add(st);
+    const ln = makeLantern({}); ln.root.position.set(0, 0, -50); g.add(ln.root);
+    const fog = fogCards({ count: 22, area: [60, 90], y: [0.5, 4], size: 14, opacity: 0.16, color: 0x806a60 }); fog.position.z = -20; g.add(fog);
+    return { obj: g, cam: { pos: [1.5, 1.7, 24], target: [0, 9, -30], fov: 64, keyDist: 60 }, update: (t, cam) => { ln.pose(LANTERN_POSES.reach(t)); ln.update(t, cam); st.userData.update(t); fog.userData.update(t, cam); } };
+  } });
+ITEMS.push({ id: 'monsters_b_lantern_dim', cat: 'monsters_b', title: 'The Lantern (dim: banked embers)', note: 'dim = 0.9: the eyes are low red coals, lids heavy', stage: { ...LANT, keyI: 0.35 }, post: { ...GRADE.sodium, bloom: 1.0, vignette: 0.5 },
+  build({ stage }) {
+    const { g, ln, fog } = lanternScene(stage, { dim: 0.9 });
+    return { obj: g, cam: { pos: [-20, 4.5, 56], target: [0, 10.5, 0], fov: 46, keyDist: 60 }, update: (t, cam) => { ln.pose(LANTERN_POSES.dimOut(t, 0.9)); ln.update(t, cam); fog.userData.update(t, cam); } };
+  } });
+ITEMS.push({ id: 'monsters_b_lantern_pupils', cat: 'monsters_b', title: "The Lantern (the twist: Grandma's face in its pupils)", note: 'face: 1 -> round pupils showing her face', stage: LANT, post: { ...GRADE.sodium, bloom: 1.1, vignette: 0.5 },
+  build({ stage }) {
+    const { g, ln } = lanternScene(stage, { face: 1, ext: 20, fogOn: false });
+    return { obj: g, cam: { pos: [2, 12.8, 20], target: [0, 12.9, 10], fov: 36, keyDist: 30 }, update: (t, cam) => { ln.pose({ ...LANTERN_POSES.idle(t), face: 1, lid: 0 }); ln.update(t, cam); } };
   } });

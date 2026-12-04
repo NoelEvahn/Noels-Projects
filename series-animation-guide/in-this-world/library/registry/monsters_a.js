@@ -86,7 +86,7 @@ const tallScene = (posefn, { d = 0, porchOpts, extra, camera, fogK = 0.28, key =
       [1, 0.8, 0.62, 0.35, 0].forEach((d, i) => { const m = makeTallMother({ disguise: d }); m.root.position.x = (i - 2) * 1.7; g.add(m.root); ms.push(m); });
       const fl = new THREE.Mesh(new THREE.PlaneGeometry(30, 12), surface('wood', { repeat: [6, 3], color: 0x5a4430, dark: 0x1c130c })); fl.rotation.x = -Math.PI / 2; fl.position.z = 2; fl.receiveShadow = true; g.add(fl);
       g.add(spot(0xe8e0ff, 380, [-3, 5, 9], [0, 2.0, 0], 0.8, true)); g.add(spot(0x6a88ff, 190, [3, 6, -3], [0, 2.4, 0], 0.8)); g.add(spot(0xffd0a0, 150, [2, 1, 9], [0, 1.5, 0], 0.8));
-      return { obj: g, cam: { pos: [-0.9, 1.8, 15], target: [-0.9, 1.7, 0], fov: 46 }, update: (t) => ms.forEach((m) => { m.pose({ ...TALL_MOTHER_POSES.idle(t), hz: 0.04, disguise: m.opts.disguise }); m.update(t); }) };
+      return { obj: g, cam: { pos: [-0.9, 1.9, 18], target: [-0.9, 1.7, 0], fov: 46 }, update: (t) => ms.forEach((m) => { m.pose({ ...TALL_MOTHER_POSES.idle(t), hz: 0.04, disguise: m.opts.disguise }); m.update(t); }) };
     } });
 }
 
