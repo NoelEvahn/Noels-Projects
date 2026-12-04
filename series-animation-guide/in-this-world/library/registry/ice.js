@@ -34,3 +34,40 @@ const villageShot = (id, title, note, cam, o = {}) => ITEMS.push({ id, cat: 'ice
 villageShot('ice_village_pit', 'Ice-digging pit (day)', 'stepped pit, diggers swinging pickaxes, ladder, hoist, sleds', { pos: [-10, 7, 22], target: [-27, -1, 8], fov: 58 });
 villageShot('ice_village_benches', "Collectors' benches (day)", 'shaping ice blocks into balls; crates of finished balls', { pos: [-1, 3, 17], target: [-2, 1.3, 5], fov: 50 });
 villageShot('ice_village_shrine', 'The drop-hole shrine (day)', 'droppers carry balls up the chute and into the hole', { pos: [10, 3.2, 12], target: [16, 1.5, -5], fov: 55 });
+
+// ---------------------------------------------------------------- bunker hatch + machinery hall
+import { makeBunkerHatch, buildMachineryHall } from '../sets/ice_town.js';
+import { makeR6, R6_PRESETS, R6_POSES } from '../people/r6.js';
+import { surface } from '../shaders.js';
+const heroAt = (g, x, y, z, ry, pose, t = 0, tweak = {}, face = 'neutral') => { const h = makeR6(R6_PRESETS.hero); h.root.position.set(x, y, z); h.root.rotation.y = ry; h.pose({ ...R6_POSES[pose](t), ...tweak }); h.setFace(face); g.add(h.root); return h; };
+const HALL = { sky: ['#0a0c10', '#14181e'], fog: [0x151920, 30, 120], key: 0x8090b0, keyI: 0.35, hemiI: 0.5, hemiSky: 0x607090, hemiGround: 0x2a2620, fillC: 0x4a6a9a, fillI: 0.3, rimC: 0x8aa0c0, rimI: 0.4, ground: null, env: 0.22, shadow: { size: 1024, extent: 40 } };
+const HALLGRADE = { tint: [1.04, 1.0, 0.94], saturation: 1.0, contrast: 1.1, lift: [0.004, 0.005, 0.01], bloom: 0.8, vignette: 0.4 };
+function hallItem(id, title, note, cam, o = {}) {
+  ITEMS.push({ id, cat: 'ice', title, note, stage: { ...HALL, ...(o.horror ? { hemiSky: 0x804050, fillC: 0x803040 } : {}) }, post: o.horror ? { ...HALLGRADE, tint: [1.15, 0.9, 0.88] } : HALLGRADE,
+    build({ stage }) { tune(stage, 40, 160); stage.keyDir = [0.2, 0.9, 0.5]; const h = buildMachineryHall({ mood: o.horror ? 'horror' : 'normal', jam: o.jam ?? 0, jamAt: o.jamAt ?? null }); const g = new THREE.Group(); g.add(h.group);
+      if (o.hero) o.hero(g, h);
+      return { obj: g, cam: { ...cam, keyDist: 40 }, update: (t, c) => h.update(t + (o.t0 ?? 0), c) }; } });
+}
+hallItem('ice_hall_wide', 'Machinery hall (wide)', 'ice balls ride the conveyor into the crusher; the heat mat glows', { pos: [-29, 2.4, 6.5], target: [-2, 2.6, -0.5], fov: 66 });
+hallItem('ice_hall_crusher', 'The crusher (toothed rollers)', 'balls tumble into the hopper and are crushed', { pos: [-8.5, 3.2, 9], target: [1.9, 2.8, 0], fov: 54 });
+hallItem('ice_hall_mat', 'The heat mat and steam vents', 'slush melts into steam on the glowing mat', { pos: [8, 3.6, 10.5], target: [11, 1.2, 0], fov: 58 });
+hallItem('ice_hall_jam', 'The jam (hero wedges the crusher)', 'bar between the rollers, belt queued up, warning light', { pos: [-7.5, 2.4, 6.2], target: [-0.5, 2.7, 0], fov: 60 }, { jam: 1, t0: 1.0,
+  hero: (g, h) => { heroAt(g, -4.2, 0, 3.8, PI * 0.78, 'reach', 0.5, { armR: [1.55, 0, 0.1], armL: [0.9, 0, 0.1] }, 'scared'); } });
+hallItem('ice_hall_horror', 'Machinery hall (horror, red alarm)', 'emergency lamps, dark steam', { pos: [-29, 2.4, 6.5], target: [-2, 2.6, -0.5], fov: 66 }, { horror: true });
+const PI = Math.PI;
+
+const BUNK = { ...DAY.snow, ground: null, fog: [0xdbe7f4, 150, 1500], keyI: 2.3, hemiI: 0.85, env: 0.5, shadow: { size: 2048, extent: 24 } };
+function bunkerScene(open, mood = 'normal') {
+  const g = new THREE.Group(), bk = makeBunkerHatch({ open, mood }); g.add(bk.group);
+  const ground = new THREE.Mesh(new THREE.CircleGeometry(400, 48), new THREE.MeshStandardMaterial({ color: mood === 'horror' ? 0x8a8aa0 : 0xbccde2, roughness: 0.9 })); ground.rotation.x = -PI / 2; ground.position.y = 0.0; ground.receiveShadow = true; g.add(ground);
+  const rk = surface('stone', { repeat: [1, 1], size: 256, color: 0xc4beb2, dark: 0x7a7468, seed: 30 });
+  for (const [x, z, s] of [[-12, -9, 6], [14, -12, 8], [-22, -2, 5], [24, -4, 7], [0, -22, 12], [-9, 6, 2.4]]) { const r = new THREE.Mesh(new THREE.IcosahedronGeometry(1, 2), rk); const p = r.geometry.attributes.position; for (let i = 0; i < p.count; i++) { const k = 1 + 0.22 * Math.sin(p.getX(i) * 3.1 + p.getY(i) * 2.3) * Math.cos(p.getZ(i) * 2.7); p.setXYZ(i, p.getX(i) * k, p.getY(i) * k, p.getZ(i) * k); } r.geometry.computeVertexNormals(); r.scale.set(s * 1.1, s * 0.8, s); r.position.set(x, s * 0.25, z); r.castShadow = true; r.receiveShadow = true; g.add(r); const cap = new THREE.Mesh(new THREE.SphereGeometry(1, 14, 8), new THREE.MeshStandardMaterial({ color: 0xdde8f4, roughness: 0.9 })); cap.scale.set(s * 1.0, s * 0.26, s * 0.85); cap.position.set(x, s * 0.78, z); g.add(cap); }
+  // a trail of footprints leading to the hatch
+  const fp = new THREE.InstancedMesh(new THREE.CircleGeometry(0.16, 8), new THREE.MeshBasicMaterial({ color: 0x8aa0c0 }), 30), m4 = new THREE.Matrix4(), q = new THREE.Quaternion().setFromEuler(new THREE.Euler(-PI / 2, 0, 0));
+  for (let i = 0; i < 30; i++) { const z = 28 - i * 0.7, x = 10 - i * 0.2 + Math.sin(i) * 0.1 + (i % 2) * 0.35 - 0.17; m4.compose(new THREE.Vector3(x - 8 + i * 0.15, 0.03, z), q, new THREE.Vector3(1, 1.7, 1)); fp.setMatrixAt(i, m4); } g.add(fp);
+  return { g, bk };
+}
+ITEMS.push({ id: 'ice_bunker_hatch', cat: 'ice', title: 'Bunker hatch (shut, day)', note: 'concrete bunker half buried in snow, steel hatch, hazard stripes, steaming pipe', stage: BUNK, post: GRADE.sunny,
+  build({ stage }) { tune(stage, 24, 200); stage.keyDir = [-0.6, 0.65, 0.55]; const { g, bk } = bunkerScene(0); heroAt(g, 6.0, 0, 7.6, PI + 0.5, 'idle', 0, {}, 'scared'); return { obj: g, cam: { pos: [-3.5, 3.2, 17.5], target: [0.4, 2.4, 0], fov: 50, keyDist: 50 }, update: (t) => bk.update(t) }; } });
+ITEMS.push({ id: 'ice_bunker_open', cat: 'ice', title: 'Bunker hatch (open)', note: 'lid swung up, stair shaft glowing cold; hero peers down', stage: BUNK, post: GRADE.sunny,
+  build({ stage }) { tune(stage, 24, 200); stage.keyDir = [-0.6, 0.65, 0.55]; const { g, bk } = bunkerScene(1); heroAt(g, 0.0, 2.5, 2.6, PI + 0.1, 'idle', 0, { lean: [0.5, 0, 0], head: [0.5, 0, 0] }, 'scared'); return { obj: g, cam: { pos: [4.5, 5.4, 11], target: [0, 2.6, 0.5], fov: 50, keyDist: 50 }, update: (t) => bk.update(t) }; } });
