@@ -52,7 +52,7 @@ hallItem('ice_hall_wide', 'Machinery hall (wide)', 'ice balls ride the conveyor 
 hallItem('ice_hall_crusher', 'The crusher (toothed rollers)', 'balls tumble into the hopper and are crushed', { pos: [-8.5, 3.2, 9], target: [1.9, 2.8, 0], fov: 54 });
 hallItem('ice_hall_mat', 'The heat mat and steam vents', 'slush melts into steam on the glowing mat', { pos: [8, 3.6, 10.5], target: [11, 1.2, 0], fov: 58 });
 hallItem('ice_hall_jam', 'The jam (hero wedges the crusher)', 'bar between the rollers, belt queued up, warning light', { pos: [3.8, 2.4, 11.5], target: [-0.2, 2.9, 0], fov: 58 }, { jam: 1, t0: 1.0,
-  hero: (g, h) => { heroAt(g, -2.2, 0, 5.6, PI * 0.8, 'reach', 0.5, { armR: [1.55, 0, 0.1], armL: [0.9, 0, 0.1] }, 'scared'); } });
+  hero: (g, h) => { heroAt(g, 0.9, 0, 6.4, 2.9, 'reach', 0.5, { armR: [1.55, 0, 0.1], armL: [0.9, 0, 0.1] }, 'scared'); } });
 hallItem('ice_hall_horror', 'Machinery hall (horror, red alarm)', 'emergency lamps, dark steam', { pos: [-29, 2.4, 6.5], target: [-2, 2.6, -0.5], fov: 66 }, { horror: true });
 const PI = Math.PI;
 

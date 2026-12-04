@@ -362,10 +362,11 @@ export function makeBunkerHatch(opts = {}) {
   const conc = mk('concrete', { repeat: [1, 1], size: 256, color: 0xb4b0a8, dark: 0x6a6760, seed: 6 }), rust = new THREE.MeshStandardMaterial({ color: 0x55705e, roughness: 0.45, metalness: 0.7 });
   const horror = o.mood === 'horror';
   // mound of snow with the concrete block half buried in it
-  put(g, boxUV(new THREE.BoxGeometry(9, 2.2, 7), 0.4), conc, [0, 1.1, 0]);
-  put(g, boxUV(new THREE.BoxGeometry(9.8, 0.35, 7.8), 0.4), conc, [0, 2.3, 0]);
-  for (const sx of [-1, 1]) { const dr = new THREE.Mesh(new THREE.SphereGeometry(3.2, 20, 12), M.snow); dr.scale.set(1.3, 0.34, 1.0); dr.position.set(sx * 5.2, 0.3, 1.4); dr.receiveShadow = true; g.add(dr); }
-  const front = new THREE.Mesh(new THREE.SphereGeometry(4, 22, 12), M.snow); front.scale.set(1.5, 0.22, 0.8); front.position.set(0, 0.1, 5.4); g.add(front);
+  { const sh = new THREE.Shape(); sh.moveTo(-4.5, -3.5); sh.lineTo(4.5, -3.5); sh.lineTo(4.5, 3.5); sh.lineTo(-4.5, 3.5); sh.closePath(); const hole = new THREE.Path(); hole.absarc(0, 0, 1.12, 0, TAU, true); sh.holes.push(hole);
+    const sg = new THREE.ExtrudeGeometry(sh, { depth: 2.5, bevelEnabled: true, bevelThickness: 0.08, bevelSize: 0.08, bevelSegments: 1, curveSegments: 28 }); sg.rotateX(-PI / 2); boxUV(sg, 0.4); put(g, sg, conc, [0, 0, 0]); }
+  for (const sx of [-1, 1]) { const dr = new THREE.Mesh(new THREE.SphereGeometry(3.2, 20, 12), M.snow); dr.scale.set(1.5, 0.5, 1.2); dr.position.set(sx * 5.2, 0.4, 0.8); dr.receiveShadow = true; g.add(dr); }
+  const back = new THREE.Mesh(new THREE.SphereGeometry(4, 22, 12), M.snow); back.scale.set(1.6, 0.5, 0.7); back.position.set(0, 0.5, -3.6); g.add(back);
+  const front = new THREE.Mesh(new THREE.SphereGeometry(4, 22, 12), M.snow); front.scale.set(1.5, 0.3, 0.8); front.position.set(0, 0.15, 5.0); g.add(front);
   // hazard-stripe band along the roof edge (canvas texture)
   const stripes = (() => { const c = document.createElement('canvas'); c.width = 256; c.height = 32; const x = c.getContext('2d'); x.fillStyle = '#e8b820'; x.fillRect(0, 0, 256, 32); x.fillStyle = '#1c1a18'; for (let i = -2; i < 18; i++) { x.beginPath(); x.moveTo(i * 20, 0); x.lineTo(i * 20 + 10, 0); x.lineTo(i * 20 - 6, 32); x.lineTo(i * 20 - 16, 32); x.fill(); } const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.RepeatWrapping; t.repeat.set(4, 1); return t; })();
   const band = new THREE.Mesh(new THREE.BoxGeometry(9.82, 0.3, 0.05), new THREE.MeshStandardMaterial({ map: stripes, roughness: 0.7 })); band.position.set(0, 2.0, 3.92); g.add(band);
