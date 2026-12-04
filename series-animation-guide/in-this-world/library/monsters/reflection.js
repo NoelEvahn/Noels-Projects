@@ -87,7 +87,7 @@ export function makeReflection(opts = {}) {
     im.frustumCulled = false; mesh.parent.add(im); shards.push(im);
   });
   // a cold light inside it so it reads in a dark room (a reflection has no light of its own)
-  const glow = new THREE.PointLight(0x8fb4ff, 1.6 * o.light, 3.2, 2); glow.position.set(0, 1.15, 0.5); root.add(glow);
+  const glow = new THREE.PointLight(0x8fb4ff, 1.6 * o.light, 3.2, 2); glow.position.set(0.3, 2.3, 1.3); root.add(glow);
 
   // ---- pose / update
   const S = { follow: null, lag: o.lag, last: null };

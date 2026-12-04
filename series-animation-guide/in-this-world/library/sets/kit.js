@@ -322,4 +322,38 @@ export function cobbleMat(o = {}) {
   return m;
 }
 
+// ---------------------------------------------------------------- DAY sky dome (normal mood): blue gradient, soft drifting cumulus, sun disc + glow. radius 900, follows the camera.
+export const SUN_DIR = [0.42, 0.7, 0.58];   // direction TOWARD the sun (the key light and the sky dome agree)
+export function daySky(o = {}) {
+  const { top = 0x2f78d0, mid = 0x74b4ee, horizon = 0xd6e8f6, sunDir = SUN_DIR, sunColor = 0xfff2d0, cloud = 0.6, haze = 0xeaf2f8, golden = 0 } = o;
+  const sd = new THREE.Vector3(...sunDir).normalize();
+  const U = { uTop: { value: new THREE.Color(top) }, uMid: { value: new THREE.Color(mid) }, uHor: { value: new THREE.Color(horizon) }, uSun: { value: sd }, uSunC: { value: new THREE.Color(sunColor) }, uT: { value: 0 }, uCloud: { value: cloud }, uHaze: { value: new THREE.Color(haze) }, uGold: { value: golden } };
+  const m = new THREE.ShaderMaterial({ uniforms: U, side: THREE.BackSide, depthWrite: false, fog: false, toneMapped: false,
+    vertexShader: 'varying vec3 vD; void main(){ vD = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader: `uniform vec3 uTop, uMid, uHor, uSun, uSunC, uHaze; uniform float uT, uCloud, uGold; varying vec3 vD;
+      float h21(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+      float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h21(i), h21(i + vec2(1, 0)), f.x), mix(h21(i + vec2(0, 1)), h21(i + vec2(1, 1)), f.x), f.y); }
+      float fb(vec2 p){ float s = 0.0, a = 0.5; for (int i = 0; i < 5; i++){ s += a * vn(p); p = p * 2.03 + 11.7; a *= 0.5; } return s; }
+      void main(){ vec3 d = normalize(vD); float h = d.y;
+        vec3 col = mix(uHor, uMid, smoothstep(0.0, 0.3, h)); col = mix(col, uTop, smoothstep(0.25, 0.95, h)); col = mix(uHor * 0.92, col, smoothstep(-0.25, 0.0, h));
+        float sd = max(dot(d, uSun), 0.0);
+        col = mix(col, vec3(1.0, 0.72, 0.45), uGold * pow(1.0 - clamp(h, 0.0, 1.0), 3.0) * 0.7);
+        vec2 cp = d.xz / (h + 0.3) * 1.2 + vec2(uT * 0.012, uT * 0.004); float n = fb(cp * 1.5), n2 = fb(cp * 1.5 + vec2(0.07, 0.05));
+        float cl = smoothstep(0.5, 0.78, n) * smoothstep(0.0, 0.14, h) * uCloud; float lit = clamp(0.62 + (n2 - n) * 5.0 + pow(sd, 3.0) * 0.4, 0.55, 1.1);
+        vec3 cc = mix(uHaze * 0.82, vec3(1.0), lit - 0.4); col = mix(col, cc, cl * 0.9);
+        col += uSunC * (smoothstep(0.9993, 0.9997, sd) * 6.0 * (1.0 - cl) + pow(sd, 90.0) * 0.5 + pow(sd, 6.0) * 0.12);
+        gl_FragColor = vec4(col, 1.0); }` });
+  const mesh = new THREE.Mesh(new THREE.SphereGeometry(900, 40, 24), m); mesh.renderOrder = -10; mesh.frustumCulled = false;
+  mesh.userData.update = (t, cam) => { U.uT.value = t; if (cam) mesh.position.copy(cam.position); }; mesh.userData.uniforms = U;
+  return mesh;
+}
+// plain daytime street lamp (green-black iron, glass globe), unlit
+export function dayLamp({ h = 4.2, color = 0x24332c, seed = 1 } = {}) {
+  const g = new THREE.Group(), iron = new THREE.MeshStandardMaterial({ color, roughness: 0.5, metalness: 0.5 });
+  M(g, new THREE.CylinderGeometry(0.16, 0.2, 0.5, 10), iron, [0, 0.25, 0], [0, 0, 0], { cast: true }); M(g, new THREE.CylinderGeometry(0.05, 0.08, h, 10), iron, [0, h / 2, 0], [0, 0, 0], { cast: true });
+  M(g, new THREE.CylinderGeometry(0.2, 0.08, 0.14, 10), iron, [0, h + 0.05, 0]); M(g, new THREE.SphereGeometry(0.22, 14, 10), new THREE.MeshStandardMaterial({ color: 0xf8f4e8, roughness: 0.2, emissive: 0xfff2d0, emissiveIntensity: 0.25 }), [0, h + 0.3, 0]);
+  M(g, new THREE.ConeGeometry(0.28, 0.18, 10), iron, [0, h + 0.58, 0]);
+  return g;
+}
+
 export { surface, lightCone, halo, fogCards, rng, shade, flicker, fbm, noise2 };

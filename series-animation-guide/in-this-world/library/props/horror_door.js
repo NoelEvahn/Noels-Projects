@@ -156,50 +156,57 @@ export function doormat({ text = 'WELCOME', w = 0.78, d = 0.48, worn = true } = 
 }
 
 // ------------------------------------------------------------------------------------------------ shoes
-// shoe({ kind: 'sneaker' | 'boot' | 'flat' | 'child', color, sole, lace, size, untied }) -> Group, sole centre at the origin, toe toward +z, sole bottom at y=0.
-// Blocky R6-style: every part is a rounded box (sole slab, heel block, toe box, tongue, laces), flat plastic-ish colour, no organic curves.
+// shoe({ kind: 'sneaker' | 'boot' | 'flat' | 'child', color, sole, lace, accent, size, untied }) -> Group, sole centre at the origin, toe toward +z, sole bottom at y=0.
+// Blocky R6-style, real size (adult sneaker ~0.30 m). The upper is ONE extruded side profile (tall heel, collar, sloping instep, low toe box);
+// the opening is a rimmed recessed hole set toward the heel with a tongue; thin crossing laces; a contrasting sole slab with a heel step and tread ridges.
 export function shoe(o = {}) {
-  const { kind = 'sneaker', color = 0xffffff, sole = 0xd8d4c8, lace = 0xeeeeee, size = 1, dirt = 0.5, untied = false, seed = 1 } = o;
-  const g = new THREE.Group(), adult = kind !== 'child', k = size;
-  const L = (adult ? 0.44 : 0.27) * k, Wd = (adult ? 0.2 : 0.125) * k, soleH = (adult ? 0.045 : 0.03) * k, H = (adult ? 0.13 : 0.085) * k;
-  const upM = mat(color, { rough: kind === 'boot' ? 0.85 : 0.6 }), soleM = mat(sole, { rough: 0.7 }), laceM = mat(shade(lace, 0.78), { rough: 0.8 });
-  const darkM = mat(shade(color, 0.22), { rough: 1 }), inM = mat(0x0a0806, { rough: 1 }), trimM = mat(shade(color, 0.6), { rough: 0.8 });
-  const r = rng(seed * 7 + 3);
+  const { kind = 'sneaker', color = 0xffffff, sole = 0x8a7a64, lace = 0xeeeeee, accent = null, size = 1, dirt = 0.5, untied = false, seed = 1 } = o;
+  const g = new THREE.Group(), k = size, r = rng(seed * 7 + 3);
+  const D = { sneaker: [0.30, 0.108, 0.092, 0.05], boot: [0.32, 0.118, 0.25, 0.062], flat: [0.245, 0.088, 0.042, 0.034], child: [0.18, 0.07, 0.06, 0.034] }[kind];
+  const L = D[0] * k, Wd = D[1] * k, Hh = D[2] * k, Ht = D[3] * k, soleH = (kind === 'flat' ? 0.013 : kind === 'child' ? 0.014 : 0.022) * k;
+  const upM = mat(color, { rough: kind === 'boot' ? 0.85 : 0.6 }), soleM = mat(sole, { rough: 0.8 }), trimM = mat(shade(color, 0.62), { rough: 0.8 });
+  const holeM = mat(shade(color, 0.12), { rough: 1 }), laceM = mat(lace, { rough: 0.8 }), tongueM = mat(shade(color, 1.08), { rough: 0.85 }), treadM = mat(shade(sole, 0.35), { rough: 1 });
+  const accM = mat(accent ?? shade(color, 0.55), { rough: 0.6 });
   const part = (w, h, d, rad, m, x, y, z, rot) => { const mm = add(g, rbox(w, h, d, Math.min(rad, w / 2.2, h / 2.2, d / 2.2)), m, [x, y, z], rot); mm.castShadow = mm.receiveShadow = true; return mm; };
-  const top = soleH;
-  part(Wd, soleH, L, 0.012 * k, soleM, 0, soleH / 2, 0);                                            // sole slab
-  part(Wd * 1.02, soleH * 0.55, L * 0.26, 0.01 * k, soleM, 0, soleH * 0.3, -L * 0.37);              // heel block
-  const rearH = kind === 'boot' ? H * 2.2 : kind === 'flat' ? H * 0.62 : H * 1.12;
-  part(Wd * 0.94, rearH, L * (kind === 'flat' ? 0.34 : 0.5), 0.02 * k, upM, 0, top + rearH / 2, -L * (kind === 'flat' ? 0.3 : 0.22));    // heel + ankle block
-  const toeH = kind === 'flat' ? H * 0.42 : H * 0.7;
-  part(Wd * 0.94, toeH, L * (kind === 'flat' ? 0.58 : 0.46), 0.03 * k, upM, 0, top + toeH / 2, L * (kind === 'flat' ? 0.19 : 0.26));       // toe box
-  // dark opening at the top of the ankle block
-  const openZ = -L * (kind === 'flat' ? 0.28 : 0.22);
-  part(Wd * 0.5, 0.006 * k, L * (kind === 'flat' ? 0.24 : 0.24), 0.002, inM, 0, top + rearH + 0.002 * k, openZ + (kind === 'flat' ? L * 0.05 : 0));
-  if (kind === 'boot') {
-    part(Wd * 1.0, H * 0.28, L * 0.52, 0.012 * k, trimM, 0, top + rearH - H * 0.14, -L * 0.22);      // cuff band
-    part(Wd * 1.0, H * 0.22, L * 0.5, 0.01 * k, darkM, 0, top + H * 0.11, L * 0.26);               // rubber toe rand
-  }
-  if (kind === 'sneaker' || kind === 'child' || kind === 'boot') {
-    // vamp wedge sloping from the toe box up to the ankle, tongue, laces
-    const vh = H * (kind === 'boot' ? 1.2 : 0.95);
-    part(Wd * 0.7, vh, L * 0.26, 0.015 * k, upM, 0, top + vh / 2, L * 0.02, [0, 0, 0]);
-    part(Wd * 0.52, 0.012 * k, L * 0.3, 0.004, darkM, 0, top + vh + 0.004 * k, L * 0.0, [-0.28, 0, 0]);
-    const nL = adult ? 4 : 3;
-    for (let i = 0; i < nL; i++) part(Wd * 0.62, 0.008 * k, 0.016 * k, 0.003, laceM, 0, top + vh + 0.012 * k - i * 0.004 * k, L * (0.1 - i * (adult ? 0.075 : 0.085)), [-0.28, 0, 0]);
-    if (!untied) { for (const s of [-1, 1]) part(0.05 * k, 0.012 * k, 0.022 * k, 0.004, laceM, s * 0.032 * k, top + vh + 0.02 * k - (nL - 1) * 0.004 * k, L * (0.1 - (nL - 1) * 0.08), [0, s * 0.5, 0]); }
-    else { part(0.012 * k, 0.006 * k, 0.17 * k, 0.003, laceM, 0.05 * k, 0.012 * k, L * 0.36 + 0.06 * k, [0, -0.2, 0]); part(0.012 * k, 0.006 * k, 0.1 * k, 0.003, laceM, -0.06 * k, 0.01 * k, L * 0.32 + 0.04 * k, [0, 0.3, 0]); }
+  // sole slab (contrasting, slightly wider), tread ridges under it, heel step, toe bumper
+  part(Wd * 1.07, soleH - 0.004 * k, L * 1.02, 0.008 * k, soleM, 0, 0.004 * k + (soleH - 0.004 * k) / 2, 0);
+  const nT = Math.round(L / 0.03); for (let i = 0; i < nT; i++) part(Wd * 0.96, 0.004 * k, 0.011 * k, 0.001, treadM, 0, 0.002 * k, -L * 0.46 + (i + 0.5) * (L * 0.92 / nT));
+  const step = (kind === 'flat' ? 0.008 : 0.016) * k; part(Wd * 1.05, step, L * 0.27, 0.006 * k, soleM, 0, soleH + step / 2 - 0.002 * k, -L * 0.355);
+  // upper: extruded side profile (u = z along the shoe, v = height above the sole)
+  const P = kind === 'boot' ? [[-0.47, 0], [-0.47, Hh], [-0.06, Hh], [-0.06, Ht * 2.3], [0.16, Ht * 1.35], [0.36, Ht], [0.48, Ht * 0.55], [0.5, 0]]
+    : kind === 'flat' ? [[-0.47, 0], [-0.47, Hh], [-0.12, Hh], [0.1, Ht * 0.95], [0.36, Ht * 0.9], [0.48, Ht * 0.5], [0.5, 0]]
+      : [[-0.47, 0], [-0.47, Hh * 0.92], [-0.44, Hh], [-0.1, Hh], [0.16, Ht * 1.12], [0.36, Ht], [0.48, Ht * 0.55], [0.5, 0]];
+  const sp = new THREE.Shape(); P.forEach(([u, v], i) => { const x = u * L, y = (v > 0 && kind !== 'boot' ? v : v) ; i ? sp.lineTo(x, y) : sp.moveTo(x, y); }); sp.closePath();
+  const UW = Wd * 0.94, ug = new THREE.ExtrudeGeometry(sp, { depth: UW - 0.01 * k, bevelEnabled: true, bevelThickness: 0.005 * k, bevelSize: 0.005 * k, bevelSegments: 1 });
+  ug.translate(0, 0, -(UW - 0.01 * k) / 2); ug.rotateY(-Math.PI / 2);
+  const up = new THREE.Mesh(ug, upM); up.position.y = soleH; up.castShadow = up.receiveShadow = true; g.add(up);
+  const top = soleH + Hh;
+  // opening: a raised collar rim around a recessed dark hole, set back toward the heel
+  const hz0 = -L * (kind === 'flat' ? 0.4 : 0.42), hz1 = -L * (kind === 'flat' ? 0.02 : kind === 'boot' ? 0.1 : 0.14), hw = Wd * (kind === 'flat' ? 0.62 : 0.52), hc = (hz0 + hz1) / 2, hl = hz1 - hz0, rim = 0.009 * k;
+  part(hw - rim, 0.004 * k, hl - rim, 0.001, holeM, 0, top + 0.002 * k, hc);
+  part(hw + rim * 1.6, 0.012 * k, rim, 0.003, trimM, 0, top + 0.004 * k, hz0); part(hw + rim * 1.6, 0.012 * k, rim, 0.003, trimM, 0, top + 0.004 * k, hz1);
+  for (const sd of [-1, 1]) part(rim, 0.012 * k, hl, 0.003, trimM, sd * (hw / 2 + rim * 0.3), top + 0.004 * k, hc);
+  if (kind === 'boot') { part(Wd * 1.0, Hh * 0.2, L * 0.43, 0.01 * k, trimM, 0, top - Hh * 0.12, -L * 0.265); part(UW * 1.0, Ht * 0.5, L * 0.19, 0.01 * k, mat(shade(color, 0.4), { rough: 0.9 }), 0, soleH + Ht * 0.3, L * 0.4); }
+  if (kind !== 'flat') {
+    // tongue standing up at the front of the opening
+    part(hw * 0.95, 0.052 * k, 0.012 * k, 0.004, tongueM, 0, top + 0.02 * k, hz1 + 0.012 * k, [-0.3, 0, 0]);
+    // laces: thin crossing bars down the sloping instep
+    const zA = hz1 + 0.015 * k, zB = L * 0.15, yA = top - 0.004 * k, yB = soleH + Ht * 1.12 - 0.002 * k, ang = Math.atan2(yA - yB, zB - zA), rows = kind === 'boot' ? 2 : kind === 'child' ? 3 : 4;
+    const bn = kind === 'boot' ? 0 : 1;
+    for (let i = 0; i < rows; i++) { const t = (i + 0.5) / rows, z = zA + (zB - zA) * t, y = yA + (yB - yA) * t + 0.006 * k;
+      for (const sd of [-1, 1]) part(0.007 * k, 0.005 * k, Wd * 0.62, 0.0015, laceM, 0, y, z, [ang, sd * 0.6, 0]).rotation.order = 'YXZ'; }
+    if (!untied) { const t = 0.0, z = zA - 0.002 * k, y = yA + 0.014 * k; for (const sd of [-1, 1]) part(0.045 * k, 0.008 * k, 0.014 * k, 0.003, laceM, sd * 0.026 * k, y, z, [0, sd * 0.5, 0]); }
+    else { part(0.011 * k, 0.005 * k, 0.15 * k, 0.002, laceM, 0.05 * k, 0.006 * k, L * 0.42, [0, -0.2, 0]); part(0.011 * k, 0.005 * k, 0.09 * k, 0.002, laceM, -0.05 * k, 0.006 * k, L * 0.36, [0, 0.3, 0]); }
+  } else {
+    // mum's flats: a strap across the instep and a small bow
+    part(UW * 1.02, 0.008 * k, 0.014 * k, 0.003, accM, 0, soleH + Ht * 0.98, L * 0.1);
+    part(0.022 * k, 0.016 * k, 0.018 * k, 0.005, accM, 0, soleH + Ht * 1.08, L * 0.1); for (const sd of [-1, 1]) part(0.026 * k, 0.012 * k, 0.016 * k, 0.004, accM, sd * 0.024 * k, soleH + Ht * 1.06, L * 0.1, [0, sd * 0.4, sd * 0.25]);
   }
   if (kind === 'sneaker' || kind === 'child') {
-    part(Wd * 0.98, toeH * 0.8, L * 0.17, 0.03 * k, mat(0xf4f0e6, { rough: 0.55 }), 0, top + toeH * 0.4, L * 0.44);       // toe cap
-    part(Wd * 1.03, soleH * 0.4, L * 0.94, 0.006 * k, mat(0xf4f0e6, { rough: 0.6 }), 0, soleH * 1.0, -L * 0.01);         // midsole stripe
-    for (const s of [-1, 1]) part(0.012 * k, H * 0.4, L * 0.28, 0.004, mat(shade(color, 0.55), { rough: 0.6 }), s * Wd * 0.48, top + H * 0.55, -L * 0.14, [0, 0, 0]); // side flash
+    part(UW * 1.0, Ht * 0.8, L * 0.15, 0.02 * k, mat(shade(color, 1.06), { rough: 0.5 }), 0, soleH + Ht * 0.4, L * 0.425);       // toe cap
+    for (const sd of [-1, 1]) part(0.005 * k, Hh * 0.38, L * 0.3, 0.002, accM, sd * (UW / 2 + 0.002 * k), soleH + Hh * 0.45, -L * 0.2, [0, 0, 0]);    // side flash
   }
-  if (kind === 'flat') {
-    part(0.07 * k, 0.026 * k, 0.05 * k, 0.008, mat(shade(color, 1.35), { rough: 0.5 }), 0, top + toeH + 0.012 * k, L * 0.2);   // bow
-  }
-  // scuffs / mud
-  if (dirt > 0.2) for (let i = 0; i < 4; i++) part((0.03 + r() * 0.05) * k, 0.003 * k, (0.03 + r() * 0.05) * k, 0.001, mat(0x1a120a, { rough: 1 }), (r() - 0.5) * Wd * 0.6, top + toeH + 0.001 * k, L * (0.12 + r() * 0.3));
+  if (dirt > 0.2) for (let i = 0; i < 4; i++) part((0.012 + r() * 0.02) * k, 0.002 * k, (0.012 + r() * 0.02) * k, 0.001, mat(0x1a120a, { rough: 1 }), (r() - 0.5) * Wd * 0.6, soleH + Ht * 1.0 + 0.001 * k, L * (0.2 + r() * 0.2));
   g.userData.length = L; g.userData.width = Wd;
   return g;
 }
@@ -209,21 +216,22 @@ export function shoePile(kind = 'family', { seed = 3 } = {}) {
   const g = new THREE.Group();
   const YAW = Math.PI / 2 - 0.45;   // toes point to the right so the camera reads each shoe in profile
   const put = (s, x, z, ry, extra = {}) => { s.position.set(x, extra.y ?? 0, z); s.rotation.set(extra.rx ?? 0, ry + YAW, extra.rz ?? 0); g.add(s); return s; };
-  const boot = (n) => shoe({ kind: 'boot', color: 0x4a3a2c, sole: 0x1c1610, dirt: 0.8, size: 1.12, seed: n });
+  const boot = (n) => shoe({ kind: 'boot', color: 0x5a4636, sole: 0x2a2018, dirt: 0.8, seed: n });
+  const sneaker = (n) => shoe({ kind: 'sneaker', color: 0xe8e4d8, sole: 0xb08a58, accent: 0xb8222a, dirt: 0.4, seed: n });
+  const flat = (n) => shoe({ kind: 'flat', color: 0xb84a6a, sole: 0x3a2a30, accent: 0x7a2a44, seed: n });
   if (kind === 'pair') {
-    put(boot(1), 0.0, -0.13, 0.06); put(boot(2), 0.03, 0.14, -0.04);
+    put(boot(1), 0.0, -0.085, 0.05); put(boot(2), 0.02, 0.085, -0.04);
   } else if (kind === 'child') {
-    const s = shoe({ kind: 'child', color: 0xe02a2a, sole: 0xf0ece0, size: 1.0, untied: true, dirt: 0.7, seed: 4 });
-    // on its side, toe angled out
-    const pivot = new THREE.Group(); pivot.add(s); s.position.y = 0; pivot.rotation.set(0, 1.0, Math.PI / 2); pivot.position.set(0.0, 0.0625, 0); g.add(pivot);
-    // a lone sock beside it
-    add(g, rbox(0.075, 0.05, 0.2, 0.02), mat(0x6a665c, { rough: 1 }), [0.22, 0.027, 0.08], [0, 0.5, 0]);
+    const s = shoe({ kind: 'child', color: 0xe02a2a, sole: 0xe8e0cc, accent: 0xf0f0f0, untied: true, dirt: 0.7, seed: 4 });
+    // on its side, toe angled out, sole turned toward the camera
+    const pivot = new THREE.Group(); pivot.add(s); pivot.rotation.set(0, 0.5, Math.PI / 2); pivot.position.set(0.0, 0.037, 0); g.add(pivot);
+    add(g, rbox(0.05, 0.034, 0.14, 0.014), mat(0x6a665c, { rough: 1 }), [0.17, 0.018, 0.05], [0, 0.5, 0]);   // a lone sock beside it
   } else {
-    put(boot(1), -0.6, -0.13, 0.12); put(boot(2), -0.5, 0.15, -0.2);
-    put(shoe({ kind: 'flat', color: 0xb84a6a, sole: 0x3a2a30, size: 1.0, seed: 3 }), -0.02, 0.2, -0.3); put(shoe({ kind: 'flat', color: 0xb84a6a, sole: 0x3a2a30, size: 1.0, seed: 5 }), 0.12, -0.05, 0.5);
-    put(shoe({ kind: 'sneaker', color: 0xe4e0d4, sole: 0xd0cdc0, dirt: 0.4, seed: 6 }), 0.62, -0.2, 0.2);
-    put(shoe({ kind: 'sneaker', color: 0xe4e0d4, sole: 0xd0cdc0, dirt: 0.4, seed: 7 }), 0.6, 0.2, 2.4, { rz: Math.PI * 0.5, y: 0.1 });   // on its side
-    put(shoe({ kind: 'child', color: 0xe02a2a, sole: 0xf0ece0, untied: true, seed: 8, dirt: 0.6 }), -0.18, -0.28, 0.9);                      // the kid's: only one left
+    put(boot(1), -0.36, -0.1, 0.12); put(boot(2), -0.3, 0.1, -0.2);
+    put(flat(3), -0.02, 0.12, -0.3); put(flat(5), 0.08, -0.1, 0.5);
+    put(sneaker(6), 0.38, -0.14, 0.2);
+    put(sneaker(7), 0.36, 0.12, -Math.PI + 0.7, { rz: Math.PI * 0.5, y: 0.052 });   // on its side, sole tread toward the camera
+    put(shoe({ kind: 'child', color: 0xe02a2a, sole: 0xe8e0cc, accent: 0xf0f0f0, untied: true, seed: 8, dirt: 0.6 }), -0.1, 0.3, 0.9);   // the kid's: only one left
   }
   return g;
 }

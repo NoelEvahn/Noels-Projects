@@ -150,7 +150,7 @@ export function makeMothSaint(opts = {}) {
   const neck = grp(torso, 0, TORSO_H, 0);
   put(neck, new THREE.CylinderGeometry(0.075, 0.1, 0.7, 12), skin, 0, 0.26, 0);
   const head = grp(neck, 0, 0.78, 0);
-  const HC = [0, 0.0, 0], HS = [0.3, 0.46, 0.32], TS = 0.62 * PI, hingeY = -0.1, hingeZ = -0.08;
+  const HC = [0, 0.0, 0], HS = [0.27, 0.47, 0.3], TS = 0.62 * PI, hingeY = -0.1, hingeZ = -0.08;
   const fp = (nx, ny, dz = 0) => { const nz = Math.sqrt(Math.max(0, 1 - nx * nx - ny * ny)); return [HS[0] * nx, HS[1] * ny, HS[2] * nz + dz]; };   // a point on the face, nx/ny in -1..1
   const crG = new THREE.SphereGeometry(1, low ? 28 : 48, low ? 18 : 32, 0, PI * 2, 0, TS), jawG = new THREE.SphereGeometry(1, low ? 28 : 48, low ? 14 : 20, 0, PI * 2, TS, PI - TS);
   for (const g of [crG, jawG]) { const p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i); const nrm = 1 + (fbm(x * 3 + 1, y * 3 + z, 8, 3) - 0.5) * 0.04; p.setXYZ(i, x * nrm, y * (y < 0 ? 1.12 : 1), z * nrm); } g.computeVertexNormals(); }   // long chin
@@ -162,10 +162,10 @@ export function makeMothSaint(opts = {}) {
   put(jaw, new THREE.SphereGeometry(1, 14, 10), mat(0x2a0c0c, { rough: 0.5 }), 0, -0.08 - hingeY, 0.08 - hingeZ).scale.set(0.15, 0.04, 0.16);                        // the tongue-pad
   // baby teeth along both rims (instanced)
   const rimPt = (phi, kS = 1) => [HS[0] * sin(TS) * sin(phi) * kS, HS[1] * cos(TS) * (cos(TS) < 0 ? 1.12 : 1), HS[2] * sin(TS) * cos(phi) * kS];
-  const toothG = new RoundedBoxGeometry(0.036, 0.046, 0.03, 2, 0.01), toothM = new THREE.MeshPhysicalMaterial({ color: 0xe8dcc0, roughness: 0.28, clearcoat: 0.7, clearcoatRoughness: 0.3, sheen: 0.3 });
-  const teethU = new THREE.InstancedMesh(toothG, toothM, 17), teethL = new THREE.InstancedMesh(toothG, toothM, 15), M4 = new THREE.Matrix4(), QQ = new THREE.Quaternion(), EE = new THREE.Euler();
-  for (let i = 0; i < 17; i++) { const phi = -1.15 + 2.3 * i / 16, [x, y, z] = rimPt(phi, 0.985), sc = 0.8 + r() * 0.5; QQ.setFromEuler(EE.set(0, phi, (r() - 0.5) * 0.12)); M4.compose(new THREE.Vector3(x, y - 0.02 * sc, z), QQ, new THREE.Vector3(1, sc, 1)); teethU.setMatrixAt(i, M4); }
-  for (let i = 0; i < 15; i++) { const phi = -1.05 + 2.1 * i / 14, [x, y, z] = rimPt(phi, 0.985), sc = 0.8 + r() * 0.45; QQ.setFromEuler(EE.set(0, phi, (r() - 0.5) * 0.15)); M4.compose(new THREE.Vector3(x, y - hingeY + 0.02 * sc, z - hingeZ), QQ, new THREE.Vector3(1, sc, 1)); teethL.setMatrixAt(i, M4); }
+  const toothG = new RoundedBoxGeometry(0.026, 0.04, 0.024, 2, 0.008), toothM = new THREE.MeshPhysicalMaterial({ color: 0xe8dcc0, roughness: 0.28, clearcoat: 0.7, clearcoatRoughness: 0.3, sheen: 0.3 });
+  const teethU = new THREE.InstancedMesh(toothG, toothM, 25), teethL = new THREE.InstancedMesh(toothG, toothM, 23), M4 = new THREE.Matrix4(), QQ = new THREE.Quaternion(), EE = new THREE.Euler();
+  for (let i = 0; i < 25; i++) { const phi = -1.2 + 2.4 * i / 24, [x, y, z] = rimPt(phi, 0.985), sc = 0.8 + r() * 0.5; QQ.setFromEuler(EE.set(0, phi, (r() - 0.5) * 0.12)); M4.compose(new THREE.Vector3(x, y - 0.02 * sc, z), QQ, new THREE.Vector3(1, sc, 1)); teethU.setMatrixAt(i, M4); }
+  for (let i = 0; i < 23; i++) { const phi = -1.1 + 2.2 * i / 22, [x, y, z] = rimPt(phi, 0.985), sc = 0.8 + r() * 0.45; QQ.setFromEuler(EE.set(0, phi, (r() - 0.5) * 0.15)); M4.compose(new THREE.Vector3(x, y - hingeY + 0.02 * sc, z - hingeZ), QQ, new THREE.Vector3(1, sc, 1)); teethL.setMatrixAt(i, M4); }
   head.add(teethU); jaw.add(teethL);
   // lips: two thin tubes on the rim
   const lip = (arc, rad, parent, y) => { const g = new THREE.TorusGeometry(1, 0.045, 6, 28, arc); g.rotateX(PI / 2); g.rotateY(-(PI / 2 - arc / 2)); const m = put(parent, g, mat(0xb89a94, { rough: 0.5 }), 0, y, 0); m.scale.set(HS[0] * sin(TS) * 1.0, 0.42, HS[2] * sin(TS) * 1.0); return m; };
@@ -181,18 +181,19 @@ export function makeMothSaint(opts = {}) {
   const eyes = [];
   for (const s of [-1, 1]) {
     const [ex, ey, ez] = fp(s * 0.36, 0.2, -0.065), e = grp(head, ex, ey, ez); e.rotation.y = s * 0.4;
+    put(e, new THREE.SphereGeometry(1, 16, 10), mat(0x8a7672, { rough: 0.7 }), 0, -0.01, 0.045).scale.set(0.115, 0.095, 0.045);                  // sunken, bruised sockets
     const ball = put(e, new THREE.SphereGeometry(0.068, 16, 12), mat(0x030304, { rough: 0.08, metal: 0.2 }));
     const ring = put(e, new THREE.TorusGeometry(0.036, 0.0055, 6, 20), eyeMat(0xf2d68a, 2.2), 0, 0, 0.067);
     const catchl = put(e, new THREE.SphereGeometry(0.008, 6, 6), eyeMat(0xffffff, 3), -0.014, 0.016, 0.071);
     const lidP = grp(e, 0, 0, 0), lidG = new THREE.SphereGeometry(0.0745, 20, 14, 0, PI * 2, 0, 0.64 * PI); lidG.rotateX(PI / 2);
     put(lidP, lidG, wax); const seam = put(lidP, new THREE.TorusGeometry(0.052, 0.0032, 4, 16, PI), mat(0x1a1214, { rough: 0.8 }), 0, 0.012, 0.062); seam.rotation.z = PI;
-    for (let i = 0; i < 9; i++) { const a = PI + 0.25 + (PI - 0.5) * i / 8, lash = put(lidP, new THREE.ConeGeometry(0.0028, 0.042, 4), mat(0x14100e, { rough: 0.8 }), cos(a) * 0.054, 0.012 + sin(a) * 0.054 - 0.01, 0.06, 0.35, 0, a + PI / 2 + PI); lash.castShadow = false; }
+    for (let i = 0; i < 9; i++) { const a = PI + 0.25 + (PI - 0.5) * i / 8, lash = put(lidP, new THREE.ConeGeometry(0.0026, 0.07, 4), mat(0x14100e, { rough: 0.8 }), cos(a) * 0.054, 0.012 + sin(a) * 0.054 - 0.01, 0.06, 0.35, 0, a + PI / 2 + PI); lash.castShadow = false; }
     e.userData = { lidP, ball, ring, catchl }; eyes.push(e);
   }
   // nose: two small slits and a ridge
-  { const [nx0, ny0, nz0] = fp(0, -0.12, -0.01); put(head, new THREE.SphereGeometry(1, 10, 8), wax, nx0, ny0, nz0).scale.set(0.04, 0.1, 0.04); const [, ny1, nz1] = fp(0, -0.25, 0.012); for (const s of [-1, 1]) put(head, new THREE.SphereGeometry(1, 6, 6), black, s * 0.02, ny1, nz1).scale.set(0.008, 0.013, 0.007); }
+  { const [nx0, ny0, nz0] = fp(0, -0.12, -0.01); put(head, new THREE.SphereGeometry(1, 10, 8), wax, nx0, ny0, nz0).scale.set(0.022, 0.085, 0.02); const [, ny1, nz1] = fp(0, -0.25, 0.012); for (const s of [-1, 1]) put(head, new THREE.SphereGeometry(1, 6, 6), black, s * 0.02, ny1, nz1).scale.set(0.008, 0.013, 0.007); }
   // hair: long pale fur falling from a skullcap on both sides of the face, to the waist
-  { const capG = new THREE.SphereGeometry(1, 28, 16, PI / 2 + 0.7, PI * 2 - 1.4, 0, 0.62 * PI), cap = put(head, capG, clothPale, 0, 0.0, -0.02); cap.scale.set(HS[0] * 1.07, HS[1] * 1.04, HS[2] * 1.08); const items = []; for (let i = 0; i < (low ? 24 : 54); i++) { const a = PI / 2 + 0.75 + (PI * 2 - 1.5) * (i + r() * 0.6) / (low ? 24 : 54), th = 0.3 + r() * 0.8; items.push([-Math.cos(a) * HS[0] * 1.05 * sin(th), HS[1] * 1.0 * cos(th) - 0.02, sin(a) * HS[2] * 1.07 * sin(th) - 0.02, 0.07 + r() * 0.06, 1.1 + r() * 1.1, a - PI / 2, 700 + i]); }
+  { const capG = new THREE.SphereGeometry(1, 28, 16, PI / 2 + 1.0, PI * 2 - 2.0, 0, 0.62 * PI), cap = put(head, capG, clothPale, 0, 0.0, -0.02); cap.scale.set(HS[0] * 1.07, HS[1] * 1.04, HS[2] * 1.08); const items = []; for (let i = 0; i < (low ? 24 : 54); i++) { const a = PI / 2 + 1.15 + (PI * 2 - 2.3) * (i + r() * 0.6) / (low ? 24 : 54), th = 0.3 + r() * 0.8; items.push([-Math.cos(a) * HS[0] * 1.05 * sin(th), HS[1] * 1.0 * cos(th) - 0.02, sin(a) * HS[2] * 1.07 * sin(th) - 0.1, 0.07 + r() * 0.06, 1.1 + r() * 1.1, a - PI / 2, 700 + i]); }
     ribbons(head, items, clothPale);
     // parted at the front: nothing on the face (the front cap is carved by the hairline y)
   }
@@ -242,9 +243,9 @@ export function makeMothSaint(opts = {}) {
   }
 
   // ---------------- moths that come with it
-  const nS = o.swarm ? (low ? 40 : 90) : 0, swarmG = grp(root, 0, 0, 0);
+  const nS = o.swarm ? (low ? 30 : 60) : 0, swarmG = grp(root, 0, 0, 0);
   const mothG = (() => { const v = []; for (const sx of [-1, 1]) v.push(0, 0, 0.05, sx * 0.14, 0.07, 0.07, sx * 0.1, 0.05, -0.07, 0, 0, 0.05, sx * 0.1, 0.05, -0.07, 0, 0, -0.06); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); g.computeVertexNormals(); return g; })();
-  const swarm = new THREE.InstancedMesh(mothG, new THREE.MeshBasicMaterial({ color: 0x5e584c, side: THREE.DoubleSide, fog: true }), Math.max(1, nS)); swarm.frustumCulled = false; swarm.count = nS; swarmG.add(swarm);
+  const swarm = new THREE.InstancedMesh(mothG, new THREE.MeshBasicMaterial({ color: 0x4a463c, side: THREE.DoubleSide, fog: true }), Math.max(1, nS)); swarm.frustumCulled = false; swarm.count = nS; swarmG.add(swarm);
   const sw = []; for (let i = 0; i < nS; i++) sw.push({ a: r() * 6.28, rad: 0.9 + r() * 2.8, y: 0.4 + r() * 4.4, sp: (0.25 + r() * 0.6) * (r() < 0.5 ? -1 : 1), ph: r() * 6.28, f: 14 + r() * 8, bob: 0.2 + r() * 0.5 });
 
   // ---------------- API

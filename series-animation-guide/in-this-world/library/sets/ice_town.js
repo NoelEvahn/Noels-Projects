@@ -34,7 +34,7 @@ function MATS() {
   snowN.normalMap.repeat.set(2, 2);
   _M = {
     snow,
-    ice: new THREE.MeshPhysicalMaterial({ color: 0x9fdcff, roughness: 0.1, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.08, transparent: true, opacity: 0.9, emissive: 0x1d5a90, emissiveIntensity: 0.45, envMapIntensity: 1.6 }),
+    ice: new THREE.MeshPhysicalMaterial({ color: 0x6cc4f0, roughness: 0.12, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.08, emissive: 0x1d6ab0, emissiveIntensity: 0.55, envMapIntensity: 1.6 }),
     ball: new THREE.MeshPhysicalMaterial({ color: 0xd8f3ff, roughness: 0.16, clearcoat: 1, clearcoatRoughness: 0.06, emissive: 0x3a86c0, emissiveIntensity: 0.3, envMapIntensity: 1.8 }),
     stone: mk('stone', { repeat: [1, 1], size: 256, color: 0xc4beb2, dark: 0x7a7468, seed: 12 }),
     wood: mk('wood', { repeat: [1, 1], size: 256, color: 0xd09a60, dark: 0x7a5530, seed: 5 }),
@@ -82,18 +82,18 @@ export function winterPlateau(opts = {}) {
     let m = 99; for (const [x0, z0, x1, z1] of segs) { const vx = x1 - x0, vz = z1 - z0, t = clamp(((x - x0) * vx + (z - z0) * vz) / (vx * vx + vz * vz), 0, 1); m = Math.min(m, Math.hypot(x - x0 - vx * t, z - z0 - vz * t)); }
     return m;
   };
-  const snowW = lin(0xbccde2), snowS = lin(0x8ea8cc), path = lin(0x8a9fbc), iceA = lin(0xa4e0ff), iceB = lin(0x2a8ad0), rock = lin(0x5a5852), rockL = lin(0x8a8478);
+  const snowW = lin(0xbccde2), snowS = lin(0x8ea8cc), path = lin(0x8a9fbc), iceA = lin(0x62c4f6), iceB = lin(0x1060c0), rock = lin(0x5a5852), rockL = lin(0x8a8478);
   const color = (x, y, z, ny) => {
     const g = F(x / 3, z / 3, 9, 3), r = Math.hypot(x, z);
     let c = mix3(snowW, snowS, clamp((1 - ny) * 2.5 + (g - 0.5) * 0.35, 0, 1));
     c = mix3(c, path, (1 - sm(1.2, 3.2, pathD(x, z))) * 0.8 * (0.7 + g * 0.5));
     const dep = clamp(-y / 8, 0, 1) * (pitDepth(x, z) > 0.3 ? 1 : 0), pi = pitDepth(x, z);
-    if (pi > 0.2) { c = mix3(mix3(iceA, iceB, clamp(pi / 8, 0, 1)), snowW, clamp(0.35 - pi * 0.12, 0, 0.35)); c = mix3(c, lin(0xe4f6ff), (F(x / 1.2, z / 1.2, 13, 3) - 0.5) * 0.5 + 0.1); }
+    if (pi > 0.2) { c = mix3(iceA, iceB, clamp(pi / 7, 0, 1)); c = mix3(c, lin(0xcdeeff), clamp((F(x / 1.2, z / 1.2, 13, 3) - 0.5) * 0.7 + 0.12, 0, 1)); }
     const cliff = sm(edgeR - 2, edgeR + 12, r) * (1 - sm(0.6, 0.93, ny));
     c = mix3(c, mix3(rock, rockL, F(x / 5, y / 4, 17, 4)), clamp(cliff * 1.2, 0, 1));
     return c;
   };
-  const geo = heightfield({ x0: -o.R, z0: -o.R, w: o.R * 2, d: o.R * 2, nx: o.res, nz: o.res, h, color, uv: 0.4 });
+  const geo = heightfield({ x0: -o.R, z0: -o.R, w: o.R * 2, d: o.R * 2, nx: o.res, nz: o.res, h, color, uv: 0.4, skip: (x, z) => Math.hypot(x - 16, z + 6) < 2.6 });
   const sn = procMaps('plaster', { size: 256, color: 0xffffff, dark: 0xe4ecf6, seed: 4, normal: 0.8 });
   const mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.82, normalMap: sn.normalMap, normalScale: new THREE.Vector2(0.4, 0.4) }));
   mesh.receiveShadow = true;
@@ -208,8 +208,8 @@ export function buildIceVillage(opts = {}) {
   const ringTop = new THREE.Mesh(new THREE.RingGeometry(2.7, 4.35, 40), M.stone); ringTop.rotation.x = -PI / 2; ringTop.position.y = 0.9; boxUV(ringTop.geometry, 0.35); shrine.add(ringTop);
   const ringIn = new THREE.Mesh(new THREE.CylinderGeometry(2.7, 2.7, 0.9, 40, 1, true), M.stone); ringIn.material = M.stone.clone(); ringIn.material.side = THREE.BackSide; ringIn.position.y = 0.45; shrine.add(ringIn);
   for (let i = 0; i < 16; i++) { const a = i / 16 * TAU; const rk = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.35, 0.5), M.snow); rk.position.set(cos(a) * 3.5, 1.02, sin(a) * 3.5); rk.rotation.y = -a; rk.scale.set(1, 0.5 + R() * 0.8, 1); shrine.add(rk); }
-  const shaft = new THREE.Mesh(new THREE.CylinderGeometry(2.7, 2.2, 60, 32, 1, true), new THREE.MeshBasicMaterial({ color: 0x06090e, side: THREE.BackSide })); shaft.position.y = -30; shrine.add(shaft);
-  const glowDisk = new THREE.Mesh(new THREE.CircleGeometry(2.7, 32), new THREE.MeshBasicMaterial({ color: horror ? 0xff3a28 : 0xbfe4ff, toneMapped: false, transparent: true, opacity: 0.9 })); glowDisk.rotation.x = -PI / 2; glowDisk.position.y = -1.3; shrine.add(glowDisk);
+  const shaft = new THREE.Mesh(new THREE.CylinderGeometry(2.7, 2.2, 60, 32, 1, true), new THREE.MeshBasicMaterial({ color: 0x0a1119, side: THREE.BackSide })); shaft.position.y = -30; shrine.add(shaft);
+  const glowDisk = new THREE.Mesh(new THREE.CircleGeometry(2.7, 32), new THREE.MeshBasicMaterial({ color: horror ? 0xff3a28 : 0xbfe4ff, toneMapped: false, transparent: true, opacity: 0.9 })); glowDisk.rotation.x = -PI / 2; glowDisk.position.y = -26; shrine.add(glowDisk);
   const hh = halo(horror ? 0xff4a30 : 0xaee0ff, 9, horror ? 0.8 : 0.45); hh.position.y = 0.4; shrine.add(hh);
   const up = steam({ count: 10, seed: 3, height: 7, spread: 1.6, size: 3.2, color: horror ? 0xd89a90 : 0xf2f8ff, opacity: horror ? 0.6 : 0.32, speed: 0.16, drift: 0.8 }); up.position.y = 0.5; shrine.add(up);
   // timber gate (torii-like): red posts, two lintels, snow caps, rope, bells
@@ -273,7 +273,7 @@ export function buildIceVillage(opts = {}) {
     const digSpots = [[-31.5, 13.8, -0.9, 0], [-26, 17, -3.1, 1], [-21, 12.5, -2.2, 2], [-22, 5, 2.4, 3], [-30, 4.2, 0.6, 4], [-26, 9.5, 0.2, 5], [-24, -12.5, 2.6, 6], [-17, -19, 0.2, 7], [-23, -21, -0.5, 8]];
     digSpots.forEach(([x, z, ry, i]) => { const pa = A, rr = Math.hypot(x - pa.x, z - pa.z); const p = makeVillager(i, 'digger'); const px = pickaxe(p); place(p, x, z, ry, plat.heightAt(x, z)); crew.diggers.push({ p, ph: i * 0.37, ry, x, z, px }); people.push(p); });
     // collectors at the benches
-    benchXZ.forEach(([x, z, ry], i) => { for (const s of [0]) { const p = makeVillager(30 + i, 'collector'); const lx = x + sin(ry + PI) * 0.0, lz = z + 0.95; place(p, x + 0.0 + sin(ry) * 0.0, z + 1.15 * cos(ry), ry + PI, plat.heightAt(x, z)); crew.collectors.push({ p, ph: i * 0.31, ball: benches[i].ball, bench: benches[i].b }); people.push(p); } });
+    benchXZ.forEach(([x, z, ry], i) => { for (const s of [0]) { const p = makeVillager(30 + i, 'collector'); place(p, x - 1.2 * sin(ry), z - 1.2 * cos(ry), ry, plat.heightAt(x, z)); crew.collectors.push({ p, ph: i * 0.31, ball: benches[i].ball, bench: benches[i].b }); people.push(p); } });
     // droppers walking balls from the benches, along the path, to the ramp and into the hole
     const route = [[-3, 9.5], [4, 9], [11, 6], [16, 4.6]];                                       // last point = the foot of the ramp; the ramp rises to the hole
     for (let i = 0; i < 3; i++) { const p = makeVillager(60 + i, 'dropper'); const ball = makeIceBall(0.34); p.parts.torso.add(ball); ball.position.set(0, 0.62, 0.5); const fall = makeIceBall(0.34); group.add(fall); crew.droppers.push({ p, ph: i / 3, ball, fall }); people.push(p); group.add(p.root); }

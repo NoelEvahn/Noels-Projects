@@ -9,7 +9,7 @@
 //   makeSteamSea(opts)   -> Group, .userData.update(t, cam): layered drifting cloud sheets + puffs. opts: { y, radius, seed, color, opacity, layers, puffs, holeR (clear hole radius), lift 0..1 (1 = steam gone) }
 //   makeWorldBelow(opts) -> Group: makeMountainRange({ lush }) + water + villages + rainbow + low clouds. opts: { seed, mood, baseY, rainbow, sparkle }
 //   makeCreatureSwarm(opts) -> Group: dark many-legged things climbing a cliff (horror): { count, seed, from:[x,y,z], to:[x,y,z], t0 } .userData.update(t)
-//   heightfield({ x0, z0, w, d, nx, nz, h(x,z), color(x,y,z,ny, nrm) -> [r,g,b] })   generic coloured terrain mesh
+//   heightfield({ x0, z0, w, d, nx, nz, h(x,z), color(x,y,z,ny, nrm) -> [r,g,b], skip?(x,z) -> true to leave a hole })   generic coloured terrain mesh
 //   pineGeo()            merged pine geometry (vertex coloured), 1 unit radius at the base ~ 10 m tall in raw units
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -24,13 +24,13 @@ const hexRGB = (hx) => { const c = new THREE.Color(hx); return [c.r, c.g, c.b]; 
 const F = (x, z, s, o = 4) => fbm(x, z, s, o);
 
 // ---------------------------------------------------------------- generic coloured heightfield
-export function heightfield({ x0 = 0, z0 = 0, w = 100, d = 100, nx = 100, nz = 100, h, color, uv = 0.05 }) {
+export function heightfield({ x0 = 0, z0 = 0, w = 100, d = 100, nx = 100, nz = 100, h, color, uv = 0.05, skip = null }) {
   const pos = new Float32Array((nx + 1) * (nz + 1) * 3), col = new Float32Array((nx + 1) * (nz + 1) * 3), uvs = new Float32Array((nx + 1) * (nz + 1) * 2), idx = [];
   for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) {
     const k = j * (nx + 1) + i, x = x0 + (i / nx) * w, z = z0 + (j / nz) * d;
     pos[k * 3] = x; pos[k * 3 + 1] = h(x, z); pos[k * 3 + 2] = z; uvs[k * 2] = x * uv; uvs[k * 2 + 1] = z * uv;
   }
-  for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const a = j * (nx + 1) + i, b = a + 1, c = a + nx + 1, e = c + 1; idx.push(a, c, b, b, c, e); }
+  for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { if (skip && skip(x0 + ((i + 0.5) / nx) * w, z0 + ((j + 0.5) / nz) * d)) continue; const a = j * (nx + 1) + i, b = a + 1, c = a + nx + 1, e = c + 1; idx.push(a, c, b, b, c, e); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.BufferAttribute(uvs, 2)); g.setIndex(idx); g.computeVertexNormals();
   const n = g.attributes.normal;
   for (let k = 0; k < (nx + 1) * (nz + 1); k++) { const c = color(pos[k * 3], pos[k * 3 + 1], pos[k * 3 + 2], n.getY(k), [n.getX(k), n.getY(k), n.getZ(k)]); col[k * 3] = c[0]; col[k * 3 + 1] = c[1]; col[k * 3 + 2] = c[2]; }
@@ -85,7 +85,7 @@ export function makeMountainRange(opts = {}) {
       const ang = 0.5 + 0.5 * Math.sin(a * (4 + (p.x * 7 | 0) % 3) + F(x / (p.R * 0.6), z / (p.R * 0.6), seed + 8, 3) * 7 + p.z);      // buttresses fan out from the summit
       const base = Math.pow(pr, p.sharp ?? 1.55), shape = 0.5 + 0.34 * rid + 0.3 * ang * pr;
       const det = (F(x / (p.R * 0.07), z / (p.R * 0.07), seed + 12, 4) - 0.5) * 0.16 * Math.pow(pr, 0.7);
-      const rid2 = 1 - Math.abs(2 * F(x / (p.R * 0.13) + 5, z / (p.R * 0.13), seed + 15, 4) - 1), gul = Math.pow(rid2, 2.2) * 0.16 * Math.pow(Math.max(0, pr), 0.6) * sm(0.05, 0.3, pr);
+      const rid2 = 1 - Math.abs(2 * F(x / (p.R * 0.13) + 5, z / (p.R * 0.13), seed + 15, 4) - 1), gul = Math.pow(rid2, 2.2) * 0.09 * Math.pow(Math.max(0, pr), 0.6) * sm(0.05, 0.3, pr);
       hmax = Math.max(hmax, p.H * (base * shape + det * pr + gul * base));
     }
     return hmax;
