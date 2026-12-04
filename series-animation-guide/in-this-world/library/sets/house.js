@@ -182,10 +182,10 @@ export function heroHouse(o = {}) {
     const lamp = new THREE.Group(); lamp.position.set(1.15, 2.2, -0.0); P.add(lamp); B(lamp, [0.12, 0.2, 0.1], [0, 0, 0.06], m.dark, { tile: 1 });
     const lm = new THREE.MeshStandardMaterial({ color: 0, emissive: 0xffb866, emissiveIntensity: 3.2, toneMapped: false }); const bulb = sphM(lamp, 0.075, lm, [0, -0.02, 0.2], { w: 10, h: 8 }); const hl = halo(0xffb060, 1.6, 0.9); hl.position.set(0, -0.02, 0.25); lamp.add(hl);
     const cone = lightCone({ length: 2.4, radius: 1.5, color: 0xffb060, intensity: 0.45, apex: 0.12 }); cone.position.set(0, -0.15, 0.2); lamp.add(cone);
-    const pl = new THREE.PointLight(0xffa850, 18, 9, 1.6); pl.position.set(1.15, 2.05, 0.5); P.add(pl); lights.porch = pl;
-    const spill = new THREE.SpotLight(0xffa850, 90, 12, 0.42, 0.6, 1.4); spill.position.set(0.9, 2.0, 1.4); spill.target.position.set(0, 1.3, -1.6); P.add(spill, spill.target); lights.porchSpill = spill;
+    const pl = new THREE.PointLight(0xffa850, 9, 9, 1.6); pl.position.set(1.15, 2.05, 0.5); P.add(pl); lights.porch = pl;
+    const spill = new THREE.SpotLight(0xffa850, 40, 12, 0.42, 0.6, 1.4); spill.position.set(0.9, 2.0, 1.4); spill.target.position.set(0, 1.3, -1.6); P.add(spill, spill.target); lights.porchSpill = spill;
     const poolP = lightPool(0xffa850, 2.2, 0.6, 0.015); poolP.position.set(0.5, 0, 1.2); P.add(poolP);
-    const moth = ptex; ups.push((t) => { const f = flicker(t, { seed: 3, rate: 5, depth: 0.1, drop: 0.05, dropRate: 2.3, dropLen: 0.4 }); lm.emissiveIntensity = 3.2 * f; pl.intensity = 18 * f; spill.intensity = 90 * f; cone.userData.update(t); cone.material.uniforms.uK.value = 0.45 * f; hl.material.opacity = 0.5 + 0.5 * f; poolP.material.opacity = 0.5 + 0.5 * f; if (lights.transom) lights.transom.userData.mat.emissiveIntensity = 2.2 * (0.3 + 0.7 * f); });
+    const moth = ptex; ups.push((t) => { const f = flicker(t, { seed: 3, rate: 5, depth: 0.1, drop: 0.05, dropRate: 2.3, dropLen: 0.4 }); lm.emissiveIntensity = 3.2 * f; pl.intensity = 9 * f; spill.intensity = 40 * f; cone.userData.update(t); cone.material.uniforms.uK.value = 0.45 * f; hl.material.opacity = 0.5 + 0.5 * f; poolP.material.opacity = 0.5 + 0.5 * f; if (lights.transom) lights.transom.userData.mat.emissiveIntensity = 2.2 * (0.3 + 0.7 * f); });
     // wind chime
     const ch = new THREE.Group(); ch.position.set(-1.3, 2.62, 1.8); P.add(ch); for (let i = 0; i < 5; i++) { const a = i / 5 * TAU; cylM(ch, 0.008, 0.008, 0.25 + 0.06 * (i % 3), 5, m.metal, [Math.cos(a) * 0.05, -0.2 - 0.03 * (i % 3), Math.sin(a) * 0.05], { cast: false }); } cylM(ch, 0.06, 0.06, 0.012, 10, m.porch, [0, -0.04, 0], { cast: false }); ups.push((t) => { ch.rotation.z = Math.sin(t * 1.9) * 0.1; ch.rotation.x = Math.sin(t * 1.3 + 1) * 0.08; });
     // rocking chair (a dark silhouette on the porch)
@@ -226,7 +226,7 @@ export const INTERIOR_CAMS = {
   living_sofa: { pos: [-3.2, 1.15, -5.9], target: [-3.0, 0.9, -0.4], fov: 64, keyDist: 18 },
   bedroom: { pos: [-1.7, 4.5, -5.9], target: [-3.8, 3.6, -1.8], fov: 74, keyDist: 18 },
   bedroom_door: { pos: [-1.55, 4.55, -5.7], target: [-3.9, 3.5, -2.6], fov: 66, keyDist: 18 },
-  bedroom_bed: { pos: [-4.15, 3.55, -2.75], target: [-1.4, 3.8, -5.7], fov: 62, keyDist: 18 },
+  bedroom_bed: { pos: [-4.2, 4.05, -2.6], target: [-1.6, 3.7, -5.7], fov: 62, keyDist: 18 },
   bedroom_window: { pos: [-3.2, 4.3, -1.2], target: [0.4, 2.4, 6.0], fov: 62, keyDist: 18 },
   up_hall: { pos: [0.9, 4.45, -8.4], target: [-0.1, 4.0, -0.5], fov: 66, keyDist: 18 },
 };

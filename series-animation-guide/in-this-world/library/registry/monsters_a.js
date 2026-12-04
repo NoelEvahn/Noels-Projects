@@ -94,13 +94,13 @@ const tallScene = (posefn, { d = 0, porchOpts, extra, camera, fogK = 0.28, key =
 
 // ================================================================= THE GRINNER
 // night street: asphalt, a kerb, one sodium lamp with a cone, mist. She/he stands in the lamp's edge, the teeth catch the light.
-const monScene = (make, posefn, { camera, victim, extra, lampX = -2.4, fogK = 0.3, key = 0xc8d4ff, keyK = 120, keyPos = [-3, 3.5, 6], keyTarget = [0, 1.8, 0], rimK = 150 } = {}) => ({
-  stage: { ...NIGHT.moon, keyI: 0.25, hemiI: 0.2, env: 0.1 }, post: { ...GRADE.moon, bloom: 1.0, vignette: 0.55 },
+const monScene = (make, posefn, { camera, victim, extra, lampX = -2.4, fogK = 0.3, key = 0xc8d4ff, keyK = 120, keyPos = [-3, 3.5, 6], keyTarget = [0, 1.8, 0], rimK = 150, hemi = 0.2, bloom = 1.0, rimWarm = 1.6 } = {}) => ({
+  stage: { ...NIGHT.moon, keyI: 0.25, hemiI: hemi, env: 0.1, rimI: hemi > 0.15 ? NIGHT.moon.rimI : 0.3 }, post: { ...GRADE.moon, bloom, vignette: 0.6 },
   build() {
     const g = new THREE.Group();
     const ground = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), surface('asphalt', { repeat: [8, 8] })); ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; g.add(ground);
     const m = make(); g.add(m.root);
-    g.add(spot(key, keyK, keyPos, keyTarget, 0.6, true)); g.add(spot(0x7a98ff, rimK, [3.5, 5.5, -3.2], [0, 2, 0], 0.7)); g.add(spot(0x5a78e0, rimK * 0.6, [-4, 3.5, -2.5], [0, 1.8, 0], 0.8)); g.add(spot(0xffa860, rimK * 1.6, [3.2, 4.5, -5], [0, 1.8, 0], 0.7));
+    g.add(spot(key, keyK, keyPos, keyTarget, 0.6, true)); g.add(spot(0x7a98ff, rimK, [3.5, 5.5, -3.2], [0, 2, 0], 0.7)); g.add(spot(0x5a78e0, rimK * 0.6, [-4, 3.5, -2.5], [0, 1.8, 0], 0.8)); g.add(spot(0xffa860, rimK * rimWarm, [3.2, 4.5, -5], [0, 1.8, 0], 0.7));
     const cone = lightCone({ length: 7, radius: 2.0, intensity: 0.35, color: 0xffd8a0 }); cone.position.set(lampX, 7, 0.8); g.add(cone);
     const lamp = halo(0xffd890, 1.0, 1.3); lamp.position.set(lampX, 7, 0.8); g.add(lamp);
     const fog = fogCards({ count: 16, area: [12, 7], y: [0.1, 0.9], size: 4, opacity: fogK * 0.6, color: 0x707890 }); fog.position.z = 1; g.add(fog);
@@ -123,7 +123,7 @@ const monScene = (make, posefn, { camera, victim, extra, lampX = -2.4, fogK = 0.
 
 // ================================================================= THE CHOIR
 {
-  const cs = (posefn, o = {}) => monScene(makeChoir, posefn, { key: 0xffd8c8, keyK: 190, keyPos: [-3.5, 3.0, 6.5], keyTarget: [0, 1.8, 0], rimK: 170, ...o });
+  const cs = (posefn, o = {}) => monScene(makeChoir, posefn, { key: 0xd8c8c0, keyK: 150, keyPos: [-3.5, 3.0, 6.5], keyTarget: [0, 1.8, 0], rimK: 35, rimWarm: 0.6, hemi: 0.1, bloom: 0.55, ...o });
   const mk = (id, title, note, posefn, o = {}) => ITEMS.push({ id, cat: 'monsters_a', title, note, ...cs(posefn, o) });
   mk('monsters_a_choir_hero', 'The Choir: hero shot', 'idle; every mouth murmuring, night street', (t) => CHOIR_POSES.idle(t + 0.4), { camera: { pos: [1.4, 1.4, 9.6], target: [0, 2.0, 0], fov: 40 } });
   mk('monsters_a_choir_face', 'The Choir: the top mouth', 'call(t): the big mouth wide open, all the others calling', (t) => CHOIR_POSES.call(t + 1.2), { camera: { pos: [0.7, 3.7, 4.4], target: [0, 3.75, 0.3], fov: 32 }, keyPos: [-2.0, 4.8, 5.0], keyTarget: [0, 3.7, 0.3], keyK: 110 });

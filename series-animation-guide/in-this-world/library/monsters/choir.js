@@ -202,40 +202,46 @@ export function makeChoir(opts = {}) {
 
   // ---- growths: wet lumps, boils and a couple of extra blind swellings, placed on the skin away from the mouths
   const lumps = [];
-  for (let t = 0; t < 400 && lumps.length < (hi ? 16 : 6); t++) {
-    const h = 0.4 + R() * (topH - 0.9), th = (R() * 2 - 1) * PI, r0 = 0.06 + R() * 0.12, rad = colRad(h);
+  for (let t = 0; t < 400 && lumps.length < (hi ? 22 : 8); t++) {
+    const h = 0.4 + R() * (topH - 0.9), th = (R() * 2 - 1) * PI, r0 = 0.08 + R() * 0.2, rad = colRad(h);
     let ok = true; for (const q of placed) { const d = Math.abs(((th - q.th + PI * 3) % TAU) - PI); if (Math.hypot(d * rad, h - q.h) < (r0 + q.r) * 1.3) { ok = false; break; } }
     for (const q of lumps) { const d = Math.abs(((th - q.th + PI * 3) % TAU) - PI); if (Math.hypot(d * rad, h - q.h) < (r0 + q.r) * 1.2) ok = false; }
     if (!ok) continue;
     const hit = castCol(th, h); if (!hit) continue;
-    const g = new THREE.SphereGeometry(1, 14, 10); g.scale(r0, r0 * (0.8 + R() * 0.6), r0); displace(g, r0 * 0.12, 5, o.seed + t);
-    const me = new THREE.Mesh(g, R() < 0.5 ? fleshDark : fleshM); me.position.copy(hit.p).addScaledVector(hit.n, r0 * 0.3); me.castShadow = true; hit.seg.add(me); lumps.push({ th, h, r: r0 });
+    const g = new THREE.SphereGeometry(1, 14, 10); g.scale(r0, r0 * (0.6 + R() * 0.9), r0); displace(g, r0 * 0.2, 5, o.seed + t);
+    const me = new THREE.Mesh(g, fleshSet[Math.floor(R() * 4)]); me.position.copy(hit.p).addScaledVector(hit.n, r0 * 0.3); me.castShadow = true; hit.seg.add(me); lumps.push({ th, h, r: r0 });
   }
 
-  // ---- drips: wet strings hanging off the lower rings
-  { const dg = new THREE.CylinderGeometry(0.02, 0.05, 1, 6, 1); dg.translate(0, -0.5, 0);
-    const bulb = new THREE.SphereGeometry(0.04, 8, 6); bulb.translate(0, -1, 0);
-    for (let k = 0; k < (hi ? 16 : 6); k++) {
-      const i = 1 + Math.floor(R() * 7), sg = segs[i], th = R() * TAU, len = 0.18 + R() * 0.5, rr = sg.userData.rad * 0.9;
-      const d = new THREE.Group(); d.position.set(Math.sin(th) * rr, -0.18, Math.cos(th) * rr);
+  // ---- hanging flaps of loose skin and long wet drips
+  for (let k = 0; k < (hi ? 11 : 4); k++) {
+    const h = 0.9 + R() * (topH - 1.6), th = (R() * 2 - 1) * PI * 0.95, hit = castCol(th, h); if (!hit) continue;
+    const w = 0.16 + R() * 0.2, ln = 0.35 + R() * 0.55, g = new THREE.SphereGeometry(1, 14, 12); g.scale(w, ln, 0.045); g.translate(0, -ln * 0.92, 0); displace(g, 0.03, 4, o.seed + 300 + k);
+    const gr = new THREE.Group(), me = new THREE.Mesh(g, fleshSet[Math.floor(R() * 4)]); me.castShadow = true; gr.add(me);
+    const hn = V3(hit.n.x, 0, hit.n.z).normalize(); gr.position.copy(hit.p).addScaledVector(hn, 0.02); gr.quaternion.setFromUnitVectors(V3(0, 0, 1), hn); gr.rotateX(0.35 + R() * 0.3); gr.rotateZ((R() - 0.5) * 0.4); hit.seg.add(gr);
+  }
+  { const dg = new THREE.CylinderGeometry(0.03, 0.07, 1, 8, 1); dg.translate(0, -0.5, 0);
+    const bulb = new THREE.SphereGeometry(0.05, 10, 8);
+    for (let k = 0; k < (hi ? 22 : 8); k++) {
+      const i = 1 + Math.floor(R() * 9), sg = segs[i], th = (R() * 2 - 1) * PI, len = 0.2 + R() * 0.8, rr = sg.userData.rad * 0.86;
+      const d = new THREE.Group(); d.position.set(Math.sin(th) * rr, -0.2, Math.cos(th) * rr);
       const m1 = new THREE.Mesh(dg, wetM), m2 = new THREE.Mesh(bulb, wetM); m1.scale.set(1, len, 1); m2.position.y = -len; d.add(m1, m2); sg.add(d);
     } }
 
   // ---- tendril arms (a chain of tapering links; the end carries a mouth)
-  const arms = [];
+  const arms = [], tipM = fleshSet[1].clone(); tipM.color = new THREE.Color(0x70606a);
   const NL = 10, LLEN = 0.32;
   for (const sgn of [1, -1]) {
     const sh = new THREE.Group(); const hostI = 9; sh.position.set(sgn * radiusAt(hostI) * 0.82, 0.0, 0.1); segs[hostI].add(sh);
-    const shoulder = new THREE.Mesh(new THREE.SphereGeometry(0.26, 16, 12), fleshM); shoulder.scale.set(1, 0.9, 1); sh.add(shoulder);
+    const shoulder = new THREE.Mesh(new THREE.SphereGeometry(0.3, 16, 12), fleshDark); shoulder.scale.set(1, 0.9, 1); sh.add(shoulder);
     const links = []; let par = sh;
     for (let k = 0; k < NL; k++) {
       const lk = new THREE.Group(); lk.position.y = k ? LLEN : 0; par.add(lk); links.push(lk);
-      const r0 = 0.15 * Math.pow(1 - k / NL, 0.9) + 0.03, r1 = 0.15 * Math.pow(1 - (k + 1) / NL, 0.9) + 0.03, g = new THREE.CylinderGeometry(r1, r0, LLEN * 1.1, 14, 3); g.translate(0, LLEN / 2, 0);
-      const me = new THREE.Mesh(g, fleshM); me.castShadow = true; lk.add(me);
-      const jt = new THREE.Mesh(new THREE.SphereGeometry(r0 * 1.06, 14, 10), fleshM); lk.add(jt);
+      const r0 = 0.19 * Math.pow(1 - k / NL, 1.7) + 0.02, r1 = 0.19 * Math.pow(1 - (k + 1) / NL, 1.7) + 0.02, g = new THREE.CylinderGeometry(r1, r0, LLEN * 1.1, 14, 3); g.translate(0, LLEN / 2, 0);
+      const tm = k > 5 ? tipM : fleshSet[1], me = new THREE.Mesh(g, tm); me.castShadow = true; lk.add(me);
+      const jt = new THREE.Mesh(new THREE.SphereGeometry(r0 * 1.06, 14, 10), tm); lk.add(jt);
       par = lk;
     }
-    const tip = addMouth(links[NL - 1], V3(0, LLEN * 1.0, 0), V3(0, 1, 0), 0.12, 1.0, 0, 800 + (sgn > 0 ? 0 : 7), 'tip', 1e6, V3(0, 0, 1));
+    const tip = addMouth(links[NL - 1], V3(0, LLEN * 1.0, 0), V3(0, 1, 0), 0.1, 1.0, 0, 800 + (sgn > 0 ? 0 : 7), 'tip', 1e6, V3(0, 0, 1));
     tip.userData.kind = 'tip';
     arms.push({ sgn, sh, links, tip });
   }
@@ -251,7 +257,7 @@ export function makeChoir(opts = {}) {
     segs.forEach((sg, i) => {
       const s = i / (NSEG - 1), wt = S.t * (j.wave[1] ?? 1), w = j.wave[0] * Math.sin(i * 0.65 - wt * 3 + (j.wave[2] ?? 0));
       const lw = Math.pow(s, 0.8) * 1.15;                                   // the upper rings bend more
-      sg.rotation.set((j.lean / (NSEG - 2)) * (i === 0 ? 0 : 1) * (0.4 + lw) + w * 0.5 + (i ? sg.userData.wob[0] : 0), (j.twist / NSEG) * (i ? 1 : 0), (j.side / (NSEG - 2)) * (i ? 1 : 0) * (0.4 + lw) + w * 0.35 + (i ? sg.userData.wob[1] : 0));
+      sg.rotation.set((j.lean / (NSEG - 2)) * (i === 0 ? 0 : 1) * (0.4 + lw) + w * 0.5 + (i ? sg.userData.wob[0] : 0), (j.twist / NSEG) * (i ? 1 : 0), (j.side / (NSEG - 2)) * (i ? 1 : 0) * (0.4 + lw) + w * 0.35 + (i ? sg.userData.wob[1] : 0) - (i ? 0.02 * (1 + lw) : 0));
       sg.position.y = sg.userData.baseY * (i ? 1 + j.stretch * 0.22 : 1);
     });
     arms.forEach((a, i) => {
@@ -261,7 +267,7 @@ export function makeChoir(opts = {}) {
       const reach = clamp(k.len, 0.2, 1);
       a.links.forEach((lk, li) => {
         const sn = Math.sin(S.t * 0.9 + li * 0.75 + a.sgn * 1.7);
-        lk.rotation.set(li ? k.curl * (0.25 + 1.1 * Math.pow(li / NL, 1.6)) + 0.07 * Math.sin(S.t * 1.2 + li * 0.8 + a.sgn) : 0, 0, li ? sgn * (0.06 + 0.012 * li) * sn : 0);
+        lk.rotation.set(li ? k.curl * (0.2 + 1.7 * Math.pow(li / NL, 1.5)) + 0.14 * Math.sin(li * 2.3 + a.sgn * 1.9) + 0.07 * Math.sin(S.t * 1.2 + li * 0.8 + a.sgn) : 0, 0, li ? sgn * (0.1 + 0.02 * li) * Math.sin(li * 1.7 + sn) : 0);
         lk.scale.y = li === 0 ? 1 : L(0.6, 1, reach);
         if (li) lk.position.y = LLEN * L(0.6, 1, reach);
       });
