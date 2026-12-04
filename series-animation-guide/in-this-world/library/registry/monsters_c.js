@@ -116,8 +116,8 @@ ITEMS.push({ id: 'monsters_c_scarecrow_scale', cat: 'monsters_c', title: 'The Sc
 ITEMS.push({ id: 'monsters_c_scarecrow_face', cat: 'monsters_c', title: 'The Scarecrow King, face', note: 'burlap head, ember eyes, torn stitched mouth, crown of sickles', stage: FIELD, post: POST_F,
   build() { const { g, k, env } = scarecrowScene(); return { obj: g, cam: { pos: [1.8, 5.2, 5.6], target: [0, 5.2, 0.4], fov: 32, keyDist: 6 }, update: skUpd(k, env, (t) => ({ ...SCARECROW_POSES.loom(t), lean: 0.22, hx: 0.05, jaw: 0.42 })) }; } });
 ITEMS.push({ id: 'monsters_c_scarecrow_reach', cat: 'monsters_c', title: 'The Scarecrow King, reach', note: 'sickle fingers reaching down at someone cowering in the corn', stage: FIELD, post: POST_F,
-  build() { const { g, k, env } = scarecrowScene({}, [-5.5, 11]); const v = hero(-0.2, 6.6, Math.PI - 0.15, 'cower'); g.add(v.root);
-    return { obj: g, cam: { pos: [-5.5, 1.3, 11], target: [-0.6, 3.0, 3.5], fov: 52, keyDist: 14 }, update: (t, cam) => { skUpd(k, env, SCARECROW_POSES.reach)(t, cam); k.root.updateMatrixWorld(true); console.warn('HAND', JSON.stringify(new THREE.Vector3().setFromMatrixPosition(k.parts.handR.matrixWorld)), JSON.stringify(new THREE.Vector3().setFromMatrixPosition(k.parts.head.matrixWorld))); } }; } });
+  build() { const { g, k, env } = scarecrowScene({}, [-5.5, 11]); const v = hero(-1.0, 3.9, Math.PI - 0.3, 'cower'); g.add(v.root);
+    return { obj: g, cam: { pos: [-5.5, 1.4, 9.5], target: [-0.8, 2.4, 2.6], fov: 52, keyDist: 14 }, update: skUpd(k, env, SCARECROW_POSES.reach) }; } });
 ITEMS.push({ id: 'monsters_c_scarecrow_crows', cat: 'monsters_c', title: 'The Scarecrow King, crows', note: 'rise pose: the mouth tears open and the crows burst out of the chest', stage: FIELD, post: POST_F,
   build() { const { g, k, env } = scarecrowScene({}, [-5, 17]); return { obj: g, cam: { pos: [-5, 1.6, 17], target: [0, 5.2, 0], fov: 50, keyDist: 14 }, update: skUpd(k, env, SCARECROW_POSES.rise) }; } });
 ITEMS.push({ id: 'monsters_c_scarecrow_chest', cat: 'monsters_c', title: 'The Scarecrow King, chest', note: 'close on the ripped chest and the crows living in it', stage: FIELD, post: POST_F,

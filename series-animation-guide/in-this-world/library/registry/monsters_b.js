@@ -152,8 +152,8 @@ ITEMS.push({ id: 'monsters_b_lantern_hero', cat: 'monsters_b', title: 'The Lante
 ITEMS.push({ id: 'monsters_b_lantern_scale', cat: 'monsters_b', title: 'The Lantern (scale, with hero)', note: 'hero in the snow, lit by its eyes, throwing a long shadow', stage: LANT, post: { ...GRADE.sodium, bloom: 1.1, vignette: 0.45 },
   build({ stage }) {
     const { g, ln, fog } = lanternScene(stage);
-    withHero(g, 1.2, 30, Math.PI + 0.2, 'frozen', 0, 0, { head: [-0.5, 0, 0] });
-    return { obj: g, cam: { pos: [-5, 1.4, 41], target: [0, 9, 8], fov: 58, keyDist: 60 }, update: (t, cam) => { ln.pose(LANTERN_POSES.lookDown(t)); ln.update(t, cam); fog.userData.update(t, cam); } };
+    withHero(g, 3.2, 27, -1.2, 'frozen', 0, 0, { head: [-0.55, 0, 0] });
+    return { obj: g, cam: { pos: [-2.6, 1.3, 36], target: [1.5, 8, 10], fov: 58, keyDist: 60 }, update: (t, cam) => { ln.pose(LANTERN_POSES.lookDown(t)); ln.update(t, cam); fog.userData.update(t, cam); } };
   } });
 ITEMS.push({ id: 'monsters_b_lantern_face', cat: 'monsters_b', title: 'The Lantern (face close-up)', note: 'furnace slits under a singed brow, embers rising', stage: LANT, post: { ...GRADE.sodium, bloom: 1.2, vignette: 0.5 },
   build({ stage }) {
@@ -164,9 +164,9 @@ ITEMS.push({ id: 'monsters_b_lantern_reach', cat: 'monsters_b', title: 'The Lant
   build({ stage }) {
     tuneShadow(stage, 50, 220);
     const g = new THREE.Group(); const st = street({ seed: 11, z0: 30, z1: -80, road: 11, lit: 0.05 }); g.add(st);
-    const ln = makeLantern({}); ln.root.position.set(0, 0, -50); g.add(ln.root);
+    const ln = makeLantern({}); ln.root.position.set(0, 0, -34); g.add(ln.root);
     const fog = fogCards({ count: 22, area: [60, 90], y: [0.5, 4], size: 14, opacity: 0.16, color: 0x806a60 }); fog.position.z = -20; g.add(fog);
-    return { obj: g, cam: { pos: [1.5, 1.7, 24], target: [0, 9, -30], fov: 64, keyDist: 60 }, update: (t, cam) => { ln.pose(LANTERN_POSES.reach(t)); ln.update(t, cam); st.userData.update(t); fog.userData.update(t, cam); } };
+    return { obj: g, cam: { pos: [1.5, 1.7, 22], target: [0, 9, -24], fov: 66, keyDist: 60 }, update: (t, cam) => { ln.pose(LANTERN_POSES.reach(t)); ln.update(t, cam); st.userData.update(t); fog.userData.update(t, cam); } };
   } });
 ITEMS.push({ id: 'monsters_b_lantern_dim', cat: 'monsters_b', title: 'The Lantern (dim: banked embers)', note: 'dim = 0.9: the eyes are low red coals, lids heavy', stage: { ...LANT, keyI: 0.35 }, post: { ...GRADE.sodium, bloom: 1.0, vignette: 0.5 },
   build({ stage }) {

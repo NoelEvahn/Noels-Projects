@@ -88,6 +88,7 @@ export function makeLantern(opts = {}) {
   }
   parts.eyeL = eyes[1].lens; parts.eyeR = eyes[0].lens; parts.lidL = eyes[1].lid; parts.lidR = eyes[0].lid;
   const wide = new THREE.PointLight(0xffa050, 0, 260, 1.3); wide.position.set(0, 3, 15); head.add(wide); parts.lights.push(wide);
+  const low2 = new THREE.PointLight(0xff7a30, 0, 260, 1.3); low2.position.set(0, -3.5, 14); head.add(low2); parts.lights.push(low2);   // underglow: lights the arms, hands and the ground in front
   const headHalo = halo(0xff7a30, 34, 0.14); headHalo.position.set(0, 0.5, 6.5); head.add(headHalo);
 
   // ---- arms: shoulder -> upper -> elbow -> forearm -> hand with four heavy fingers (curl g)
@@ -138,7 +139,7 @@ export function makeLantern(opts = {}) {
       e.lens.scale.set(1 + 0.04 * face, lerp(0.36, 1.0, face) * (1 - dim * 0.35), 1);
       e.pface.material.opacity = face * (0.4 + 0.6 * glow); e.hl.material.opacity = clamp(glow * flick, 0, 1); e.hl.scale.setScalar(7 * (0.5 + 0.7 * glow) * (1 + P.flare * 0.3));
     }
-    parts.lights.forEach((L, i) => { L.intensity = (i < 2 ? 20 : 55) * o.light * glow * glow * flick; });
+    parts.lights.forEach((L, i) => { L.intensity = (i < 2 ? 20 : i === 2 ? 85 : 60) * o.light * glow * glow * flick; });
     headHalo.material.opacity = clamp(glow * 0.9, 0, 1); emberMat.uniforms.uT.value = t; emberMat.uniforms.uK.value = 0.25 + glow * 0.9;
   }
   const rig = { root, parts, pose, update, heightM: 20 };

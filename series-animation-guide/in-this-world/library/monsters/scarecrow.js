@@ -156,7 +156,7 @@ export function makeScarecrow(opts = {}) {
     put(e, new THREE.SphereGeometry(1, 16, 12), black, 0, 0, -0.01).scale.set(0.15, 0.1, 0.05);
     const ring = put(e, new THREE.TorusGeometry(0.13, 0.025, 6, 16), sackDark, 0, 0, 0.012); ring.scale.set(1.1, 0.8, 0.6);
     for (let i = 0; i < 9; i++) { const a = i / 9 * PI * 2; put(e, new THREE.BoxGeometry(0.012, 0.05 + r() * 0.05, 0.012), thread, cos(a) * 0.145, sin(a) * 0.105, 0.02, 0, 0, a - PI / 2 + (r() - 0.5) * 0.5); }
-    const em = put(e, new THREE.SphereGeometry(0.05, 10, 8), eyeMat(0xff6a20, 3.4), 0, 0, -0.012); const hl = halo(0xff7a30, 0.9, 1.2); hl.position.set(0, 0, 0.04); e.add(hl);
+    const em = put(e, new THREE.SphereGeometry(0.05, 10, 8), eyeMat(0xff6a20, 3.4), 0, 0, -0.012); const hl = halo(0xff7a30, 0.38, 0.9); hl.position.set(0, 0, 0.04); e.add(hl);
     e.userData = { em, hl, ph: s * 1.3 }; eyes.push(e); }
   // nose: a sagging cone of sacking
   { const [x, y, z] = ep(0, -0.08, 0.0), n = put(head, new THREE.ConeGeometry(0.08, 0.26, 10), sack, x, y - 0.02, z + 0.06, PI / 2 + 0.5, 0, 0); n.scale.set(1, 1, 0.8); }
