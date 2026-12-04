@@ -27,7 +27,7 @@ Do NOT edit `shaders.js`, `post.js`, `viewer.html`, `registry.js`, other packs' 
 ## Screenshots and self-review
 ```
 cd /home/user/Noels-Projects/series-animation-guide/in-this-world/library
-flock /tmp/claude-0/s/977053570405/scratchpad/shoot.lock env LIB_DEPS=/tmp/claude-0/s/977053570405/scratchpad/ws NODE_PATH=$(npm root -g) \
+flock /tmp/claude-0/s/706719734397/scratchpad/shoot.lock env LIB_DEPS=/tmp/claude-0/s/706719734397/scratchpad/ws NODE_PATH=$(npm root -g) \
   node tools/shoot.mjs screenshots '^<pack>_<id>$' 900 1200 [t]
 ```
 ALWAYS through `flock` (five builders share 4 CPUs). Shoot only the ids you changed. The optional last arg is the animation time t (default 0.6).
