@@ -70,15 +70,18 @@ function alley(g, { wallZ = -3.2, lamp = [3.2, 0, 1.5] } = {}) {
 const collectorScene = (hz) => { const g = new THREE.Group(), env = alley(g), c = makeCollector({ seed: 77 }); g.add(c.root); return { g, c, env }; };
 const colUpd = (c, env, poseFn) => (t, cam) => { c.pose(poseFn(t)); c.update(t); env.cone.userData.update(t); env.fog.userData.update(t, cam); };
 ITEMS.push({ id: 'monsters_c_collector_hero', cat: 'monsters_c', title: 'The Collector', note: 'makeCollector() ~5 m, eight legs, coat of kids\' things, loom', stage: ALLEY, post: POST_S,
-  build() { const { g, c, env } = collectorScene(); return { obj: g, cam: { pos: [5, 1.6, 13.5], target: [0, 2.9, 0], fov: 40 }, update: colUpd(c, env, COLLECTOR_POSES.loom) }; } });
+  build() { const { g, c, env } = collectorScene(); return { obj: g, cam: { pos: [4.2, 1.5, 10.6], target: [0.2, 3.3, 0], fov: 40 }, update: colUpd(c, env, COLLECTOR_POSES.loom) }; } });
 ITEMS.push({ id: 'monsters_c_collector_scale', cat: 'monsters_c', title: 'The Collector, scale shot', note: 'R6 hero (1.95 m) beneath it', stage: ALLEY, post: POST_S,
   build() { const { g, c, env } = collectorScene(); const ch = hero(1.3, 3.5, Math.PI + 0.3, 'frozen'); g.add(ch.root);
     return { obj: g, cam: { pos: [-3.4, 1.1, 10], target: [0.3, 2.3, 1.2], fov: 46 }, update: colUpd(c, env, COLLECTOR_POSES.idle) }; } });
 ITEMS.push({ id: 'monsters_c_collector_face', cat: 'monsters_c', title: 'The Collector, face', note: 'pale face in the hood, too many eyes', stage: ALLEY, post: POST_S,
-  build() { const { g, c, env } = collectorScene(); return { obj: g, cam: { pos: [0.8, 4.0, 4.2], target: [0, 4.55, 0.55], fov: 28 }, update: (t, cam) => { c.pose({ ...COLLECTOR_POSES.loom(t), hx: 0.2, lean: 0.3 }); c.update(t); env.fog.userData.update(t, cam); env.cone.userData.update(t); } }; } });
+  build() { const { g, c, env } = collectorScene(); return { obj: g, cam: { pos: [0.7, 4.1, 3.5], target: [0, 4.55, 0.55], fov: 26 }, update: (t, cam) => { c.pose({ ...COLLECTOR_POSES.loom(t), hx: 0.2, lean: 0.3 }); c.update(t); env.fog.userData.update(t, cam); env.cone.userData.update(t); } }; } });
+ITEMS.push({ id: 'monsters_c_collector_coat', cat: 'monsters_c', title: 'The Collector, coat', note: 'close on the coat: stitched backpacks, sneakers on laces and jackets taken from children', stage: ALLEY, post: POST_S,
+  build() { const { g, c, env } = collectorScene(); return { obj: g, cam: { pos: [1.9, 2.5, 6.2], target: [0, 2.85, 0], fov: 38 }, update: colUpd(c, env, COLLECTOR_POSES.idle) }; } });
 ITEMS.push({ id: 'monsters_c_collector_climb', cat: 'monsters_c', title: 'The Collector, climbWall', note: 'climbing a brick wall, head cranked back toward us', stage: ALLEY, post: POST_S,
   build() { const g = new THREE.Group(), env = alley(g, { wallZ: 2.45, lamp: [-4, 0, -2] }), c = makeCollector({ seed: 77 }); c.root.position.set(0, 3.6, 0); g.add(c.root);
-    return { obj: g, cam: { pos: [-3.5, 4.6, -9.5], target: [0, 4.2, 0.5], fov: 44 }, update: colUpd(c, env, COLLECTOR_POSES.climbWall) }; } });
+    const pl2 = new THREE.PointLight(0xffc080, 160, 16, 2); pl2.position.set(2.2, 5.2, -3.4); g.add(pl2); const pl3 = new THREE.PointLight(0x90a8d0, 60, 14, 2); pl3.position.set(-3, 8, -4); g.add(pl3);
+    return { obj: g, cam: { pos: [-3.2, 3.2, -8.8], target: [0, 4.6, 0.5], fov: 46 }, update: colUpd(c, env, COLLECTOR_POSES.climbWall) }; } });
 ITEMS.push({ id: 'monsters_c_collector_snatch', cat: 'monsters_c', title: 'The Collector, snatch', note: 'lunge and grab', stage: ALLEY, post: POST_S,
   build() { const { g, c, env } = collectorScene(); return { obj: g, cam: { pos: [6.5, 1.2, 9], target: [0, 2.2, 1.2], fov: 40 }, update: colUpd(c, env, COLLECTOR_POSES.snatch) }; } });
 

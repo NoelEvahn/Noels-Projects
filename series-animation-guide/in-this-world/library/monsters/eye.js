@@ -3,7 +3,7 @@
 // The rig faces +Z (the eye looks along +Z). Hang it in the sky with root.rotation.x = PI/2 (looks straight down) and tilt toward the town.
 //
 //   makeEye(opts) -> { root, parts, pose(p), update(t, cam), track(targetVec3World), heightM }
-//     opts: { detail, seed, size (eyeball radius, default 100 m), dilate 0..1, blink 0..1, beam 0..1, beamLength (m) }
+//     opts: { detail, seed, size (eyeball radius, default 100 m), dilate 0..1, blink 0..1, beam 0..1, beamLength (m), beamWidth (x, default 1 = radius 10.5% of the length at the far end) }
 //     parts: ball (eyeball group: rotates to look), sclera, iris, pupil, upperLid, lowerLid, beam (group, aims along the gaze), beamLight, storm, bolts[]
 //   pose(p): dilate (0 pin .. 1 huge), blink (0 open .. 1 shut), lid (-0.2 wide .. 0.6 heavy droop), beam (0..1), lookX, lookY (rad), flash (lightning rate, default 1)
 //   track(v): v = world position the eye should look at (clamped to a believable range). Call after pose() (it overrides lookX/lookY).
@@ -38,7 +38,7 @@ function scleraTextures() {
     g.fillStyle = '#a8947f'; g.fillRect(0, 0, W, H);
     const grd = g.createRadialGradient(W * 0.25, H * 0.5, 100, W * 0.25, H * 0.5, 560); grd.addColorStop(0, 'rgba(190,176,156,0.95)'); grd.addColorStop(0.6, 'rgba(160,130,112,0.6)'); grd.addColorStop(1, 'rgba(110,60,58,0.8)'); g.fillStyle = grd; g.fillRect(0, 0, W, H);
     for (let i = 0; i < 900; i++) { const x = r() * W, y = r() * H, rad = 10 + r() * 60, q = g.createRadialGradient(x, y, 0, x, y, rad), a = 0.03 + r() * 0.07; q.addColorStop(0, r() < 0.6 ? `rgba(150,80,70,${a})` : `rgba(230,214,150,${a})`); q.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = q; g.fillRect(x - rad, y - rad, 2 * rad, 2 * rad); }
-    g.lineCap = 'round'; drawVeins(g, W, H, 5, '120,18,24', 0.62, 1.0); drawVeins(g, W, H, 5, '200,70,70', 0.18, 2.6);
+    g.lineCap = 'round'; drawVeins(g, W, H, 5, '130,14,20', 0.85, 1.25); drawVeins(g, W, H, 5, '200,60,60', 0.22, 3.0);
   });
   const glow = canvasTex(W, H, (g) => { g.fillStyle = '#000'; g.fillRect(0, 0, W, H); g.lineCap = 'round'; drawVeins(g, W, H, 5, '170,150,255', 0.8, 0.7); drawVeins(g, W, H, 5, '110,90,230', 0.25, 1.6); });
   return { map, glow };
@@ -63,7 +63,7 @@ function cloudTexture() {
     const img = g.createImageData(n, n);
     for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
       const f = fbm(x / 70, y / 70, 3, 6, 512 / 70), b = Math.abs(fbm(x / 40, y / 40, 8, 4, 512 / 40) - 0.5) * 2, v = clamp(0.25 + f * 0.9 - b * 0.35, 0, 1), i = (y * n + x) * 4;
-      img.data[i] = 70 + v * 120; img.data[i + 1] = 74 + v * 120; img.data[i + 2] = 94 + v * 130; img.data[i + 3] = 255;
+      img.data[i] = 66 + v * 124; img.data[i + 1] = 68 + v * 122; img.data[i + 2] = 80 + v * 122; img.data[i + 3] = 255;
     }
     g.putImageData(img, 0, 0);
   }).clone();
@@ -78,7 +78,7 @@ export function makeEye(opts = {}) {
   const ball = new THREE.Group(); root.add(ball); parts.ball = ball;
   // sclera
   const sc = scleraTextures(), flesh = mk('flesh', { repeat: [3, 2], size: 256, seed: 4, normal: 0.8 });
-  const scleraMat = new THREE.MeshPhysicalMaterial({ map: sc.map, emissiveMap: sc.glow, emissive: 0x6050b0, emissiveIntensity: 0.12, roughness: 0.5, clearcoat: 0.9, clearcoatRoughness: 0.12, normalMap: flesh.normalMap, normalScale: new THREE.Vector2(0.4, 0.4), sheen: 0.4, sheenColor: new THREE.Color(0xffd0c0) });
+  const scleraMat = new THREE.MeshPhysicalMaterial({ color: 0xa09484, map: sc.map, emissiveMap: sc.glow, emissive: 0x7a50a0, emissiveIntensity: 0.1, roughness: 0.5, clearcoat: 0.9, clearcoatRoughness: 0.12, normalMap: flesh.normalMap, normalScale: new THREE.Vector2(0.4, 0.4), sheen: 0.4, sheenColor: new THREE.Color(0xffd0c0) });
   const sclera = new THREE.Mesh(new THREE.SphereGeometry(Rr, low ? 64 : 128, low ? 40 : 80), scleraMat); sclera.castShadow = false; sclera.receiveShadow = true; ball.add(sclera); parts.sclera = sclera;
   // iris cap (dome with a slight bulge) + pupil
   const thI = 0.43, irisGeo = new THREE.SphereGeometry(Rr * 1.003, 128, 24, 0, TAU, 0, thI); irisGeo.rotateX(Math.PI / 2);
@@ -93,7 +93,7 @@ export function makeEye(opts = {}) {
 
   // ---- storm-cloud eyelids
   const cloudTex = cloudTexture(); cloudTex.wrapS = cloudTex.wrapT = THREE.RepeatWrapping; cloudTex.repeat.set(3, 2); cloudTex.needsUpdate = true;
-  const cloudMat = new THREE.MeshStandardMaterial({ map: cloudTex, bumpMap: cloudTex, bumpScale: 6, color: 0x7a8098, roughness: 1, metalness: 0, side: THREE.DoubleSide, emissive: 0x120a22, emissiveIntensity: 0.5 });
+  const cloudMat = new THREE.MeshStandardMaterial({ map: cloudTex, bumpMap: cloudTex, bumpScale: 2.5, color: 0x8a8c9c, roughness: 1, metalness: 0, side: THREE.DoubleSide, emissive: 0x120a22, emissiveIntensity: 0.5 });
   const cloudMatLow = new THREE.MeshStandardMaterial({ map: cloudTex, color: 0x4c5270, roughness: 1, emissive: 0x120a22, emissiveIntensity: 0.6 });
   function lidGeo(sign, Rl, lonMax, latOpen, seed) {
     const nL = low ? 56 : 110, nT = low ? 18 : 34, pos = [], idx = [], uv = [];
@@ -102,7 +102,7 @@ export function makeEye(opts = {}) {
       for (let j = 0; j <= nT; j++) {
         const v = j / nT, lat = sign * lerp(e, 1.5, v), puff = (fbm(lon * 3.2 + seed, lat * 3.0, seed, 4) - 0.5) * 2, lip = Math.exp(-Math.pow(v * 7, 2));
         const rr = Rl + 7 * puff + lip * (9 + 10 * fbm(lon * 7, v * 2, seed + 3, 3)) + v * 12 * (fbm(lon * 2, lat * 2, seed + 7, 3));
-        pos.push(rr * Math.cos(lat) * Math.sin(lon), rr * Math.sin(lat), rr * Math.cos(lat) * Math.cos(lon)); uv.push(u * 1.2, v);
+        pos.push(rr * Math.cos(lat) * Math.sin(lon), rr * Math.sin(lat), rr * Math.cos(lat) * Math.cos(lon)); uv.push(u * 1.6, v * 2.6);
       }
     }
     for (let i = 0; i < nL; i++) for (let j = 0; j < nT; j++) { const a = i * (nT + 1) + j, b = a + 1, c = a + nT + 1, d = c + 1; if (sign > 0) idx.push(a, c, b, b, c, d); else idx.push(a, b, c, b, d, c); }
@@ -110,13 +110,13 @@ export function makeEye(opts = {}) {
   }
   // indexed (welded) lumps so the displacement stays closed and the normals are smooth (a plain Icosahedron is non-indexed = flat facets + cracks)
   const lumpGeos = [0, 1, 2].map((i) => { const ico = new THREE.IcosahedronGeometry(1, low ? 3 : 4); ico.deleteAttribute('normal'); ico.deleteAttribute('uv'); const g = displace(mergeVertices(ico, 1e-4), 0.2, 1.5, 11 + i * 5), pp = g.attributes.position, uv = new Float32Array(pp.count * 2);
-    for (let k = 0; k < pp.count; k++) { const x = pp.getX(k), y = pp.getY(k), z = pp.getZ(k); uv[k * 2] = x * 0.8 + z * 0.6 + i * 0.37; uv[k * 2 + 1] = y * 0.8 - z * 0.4 + i * 0.21; }
+    for (let k = 0; k < pp.count; k++) { const x = pp.getX(k), y = pp.getY(k), z = pp.getZ(k); uv[k * 2] = x * 0.4 + z * 0.3 + i * 0.37; uv[k * 2 + 1] = y * 0.4 - z * 0.2 + i * 0.21; }
     g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); return g; });
-  const lumpMat = cloudMat.clone(); lumpMat.bumpScale = 1.2; lumpMat.map = cloudTex;
+  const lumpMat = cloudMat.clone(); lumpMat.bumpScale = 0.7; lumpMat.map = cloudTex;
   const puffMat = new THREE.SpriteMaterial({ map: puffTex(), color: 0x3c4058, transparent: true, opacity: 0.5, depthWrite: false });
   function mkLid(sign, Rl, lonMax, latOpen, seed) {
     const pivot = new THREE.Group(); ball.parent.add(pivot);
-    const shell = new THREE.Mesh(lidGeo(sign, Rl, lonMax, latOpen, seed), cloudMat); shell.castShadow = false; pivot.add(shell);
+    const shell = new THREE.Mesh(lidGeo(sign, Rl, lonMax, latOpen, seed), lumpMat); shell.castShadow = false; pivot.add(shell);
     // billowing lumps along the lip and above it
     const nL = low ? 22 : 44, rr = rng(seed * 3 + 1);
     for (let i = 0; i < nL; i++) {
@@ -145,7 +145,7 @@ export function makeEye(opts = {}) {
   parts.bolts = bolts.map((b) => b.m);
   const flashes = [];
   for (let i = 0; i < 3; i++) { const L = new THREE.PointLight(i ? 0xb8a0ff : 0xcfe0ff, 0, 700, 2); L.position.set((i - 1) * 90, i === 1 ? -50 : 70, Rr * 1.4); root.add(L); flashes.push(L); }
-  const frontLight = new THREE.PointLight(0xc4d0ff, 150000, 900, 2); frontLight.position.set(0, 30, Rr * 3.2); root.add(frontLight);
+  const frontLight = new THREE.PointLight(0xe4e4f0, 150000, 900, 2); frontLight.position.set(0, 30, Rr * 3.2); root.add(frontLight);
 
   // ---- surrounding storm bank (soft sprites far behind and around)
   const storm = new THREE.Group(); root.add(storm); parts.storm = storm;
@@ -166,10 +166,10 @@ export function makeEye(opts = {}) {
       float h(vec3 p){ return fract(sin(dot(p, vec3(12.9898,78.233,37.719))) * 43758.5453); }
       float vn(vec3 p){ vec3 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f); return mix(mix(mix(h(i),h(i+vec3(1,0,0)),f.x), mix(h(i+vec3(0,1,0)),h(i+vec3(1,1,0)),f.x), f.y), mix(mix(h(i+vec3(0,0,1)),h(i+vec3(1,0,1)),f.x), mix(h(i+vec3(0,1,1)),h(i+vec3(1,1,1)),f.x), f.y), f.z); }
       void main(){ float u = clamp(vU / uL, 0.0, 1.0); float edge = pow(abs(dot(vN, vV)), 1.6); float a = edge * (0.25 + 0.75 * smoothstep(0.0, 0.25, u)) * (1.0 - 0.35 * u);
-        float streak = 0.65 + 0.7 * vn(vec3(atan(vP.y, vP.x) * 6.0, vU * 0.02 - uT * 0.35, 3.0)); a *= streak * uK; gl_FragColor = vec4(uC * a, a); }`,
+        float streak = 0.65 + 0.7 * vn(vec3(atan(vP.y, vP.x) * 6.0, vU * 0.02 - uT * 0.35, 3.0)); a *= streak * uK * (1.0 - smoothstep(0.86, 1.0, u)); gl_FragColor = vec4(uC * a, a); }`,
     transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false }); beamMats.push(m); return m; };
   const mkCone = (r0, r1, k) => { const g = new THREE.CylinderGeometry(r1, r0, L, 48, 12, true); g.translate(0, L / 2, 0); g.rotateX(Math.PI / 2); const m = new THREE.Mesh(g, beamMat(k)); m.renderOrder = 4; m.frustumCulled = false; beamG.add(m); return m; };
-  const rEnd = L * 0.105; mkCone(2, rEnd, 1.0); mkCone(1, rEnd * 0.5, 1.4); mkCone(3, rEnd * 1.5, 0.35);
+  const rEnd = L * 0.105 * (o.beamWidth ?? 1); mkCone(2, rEnd, 1.0); mkCone(1, rEnd * 0.5, 1.4); mkCone(3, rEnd * 1.5, 0.35);
   // motes rising inside the beam (toward the eye)
   const nM = low ? 240 : 700, mg = new THREE.BufferGeometry(), seed = new Float32Array(nM * 3), mr = rng(31); for (let i = 0; i < nM * 3; i++) seed[i] = mr();
   mg.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(nM * 3), 3)); mg.setAttribute('seed', new THREE.Float32BufferAttribute(seed, 3)); mg.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0, L / 2), L);

@@ -1,266 +1,177 @@
-// Horror POSES / FACES for the people rig (character.js is NOT edited). Everything is a closed-form function of time.
+// Extra horror poses + faces for the R6 rig. people/r6.js is NOT edited: these are plain pose dictionaries (the same format as R6_POSES)
+// plus a face layer built on the rig's own face decal.
 //
-//   const ch = horrorRig(makeCharacter(PRESETS.hero));          // adds ch.act / ch.faceH / tears (idempotent)
-//   ch.act('cower', t);                                        // pose + face + body offset in one call
-//   ch.act('scream', t, { face: 'silentScream' });             // override the face
-//   ch.faceH('tearful', t);                                    // faces only
-//   HORROR_POSES.cower(t, opts)  -> joint dict for ch.pose()   (extra keys: _root {x,z,ry}, _face, _wink, _need)
-//   HORROR_FACES.terror(t)       -> dict for ch.face()         (extra keys: tears 0..1, _wink)
+//   import { HORROR_POSES, actH, setFaceX, blanketFor, holdProp } from './poses.js';
+//   actH(p, 'handOverMouth', t, { face: 'terror' });   // pose + face in one call; also accepts every R6_POSES name
+//   p.pose(HORROR_POSES.knock(t))                      // closed form in t (tremor / knocking animate)
+//   setFaceX(p, 'tapeSmile')                           // R6_FACES names plus: tapeSmile, hollow, sleepy, rictus
 //
-// Joint conventions of the rig (verified): aL* is the +x arm, aR* the -x arm; f = forward swing (rad), s = sideways raise (out), e = elbow bend;
-// lean = forward lean of the upper body, hx>0 = head looks down, hy>0 = head turns toward +x, roll>0 = top of body tips toward -x.
-// Body offsets (_root) move ch.body (x, z, ry) so ch.root stays yours to place.
+// POSE FORMAT (radians): body:{x,y,z,rx,ry,rz} lean:[rx,ry,rz] head:[nod,turn,tilt] armL/armR/legL/legR:[fwd,twist,out]
+// (fwd>0 = forward/up, out>0 = away from the body, negative out = across the chest). All poses are written for a rig facing +Z, feet at y=0.
+// Props the pose expects are noted in `need` (door plane, wall corner, bed). Dimensions: arm/leg 0.76 m, torso 0.76 x 0.76 x 0.38, head 0.46 x 0.44.
 import * as THREE from 'three';
-import { mat, add, sph, cap, clamp, lerp, smooth } from '/lib/util.js';
-import { POSES, FACES, HANDS } from '/lib/character.js';
+import { R6_POSES, R6_POSE_FACE, R6_DIM } from './r6.js';
 
 const sin = Math.sin, cos = Math.cos, PI = Math.PI;
-const trem = (t, a = 1, f = 31) => sin(t * f) * 0.5 * a + sin(t * (f * 1.7) + 1.3) * 0.5 * a;      // fast fear tremor, always in [-a, a]
-const breathe = (t, a = 1) => sin(t * 2.0) * a;
+const [, , TD] = R6_DIM.torso, [LW, LH, LD] = R6_DIM.limb;
+const trem = (t, k = 1) => 0.012 * k * sin(t * 37) * sin(t * 11.3);
+const smooth = (x) => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
+const SIT = -(LH - LD / 2);                       // body.y that puts a sitting rig's legs flat on the floor
 
-// extra hand gestures (arrays are [thumb,index,middle,ring,pinky] curl 0..1)
-export const HORROR_HANDS = {
-  claw: [0.25, 0.5, 0.55, 0.55, 0.5], grasp: [0.4, 0.62, 0.66, 0.66, 0.62], clutch: [0.55, 0.8, 0.85, 0.85, 0.8],
-  braced: [0.0, -0.1, -0.05, -0.05, -0.1], reach: [0.1, 0.08, 0.1, 0.12, 0.15],
-};
-const H = (name) => HORROR_HANDS[name] ?? HANDS[name] ?? name;
-
-// ------------------------------------------------------------------------------------------- POSES
-// Each pose(t, o) returns the rig's joint dict plus: _face (default face name), _root {x,z,ry}, _wink 'L'|'R', _need (what prop it expects).
 export const HORROR_POSES = {
-  // balled up on the floor, arms over the head, trembling
-  cower: (t = 0, o = {}) => ({
-    plant: true, lean: 0.62, hx: 0.55, squash: 0.97, bob: trem(t, 0.006),
-    aLf: 2.55, aLe: 2.35, aLs: 0.35, aRf: 2.45, aRe: 2.4, aRs: 0.35, hL: H('claw'), hR: H('clutch'),
-    lLf: 1.45, lRf: 1.45, lLk: 2.45, lRk: 2.45, lLs: 0.22, lRs: 0.22, footFlat: 0.7, twist: trem(t, 0.03, 23),
-    _face: 'terror', _root: { x: 0, z: 0, ry: 0 },
-  }),
-  // caught mid-stride and frozen: one foot hanging in the air, arms splayed and stiff, head turned toward the sound
-  frozenStill: (t = 0, o = {}) => ({
-    bob: 0.02, lean: -0.1, hx: -0.1, hy: 0.42, hz: 0.06, squash: 1.0,
-    aLf: 0.35, aLs: 0.72, aLe: 0.55, aRf: -0.1, aRs: 0.6, aRe: 0.45, hL: H('claw'), hR: H('claw'),
-    lLf: 0.95, lLk: 1.35, lRf: -0.08, lRk: 0.1, lLs: 0.06, lRs: 0.05, _face: 'wideEyes',
-  }),
-  // sitting up in bed, knees up, the blanket pulled to the nose (use blanketFor(ch) / bed())
-  hideUnderBlanket: (t = 0, o = {}) => ({
-    bob: -0.31 + trem(t, 0.004), lean: -0.22, hx: 0.05, squash: 1.0,
-    aLf: 1.18, aLs: 0.5, aLe: 2.25, aRf: 1.18, aRs: 0.5, aRe: 2.25, hL: H('clutch'), hR: H('clutch'),
-    lLf: 2.0, lRf: 2.0, lLk: 2.25, lRk: 2.25, lLs: 0.16, lRs: 0.16, footFlat: 1, _face: 'wideEyes', _need: 'bed',
-    _root: { x: 0, z: -0.18, ry: 0 },
-  }),
-  // body behind a wall, only the head and fingers show past the corner (use cornerWall(); wall edge ~x=+0.18, wall front at z=+0.32)
-  peekAroundCorner: (t = 0, o = {}) => {
-    const k = o.k ?? 1;                                 // 0 = hidden, 1 = fully peeking
-    const side = o.side ?? 1;
-    const leanX = smooth(k);
-    return {
-      bob: -0.015, lean: 0.12, roll: -0.42 * leanX * side, hz: 0.28 * leanX * side, hy: -0.05 * side, hx: 0.04,
-      aLf: 1.6, aLs: -0.22, aLe: 0.95, aRf: 0.3, aRs: 0.1, aRe: 0.8, hL: H('claw'), hR: H('clutch'), wL: 0.0,
-      lLk: 0.1, lRk: 0.1, _face: 'wideEyes', _wink: o.wink, _need: 'cornerWall',
-      _root: { x: 0.15 * leanX, z: 0, ry: 0 },
-    };
-  },
-  // pressed flat against a door behind (door plane z=-0.30), palms on the wood, heart in the throat
-  backAgainstDoor: (t = 0, o = {}) => ({
-    bob: -0.02, lean: -0.09, hx: -0.12, squash: 1.0,
-    aLf: -0.52, aLs: 0.44, aLe: 0.04, aRf: -0.52, aRs: 0.44, aRe: 0.04, hL: H('braced'), hR: H('braced'),
-    lLk: 0.12, lRk: 0.12, lLs: 0.08, lRs: 0.08, _face: 'terror', _need: 'door at z=-0.30',
-  }),
-  // a hand clamped over the mouth, the other fist at the chest: the sound is swallowed
+  // a hand clamped over the mouth, the other fist pulled to the chest: the scream is swallowed. Best seen from the front or 3/4.
   handOverMouth: (t = 0, o = {}) => ({
-    bob: -0.02 + trem(t, 0.004), lean: -0.1, hx: 0.02, squash: 1.0,
-    twist: o.tw ?? 0.45, hy: -(o.tw ?? 0.45) * 0.95, aRf: o.arm?.[0] ?? 1.8, aRs: o.arm?.[1] ?? -0.52, aRe: o.arm?.[2] ?? 0.82, aLf: 0.7, aLs: 0.3, aLe: 1.7, hR: H('open'), hL: H('clutch'), wR: 0.0, _hs: { R: 1.8 },
-    lLk: 0.15, lRk: 0.15, _face: 'wideEyes',
+    lean: [0.08, 0, 0], head: [0.06 + trem(t, 2), 0, 0],
+    armR: [1.9, 0, -0.62], armL: [0.95, 0, -0.55], legL: [0, 0, 0.04], legR: [0.08, 0, 0.04], need: null,
   }),
-  // head thrown back, fists clenched, the whole body one scream
-  scream: (t = 0, o = {}) => {
-    const k = o.k ?? 1, v = 0.5 + 0.5 * sin(t * 18);
-    return {
-      bob: 0.02 * k, lean: -0.16 * k, hx: -0.3 * k, squash: lerp(1, 1.035, v * k),
-      aLf: 0.25, aLs: 0.5, aLe: 0.6, aRf: 0.25, aRs: 0.5, aRe: 0.6, hL: H('fist'), hR: H('fist'),
-      lLk: 0.24, lRk: 0.24, lLs: 0.12, lRs: 0.12, _face: 'scream',
-    };
-  },
-  // ear against a door (door plane z=+0.52 in front), one palm flat on the wood
-  listenAtDoor: (t = 0, o = {}) => ({
-    bob: -0.05, lean: 0.2, hy: 1.12 * (o.side ?? 1), hx: 0.04, hz: 0.18 * (o.side ?? 1), squash: 1.0,
-    aRf: 1.6, aRs: 0.1, aRe: 0.35, aLf: 0.55, aLs: 0.18, aLe: 1.3, hR: H('braced'), hL: H('clutch'),
-    lLf: 0.1, lLk: 0.2, lRk: 0.12, _face: 'wideEyes', _need: 'door at z=+0.52',
+  // thrown backwards by what is at the door: off balance, arms flung up and out
+  stumbleBack: (t = 0, o = {}) => ({
+    body: { rx: -0.2 - 0.02 * sin(t * 6), y: 0.0 }, lean: [-0.12, 0.1, 0], head: [-0.25, 0, 0.1],
+    armL: [1.7, 0, 0.9], armR: [1.3, 0, 0.75], legL: [-0.45, 0, 0.1], legR: [0.35, 0, 0.1],
   }),
-  // stooped to the peephole, one eye shut, a hand on the door (door plane z=+0.62, peephole ~1.55 m)
-  lookThroughPeephole: (t = 0, o = {}) => ({
-    bob: -0.1, lean: 0.34, hx: -0.1, squash: 1.0, hz: 0.0,
-    aLf: 1.45, aLs: 0.15, aLe: 0.5, aLf_: 0, aRf: 0.8, aRs: 0.15, aRe: 1.5, hL: H('braced'), hR: H('clutch'),
-    lLf: 0.3, lRf: 0.05, lLk: 0.42, lRk: 0.2, _face: 'wideEyes', _wink: 'R', _need: 'door at z=+0.62',
+  // sits on the floor, legs out, hugging the shaking knees (arms forward over the shins)
+  sitFloor: (t = 0, o = {}) => ({
+    body: { y: SIT }, lean: [0.28 + trem(t, 1.5), 0, trem(t)], head: [0.55, 0.1, 0.04],
+    armL: [1.45, 0, -0.15], armR: [1.4, 0, -0.15], legL: [PI / 2, 0, 0.08], legR: [PI / 2, 0, 0.08],
   }),
-  // flashlight held out in the right hand, left hand bracing under it, creeping forward
-  holdFlashlight: (t = 0, o = {}) => ({
-    bob: -0.05, lean: 0.14, hx: 0.0, hy: sin(t * 0.7) * 0.18, squash: 1.0,
-    aRf: 1.42, aRs: 0.12, aRe: 0.42, aLf: 1.12, aLs: 0.28, aLe: 1.5, hR: H('grip'), hL: H('braced'),
-    lLf: 0.34, lRf: -0.12, lLk: 0.5, lRk: 0.2, _face: 'wideEyes',
-  }),
-  // dragged away: body leaning back, heels skidding, arms thrown forward toward where they came from
-  beingDragged: (t = 0, o = {}) => {
-    const v = trem(t, 1, 11), reach = o.reach ?? 1;
-    return {
-      bob: -0.2, lean: -0.62, hx: -0.28, squash: 1.0, twist: v * 0.12, roll: v * 0.05,
-      aLf: 2.55 * reach + v * 0.12, aLs: 0.22, aLe: 0.15, aRf: 2.3 * reach - v * 0.12, aRs: 0.34, aRe: 0.2,
-      hL: H('claw'), hR: H('spread'),
-      lLf: 1.0 + v * 0.1, lRf: 0.55 - v * 0.1, lLk: 0.1, lRk: 0.12, lLs: 0.12, lRs: 0.12, footFlat: 0.2,
-      _face: 'silentScream', _root: { x: 0, z: 0, ry: 0 },
-    };
-  },
-  // both knees on the floor, face in the hands, shoulders shaking
+  // both knees down, face in the hands, shoulders shaking (cry face: 'crying')
   kneelCrying: (t = 0, o = {}) => {
-    const sob = sin(t * 9) * 0.5 + 0.5, s2 = sin(t * 4.5);
-    return {
-      bob: -0.285 + sob * 0.006, lean: 0.4 + sob * 0.025, hx: 0.22, squash: 1.0,
-      aLf: 1.95, aLs: -0.05, aLe: 2.35, aRf: 1.95, aRs: -0.05, aRe: 2.35, hL: H('open'), hR: H('open'),
-      lLf: 0.05, lRf: 0.05, lLk: 1.62, lRk: 1.62, lLs: 0.1, lRs: 0.1, footFlat: 1, twist: s2 * 0.015,
-      _face: 'tearful',
-    };
+    const sob = 0.5 + 0.5 * sin(t * 9);
+    return { body: { y: SIT, z: -0.1 }, lean: [0.32 + sob * 0.04, 0, 0], head: [0.5, 0, 0.04],
+      armL: [2.35, 0, -0.55], armR: [2.35, 0, -0.55], legL: [-PI / 2 + 0.06, 0, 0.06], legR: [-PI / 2 + 0.06, 0, 0.06] };
   },
-  // turn around slowly: the head leads the body. k = 0..1 progress (or o.dur seconds from t=0). Starts with the back to camera.
+  // pressed flat against a door behind (door plane z = -0.42), palms on the wood
+  backAgainstDoor: (t = 0, o = {}) => ({
+    body: { rx: 0 }, lean: [-0.2 + trem(t, 1), 0, 0], head: [-0.15, 0, 0],
+    armL: [-0.62, 0, 0.5], armR: [-0.62, 0, 0.5], legL: [0.05, 0, 0.06], legR: [0.05, 0, 0.06],
+  }),
+  // sits up in bed, back to the headboard, blanket pulled up to the nose (use blanketFor + a bed; sits with the mattress top at y = 0)
+  hideUnderBlanket: (t = 0, o = {}) => ({
+    body: { y: SIT, z: -0.05 }, lean: [-0.12 + trem(t, 1), 0, 0], head: [0.1, 0, 0],
+    armL: [0.5, 0, 0.12], armR: [0.5, 0, 0.12], legL: [PI / 2 - 0.05, 0, 0.05], legR: [PI / 2 - 0.05, 0, 0.05],
+  }),
+  // body behind a wall, only the head and one hand show past the corner on the rig's right (-X); k 0..1 = how far it leans out
+  peekAroundCorner: (t = 0, o = {}) => {
+    const k = smooth(o.k ?? 1);
+    return { body: { rz: -0.06 * k, x: -0.12 * k }, lean: [0.1, 0.1 * k, -0.26 * k], head: [0.05, -0.2 * k, -0.16 * k + 0.02 * sin(t * 0.7)],
+      armL: [1.05, 0, -0.55], armR: [0.08, 0, 0.1], legL: [0, 0, 0.03], legR: [0, 0, 0.05] };
+  },
+  // stooped to the peephole (door plane z = +0.62), one hand on the door
+  lookThroughPeephole: (t = 0, o = {}) => ({
+    body: { rx: 0.1 }, lean: [0.3, 0, 0], head: [-0.12, 0, 0],
+    armR: [1.35, 0, 0.2], armL: [0.3, 0, 0.05], legL: [-0.2, 0, 0], legR: [0.15, 0, 0],
+  }),
+  // flashlight held out in the right hand, left hand bracing under it, creeping forward (attach a flashlight with holdProp)
+  holdFlashlight: (t = 0, o = {}) => ({
+    lean: [0.1, 0, 0], head: [0.0, 0.2 * sin(t * 0.7), 0],
+    armR: [1.5, 0, 0.1], armL: [1.25, 0, -0.18], legL: [0.3, 0, 0], legR: [-0.2, 0, 0],
+  }),
+  // fist raised to knock (the Knock: someone at the door); t animates the knocking
+  knock: (t = 0, o = {}) => {
+    const k = Math.max(0, sin(t * 7.5)) ** 2;
+    return { lean: [0.05, 0, 0], head: [0.05, 0, 0], armR: [1.4 + 0.18 * k, 0, 0.05], armL: [0.05, 0, 0.06], legL: [0, 0, 0.03], legR: [0.05, 0, 0.03] };
+  },
+  // arm out straight, pointing at something horrible, body frozen
+  pointAt: (t = 0, o = {}) => ({
+    lean: [-0.06, 0, 0], head: [0.0, 0, 0], armR: [1.5707, 0, 0.1 + trem(t, 4)], armL: [0.9, 0, -0.3],
+    legL: [0.02, 0, 0.05], legR: [0.04, 0, 0.05],
+  }),
+  // turns round slowly, the head leading the body. k 0..1 = progress (or dur seconds from t=0). Starts with the back to us.
   slowTurn: (t = 0, o = {}) => {
-    const dur = o.dur ?? 6, k = o.k ?? clamp(t / dur), from = o.from ?? PI, to = o.to ?? 0;
-    const e = smooth(k), eh = smooth(clamp(k * 1.7));
-    const body = lerp(from, to, e), head = lerp(from, to, eh);
-    let rel = ((head - body + PI) % (2 * PI) + 2 * PI) % (2 * PI) - PI;
-    return {
-      bob: 0, lean: 0.0, hy: clamp(rel, -1.35, 1.35), hx: 0.02, squash: 1.0,
-      aLs: 0.16, aRs: 0.16, aLe: 0.2, aRe: 0.2, hL: H('relaxed'), hR: H('relaxed'),
-      lLf: e < 0.98 ? sin(k * PI * 5) * 0.06 : 0, lRf: e < 0.98 ? -sin(k * PI * 5) * 0.06 : 0,
-      _face: o.face ?? (k < 0.45 ? 'numb' : 'wideEyes'), _root: { x: 0, z: 0, ry: body },
-    };
+    const dur = o.dur ?? 6, k = o.k ?? Math.max(0, Math.min(1, t / dur)), from = o.from ?? PI, to = o.to ?? 0;
+    const e = smooth(k), eh = smooth(Math.min(1, k * 1.7)), body = from + (to - from) * e, head = from + (to - from) * eh;
+    const rel = Math.max(-1.3, Math.min(1.3, ((head - body + PI) % (2 * PI) + 2 * PI) % (2 * PI) - PI));
+    return { body: { ry: body }, head: [0.02, rel, 0], armL: [0.02, 0, 0.1], armR: [0.02, 0, 0.1], legL: [e < 0.98 ? sin(k * PI * 5) * 0.08 : 0, 0, 0], legR: [e < 0.98 ? -sin(k * PI * 5) * 0.08 : 0, 0, 0] };
   },
+  // limp, face down in the dark; for what is left on the floor of a hallway (no face visible)
+  collapse: (t = 0, o = {}) => ({
+    body: { y: -(LH - LD / 2), rx: PI / 2 - 0.03 }, lean: [0, 0.1, 0], head: [-0.3, 0.7, 0],
+    armL: [2.6, 0, 0.35], armR: [2.9, 0, 0.5], legL: [0, 0, 0.12], legR: [0, 0, 0.2],
+  }),
 };
-HORROR_POSES.freeze = HORROR_POSES.frozenStill;
-HORROR_POSES.hide = HORROR_POSES.hideUnderBlanket;
+for (const k of ['frozenStill', 'freeze']) HORROR_POSES[k] = (t, o) => R6_POSES.frozen(t, o);
+HORROR_POSES.cower = (t, o) => R6_POSES.cower(t, o);
+HORROR_POSES.scream = (t, o) => R6_POSES.scream(t, o);
+HORROR_POSES.beingDragged = (t, o) => R6_POSES.beingDragged(t, o);
+HORROR_POSES.listenAtDoor = (t, o) => R6_POSES.listenAtDoor(t, o);
 
-// ------------------------------------------------------------------------------------------- FACES
-// dicts for ch.face(); extras: tears (0..1), _wink. pupils jitter closed form (fear tremor).
-export const HORROR_FACES = {
-  terror: (t = 0) => ({ mouthK: [1.25, 1.3], open: 0.7, wide: 1.1, teeth: true, brow: 1, browTilt: 0.85, eye: 1.5, pupilSize: 0.42, pupil: [trem(t, 0.16, 37), trem(t, 0.12, 29) * 0.8], smile: 0, lid: 0, blink: false }),
-  silentScream: (t = 0) => ({ mouthK: [1.5, 1.7], open: 1, wide: 1.55, teeth: true, brow: 1, browTilt: 0.5, eye: 1.55, pupilSize: 0.34, pupil: [trem(t, 0.08, 41), 0.1], smile: 0, lid: 0, blink: false }),
-  numb: (t = 0) => ({ open: 0, smile: -0.05, brow: -0.1, browTilt: 0, eye: 0.95, lid: 0.42, pupilSize: 0.7, pupil: [0.1, -0.35], blink: false }),
-  wideEyes: (t = 0) => ({ open: 0.1, smile: 0, brow: 0.9, browTilt: 0.35, eye: 1.42, pupilSize: 0.5, pupil: [trem(t, 0.07, 17), trem(t, 0.05, 13)], lid: 0, blink: false }),
-  tearful: (t = 0) => ({ open: 0.18, smile: -0.8, brow: 0.45, browTilt: 0.75, eye: 1.1, lid: 0.2, pupilSize: 1.15, pupil: [0, -0.15], tears: 1, blink: false }),
-  // the town's smile, held a beat too long (townsfolk)
-  rictus: (t = 0) => ({ open: 0.12, smile: 1, wide: 1.55, teeth: true, brow: 0.1, browTilt: 0, eye: 1.2, pupilSize: 0.55, lid: 0, blink: false }),
-};
+const FACE_FOR = { ...R6_POSE_FACE, handOverMouth: 'scared', stumbleBack: 'terror', sitFloor: 'crying', kneelCrying: 'crying', backAgainstDoor: 'terror', hideUnderBlanket: 'scared',
+  peekAroundCorner: 'scared', lookThroughPeephole: 'scared', holdFlashlight: 'scared', knock: 'neutral', pointAt: 'terror', slowTurn: 'numb', collapse: 'numb' };
+export const POSE_NAMES = ['cower', 'frozen', 'handOverMouth', 'scream', 'beingDragged', 'kneelCrying', 'sitFloor', 'stumbleBack', 'backAgainstDoor', 'hideUnderBlanket',
+  'peekAroundCorner', 'listenAtDoor', 'lookThroughPeephole', 'holdFlashlight', 'knock', 'pointAt', 'slowTurn', 'collapse'];
 
-// ------------------------------------------------------------------------------------------- tears
-const TEAR_M = new THREE.MeshPhysicalMaterial({ color: 0xcfe6ff, roughness: 0.05, metalness: 0, transmission: 0, transparent: true, opacity: 0.72, emissive: 0x6a8ab0, emissiveIntensity: 0.35, clearcoat: 1 });
-function buildTears(ch) {
-  const R = ch.R, g = new THREE.Group(); g.visible = false; ch.head.add(g);
-  const sides = [];
-  for (const s of [-1, 1]) {
-    const sg = new THREE.Group(); g.add(sg);
-    // points on the head surface from under the eye down the cheek (spherical-ish)
-    const P = (x, y) => { const z = Math.sqrt(Math.max(0.0001, 1 - x * x - (y / 0.98) * (y / 0.98))); return new THREE.Vector3(s * x * R, y * R * 0.98 - 0, z * R); };
-    const path = [[0.30, -0.02], [0.325, -0.14], [0.35, -0.26], [0.375, -0.38], [0.40, -0.5], [0.41, -0.6]];
-    const streak = [];
-    for (let i = 0; i < path.length; i++) {
-      const p = P(...path[i]); const n = p.clone().normalize();
-      const m = new THREE.Mesh(new THREE.SphereGeometry(R * (0.04 - i * 0.0018), 10, 8), TEAR_M);
-      m.position.copy(p).addScaledVector(n, R * 0.004); m.scale.set(1, 1.5, 0.5); m.lookAt(p.clone().multiplyScalar(3)); m.castShadow = false; sg.add(m); streak.push(m);
+// pose + face in one call. `name` may be any HORROR_POSES or R6_POSES key; opts: { face, k (peek / turn progress), dur }
+export function actH(p, name, t = 0, o = {}) {
+  const fn = HORROR_POSES[name] ?? R6_POSES[name];
+  if (!fn) throw new Error('unknown pose ' + name);
+  const { need, ...pose } = fn(t, o);
+  p.pose(pose);
+  const face = o.face ?? FACE_FOR[name];
+  if (face) setFaceX(p, face);
+  return p;
+}
+
+// ------------------------------------------------------------------------------------------- extra faces
+// Built from the rig's own face decal (canvas copy + overlay) so they match both the classic and the anime style. Cached per rig.
+const XF = ['tapeSmile', 'hollow', 'sleepy', 'rictus'];
+export const HORROR_FACES = XF;
+export function setFaceX(p, name) {
+  if (!XF.includes(name)) return p.setFace(name);
+  p._xf = p._xf ?? {};
+  if (!p._xf[name]) {
+    const base = { tapeSmile: 'numb', hollow: 'neutral', sleepy: 'neutral', rictus: 'scared' }[name];
+    p.setFace(base);
+    const src = p.parts.face.material, W = 256, H = 256, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+    const g = cv.getContext('2d'); g.drawImage(src.map.image, 0, 0);
+    const skin = '#' + new THREE.Color(p.preset.skin).getHexString(), dark = '#141010';
+    g.save(); g.translate(W / 2, H * 0.52); g.scale(1.42, 1.42); g.translate(-W / 2, -H * 0.52);                       // same framing the rig uses
+    const ex = [W * 0.34, W * 0.66], ey = H * 0.44, my = H * 0.72;
+    const wipe = (x, y, rx, ry) => { g.globalCompositeOperation = 'destination-out'; g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, PI * 2); g.fill(); g.globalCompositeOperation = 'source-over'; };
+    if (name === 'tapeSmile') {                                                      // two tape strips and a grin of tape across the mouth
+      g.fillStyle = '#d8d0b0'; g.strokeStyle = '#d8d0b0'; g.lineWidth = 12; g.lineCap = 'butt';
+      g.beginPath(); g.moveTo(W * 0.2, my - 18); g.quadraticCurveTo(W * 0.5, my + 26, W * 0.8, my - 18); g.stroke();
+      g.strokeStyle = 'rgba(70,60,40,0.55)'; g.lineWidth = 1.5; for (let i = 0; i < 9; i++) { const u = i / 8, x = W * (0.2 + 0.6 * u), y = my - 18 + 44 * u * (1 - u) * 1.0; g.beginPath(); g.moveTo(x, y - 6); g.lineTo(x, y + 6); g.stroke(); }
+    } else if (name === 'hollow') {                                                  // eyes gone black, mouth a thin line
+      wipe(ex[0], ey, 24, 30); wipe(ex[1], ey, 24, 30); g.fillStyle = '#050505'; for (const x of ex) { g.beginPath(); g.ellipse(x, ey, 17, 24, 0, 0, PI * 2); g.fill(); }
+      g.strokeStyle = dark; g.lineWidth = 5; g.beginPath(); g.moveTo(W * 0.4, my + 2); g.lineTo(W * 0.6, my + 2); g.stroke();
+    } else if (name === 'sleepy') {                                                  // closed eyes, slack mouth
+      for (const x of ex) { wipe(x, ey, 24, 30); g.strokeStyle = dark; g.lineWidth = 6; g.lineCap = 'round'; g.beginPath(); g.moveTo(x - 20, ey - 2); g.quadraticCurveTo(x, ey + 12, x + 20, ey - 2); g.stroke(); }
+      g.strokeStyle = dark; g.lineWidth = 5; g.beginPath(); g.moveTo(W * 0.43, my); g.lineTo(W * 0.57, my); g.stroke();
+    } else if (name === 'rictus') {                                                  // the town smile held too long: wide eyes, a hard grin of teeth
+      g.fillStyle = skin; g.fillRect(W * 0.25, my - 22, W * 0.5, 44);
+      g.fillStyle = '#ece6d4'; g.beginPath(); g.moveTo(W * 0.2, my - 16); g.quadraticCurveTo(W * 0.5, my + 38, W * 0.8, my - 16); g.quadraticCurveTo(W * 0.5, my + 6, W * 0.2, my - 16); g.fill();
+      g.strokeStyle = dark; g.lineWidth = 4; g.beginPath(); g.moveTo(W * 0.2, my - 16); g.quadraticCurveTo(W * 0.5, my + 38, W * 0.8, my - 16); g.quadraticCurveTo(W * 0.5, my + 6, W * 0.2, my - 16); g.stroke();
+      g.lineWidth = 2; for (let i = 1; i < 12; i++) { const u = i / 12, x = W * (0.2 + 0.6 * u); g.beginPath(); g.moveTo(x, my - 14 + 8 * Math.sin(u * PI) * 0 - 2); g.lineTo(x, my + 22 * Math.sin(u * PI) - 4); g.stroke(); }
     }
-    // welling pool under the eye
-    const pool = new THREE.Mesh(new THREE.SphereGeometry(R * 0.11, 14, 8), TEAR_M);
-    const pp = P(0.31, -0.2); pool.position.copy(pp).addScaledVector(pp.clone().normalize(), R * 0.01); pool.scale.set(1.5, 0.26, 0.5); pool.lookAt(pp.clone().multiplyScalar(3)); pool.castShadow = false; sg.add(pool);
-    // running drop
-    const drop = new THREE.Mesh(new THREE.SphereGeometry(R * 0.05, 12, 10), TEAR_M); drop.castShadow = false; sg.add(drop);
-    sides.push({ s, P, path, drop, pool, streak });
+    g.restore();
+    const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
+    p._xf[name] = new THREE.MeshStandardMaterial({ map: tex, transparent: true, roughness: 0.55, polygonOffset: true, polygonOffsetFactor: -2, depthWrite: false });
   }
-  const upd = (k, t) => {
-    g.visible = k > 0.01; if (!g.visible) return;
-    for (const sd of sides) {
-      const ph = (t * 0.55 + (sd.s > 0 ? 0.37 : 0)) % 1, u = ph * ph * (3 - 2 * ph);
-      const i = u * (sd.path.length - 1), i0 = Math.floor(i), i1 = Math.min(sd.path.length - 1, i0 + 1), f = i - i0;
-      const a = sd.P(...sd.path[i0]), b = sd.P(...sd.path[i1]), p = a.lerp(b, f), n = p.clone().normalize();
-      sd.drop.position.copy(p).addScaledVector(n, R * 0.03); sd.drop.scale.set(0.8, 1.35, 0.8).multiplyScalar(k);
-      sd.drop.lookAt(p.clone().multiplyScalar(3));
-      sd.pool.scale.set(1.5 * k, 0.26 * (0.8 + 0.4 * sin(t * 2 + sd.s)), 0.5);
-      sd.streak.forEach((m, i) => (m.visible = i / sd.streak.length <= 0.4 + 0.6 * k));
-    }
-  };
-  return { g, upd };
+  p.parts.face.material = p._xf[name];
+  return p;
 }
 
-// ------------------------------------------------------------------------------------------- the rig upgrade
-function setWink(ch, which, on) {
-  const F = ch.F; if (!F) return;
-  F.lids.forEach((lp, i) => { const s = F.eyes[i].s; if (on && ((which === 'L' && s === 1) || (which === 'R' && s === -1))) lp.rotation.x = -PI / 2 + 1.02 * PI; });
-}
-export function horrorRig(ch) {
-  if (ch.act) return ch;
-  const tears = buildTears(ch);
-  ch.faceH = (name, t = 0, o = {}) => {
-    const f = typeof name === 'string' ? HORROR_FACES[name]?.(t, o) ?? FACES[name] : name;
-    if (!f) throw new Error('unknown face ' + name);
-    const { tears: tk = 0, _wink, mouthK, ...dict } = f;
-    ch.face({ ...dict, ...(o.override || {}) });
-    if (mouthK && dict.open > 0.04) { const mm = ch.F.mouth.mm; mm.scale.x *= mouthK[0]; mm.scale.y *= mouthK[1]; }
-    tears.upd(tk, t);
-    const w = o.wink ?? _wink; if (w) setWink(ch, w, true);
-    return ch;
-  };
-  ch.act = (name, t = 0, o = {}) => {
-    const fn = HORROR_POSES[name] ?? ((tt) => POSES[name]?.(tt));
-    const p = fn(t, o); if (!p) throw new Error('unknown pose ' + name);
-    const { _root, _face, _wink, _need, _hs, ...j } = p;
-    ch.pose(j);
-    if (_hs) { if (_hs.L) ch.handL.scale.setScalar(_hs.L); if (_hs.R) ch.handR.scale.setScalar(_hs.R); }
-    const r = { x: 0, z: 0, ry: 0, ...(_root || {}), ...(o.root || {}) };
-    ch.body.position.x = r.x; ch.body.position.z = r.z; ch.body.rotation.y = r.ry;
-    ch.faceH(o.face ?? _face ?? 'wideEyes', t, { wink: o.wink ?? _wink, ...(o.faceOpts || {}) });
-    return ch;
-  };
-  ch.userData = ch.userData || {};
-  return ch;
+// ------------------------------------------------------------------------------------------- prop helpers
+// Attach a prop to the right hand: the prop is authored upright with its grip at the origin and its business end along +y (flashlight).
+// With the arm swung forward the hand's local -y points forward, so the prop is flipped to point along the arm.
+export function holdProp(p, obj, { arm = 'armR', y = -LH + 0.04, z = 0.0, flip = true } = {}) {
+  const a = p.parts[arm]; obj.position.set(0, y, z); if (flip) obj.rotation.x = PI; a.add(obj); return obj;
 }
 
-// ------------------------------------------------------------------------------------------- pose helpers / mini props
-// A blanket pulled up over knees to the chin, for hideUnderBlanket (character sits on a bed whose top is at the root's y=0 plane; hips at ~0.3).
-// Parametric draped sheet: profile from the chin over the knees to the bed, sagging toward the sides, with seeded creases.
-export function blanketFor(ch, { color = 0x5a4a6a, width = 0.62, seed = 5, toNose = 0 } = {}) {
-  const R = ch.R;
+// A blanket drawn up over a sitting rig on a bed: draped sheet from the chin over the knees to the foot of the bed.
+// The rig sits with its root at the mattress top (y=0), facing +z, as in HORROR_POSES.hideUnderBlanket.
+export function blanketFor(p, { color = 0x5a4a6a, width = 0.5, seed = 5, toNose = 0 } = {}) {
   const g = new THREE.Group();
-  const chinY = 0.64 + 0.23 + 0.01 + toNose, chinZ = 0.30;   // relative to the root: shoulders ~y 1.0 with bob; calibrated visually
-  const prof = (s) => {               // s 0 (chin) .. 1 (far end on the bed)
-    const knee = [0.46, 0.42], foot = [0.9, 0.0];
-    const pts = [[chinY, chinZ], [0.9, 0.36], [0.74, 0.43], [0.62, 0.52], [0.5, 0.62], [0.42, 0.72], [0.3, 0.86], [0.06, 1.05], [0.0, 1.22]];
-    const f = s * (pts.length - 1), i = Math.min(pts.length - 2, Math.floor(f)), u = f - i, e = u * u * (3 - 2 * u);
-    return [lerp(pts[i][0], pts[i + 1][0], e), lerp(pts[i][1], pts[i + 1][1], e)];
-  };
-  const nS = 28, nX = 28, pos = [], idx = [], uv = [];
+  const prof = [[1.06 + toNose, 0.3], [0.96, 0.32], [0.74, 0.36], [0.55, 0.42], [0.47, 0.56], [0.45, 0.82], [0.4, 1.0], [0.2, 1.12], [0.0, 1.2]];
+  const at = (s) => { const f = s * (prof.length - 1), i = Math.min(prof.length - 2, Math.floor(f)), u = f - i, e = u * u * (3 - 2 * u); return [prof[i][0] + (prof[i + 1][0] - prof[i][0]) * e, prof[i][1] + (prof[i + 1][1] - prof[i][1]) * e]; };
+  const nS = 28, nX = 24, pos = [], idx = [], uv = [];
   for (let i = 0; i <= nS; i++) for (let j = 0; j <= nX; j++) {
-    const s = i / nS, x = (j / nX - 0.5) * 2, [y, z] = prof(s);
-    const edge = Math.pow(Math.abs(x), 2.2), crease = sin(s * 17 + x * 4 + seed) * 0.018 + sin(x * 11 + s * 5 + seed * 2) * 0.012;
-    const w = width * (1 + s * 0.55);
-    pos.push(x * w, Math.max(0.0, y * (1 - edge * 0.95)) + crease * (1 - s * 0.5), z + edge * 0.04 * s); uv.push(j / nX * 2, s * 2);
+    const s = i / nS, x = (j / nX - 0.5) * 2, [y, z] = at(s), edge = Math.pow(Math.abs(x), 2.4), w = width * (1 + s * 0.7);
+    const crease = sin(s * 15 + x * 4 + seed) * 0.014 + sin(x * 9 + s * 5 + seed * 2) * 0.01;
+    pos.push(x * w, Math.max(0.0, y * (1 - edge * 0.9)) + crease, z + edge * 0.05 * s); uv.push(j / nX, s);
   }
   for (let i = 0; i < nS; i++) for (let j = 0; j < nX; j++) { const a = i * (nX + 1) + j, b = a + 1, c = a + nX + 1, d = c + 1; idx.push(a, c, b, b, c, d); }
   const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.setIndex(idx); geo.computeVertexNormals();
-  const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color, roughness: 0.95, side: THREE.DoubleSide })); m.castShadow = true; m.receiveShadow = true; g.add(m);
+  const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color, roughness: 0.95, side: THREE.DoubleSide })); m.castShadow = m.receiveShadow = true; g.add(m);
   return g;
 }
-
-// A tape grin across a face (smile tape): a ribbon hugging the head sphere at mouth height. Add to ch.head. Use with FACES numb/closed mouth.
-export function tapeSmileOnFace(ch, { color = 0xd9d2b0, width = 0.11, wide = 0.72, up = 0.32 } = {}) {
-  const R = ch.R, pts = [], n = 36;
-  for (let i = 0; i <= n; i++) { const u = i / n * 2 - 1, x = u * wide, y = -0.42 + up * u * u - up * 0.15; const z = Math.sqrt(Math.max(0.05, 1 - x * x - y * y)); pts.push(new THREE.Vector3(x * R, y * R, z * R * 1.004)); }
-  const pos = [], nor = [], idx = [], uv = [];
-  pts.forEach((p, i) => {
-    const nrm = p.clone().normalize(), tan = (pts[Math.min(n, i + 1)].clone().sub(pts[Math.max(0, i - 1)])).normalize(), side = new THREE.Vector3().crossVectors(nrm, tan).normalize();
-    for (const sgn of [-1, 1]) { const q = p.clone().addScaledVector(side, sgn * width * R * 0.5).addScaledVector(nrm, R * 0.006 + (i % 6 === 3 ? 0.002 : 0)); pos.push(q.x, q.y, q.z); nor.push(nrm.x, nrm.y, nrm.z); uv.push(i / n, sgn > 0 ? 1 : 0); }
-  });
-  for (let i = 0; i < n; i++) { const a = i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
-  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); geo.setIndex(idx);
-  const mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color, roughness: 0.35, metalness: 0, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
-  mesh.castShadow = false; ch.head.add(mesh); return mesh;
-}
-
-// Sheet of all poses for review: returns [{name, pose, face, props}] (used by the registry)
-export const POSE_NAMES = ['cower', 'frozenStill', 'hideUnderBlanket', 'peekAroundCorner', 'backAgainstDoor', 'handOverMouth', 'scream', 'listenAtDoor', 'lookThroughPeephole', 'holdFlashlight', 'beingDragged', 'kneelCrying', 'slowTurn'];
-export const FACE_NAMES = ['terror', 'silentScream', 'numb', 'wideEyes', 'tearful', 'rictus'];

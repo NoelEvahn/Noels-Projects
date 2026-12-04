@@ -5,10 +5,11 @@
 //   gearGeo / gearTrain   extruded toothed gears + meshing trains (closed-form rotation)
 //   rivets / chain        instanced rivets, instanced chain links along a path
 //   steam                 rising soft puffs (closed-form), sprite based
+//   street(o)             small night street with houses, lit windows, lamps (for scale shots)
 //   hash1, puffTex, TAU
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { procMaps, fbm } from '../shaders.js';
+import { procMaps, fbm, halo, lightCone } from '../shaders.js';
 import { rng, canvasTex } from '/lib/util.js';
 
 export const TAU = Math.PI * 2;
@@ -142,4 +143,65 @@ export function taperTube(points, r0, r1, seg = 40, rad = 10) {
     c.set(pos.getX(i), pos.getY(i), pos.getZ(i)).sub(cp); pos.setXYZ(i, cp.x + c.x * (r0 + (r1 - r0) * u), cp.y + c.y * (r0 + (r1 - r0) * u), cp.z + c.z * (r0 + (r1 - r0) * u));
   }
   g.computeVertexNormals(); return g;
+}
+
+// ---------------------------------------------------------------- a small night street (for scale / "looking up past the houses" shots)
+//   street({ seed, z0, z1, road (width m), lampEvery, lit (fraction of windows lit), dark (0..1 how derelict) }) -> Group
+//   Road runs along Z (z0 near the camera .. z1 far). Houses face the road on both sides; windows are one InstancedMesh; gable roofs, chimneys, doors, sidewalks, street lamps.
+//   group.userData.update(t) flickers the lamps (closed form).
+export function street(o = {}) {
+  const r = rng(o.seed ?? 7), g = new THREE.Group(), road = o.road ?? 11, z0 = o.z0 ?? 30, z1 = o.z1 ?? -150, lit = o.lit ?? 0.22;
+  const dir = Math.sign(z1 - z0) || -1, len = Math.abs(z1 - z0);
+  const plaster = [0xb4a894, 0x9c9ca4, 0xa89888, 0x8c9488, 0xb09a84].map((c, i) => mk('plaster', { repeat: [0.25, 0.25], size: 256, color: c, dark: 0x2a2822, seed: 40 + i, rough: 1 }));
+  const roofM = [mk('asphalt', { repeat: [0.3, 0.3], size: 256, color: 0x2a2c32, seed: 3, tint: 0x55555c }), mk('rust', { repeat: [0.3, 0.3], size: 256, seed: 8, tint: 0x504a48 })];
+  const trim = new THREE.MeshStandardMaterial({ color: 0x2a2622, roughness: 0.9 });
+  const roadM = mk('asphalt', { repeat: [0.2, 0.2], size: 256, rough: 0.55 }), walkM = mk('concrete', { repeat: [0.3, 0.3], size: 256, color: 0x6a6c70, dark: 0x2a2b2e, seed: 6, tint: 0x80848c });
+  const mkPlane = (w, d, m, x, y, zc) => { const geo = new THREE.PlaneGeometry(w, d); boxUV(geo, 0); const uv = geo.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * w, uv.getY(i) * d); const me = new THREE.Mesh(geo, m); me.rotation.x = -Math.PI / 2; me.position.set(x, y, zc); me.receiveShadow = true; g.add(me); return me; };
+  const zc = (z0 + z1) / 2;
+  mkPlane(road, len + 40, roadM, 0, 0.02, zc);
+  for (const s of [-1, 1]) { put(g, bbox(5.2, 0.3, len + 40, 0.04), walkM, [s * (road / 2 + 2.6), 0.15, zc]); }
+  // centre dashes
+  const dashM = new THREE.MeshStandardMaterial({ color: 0x8a7a40, roughness: 0.8 });
+  for (let z = Math.min(z0, z1) - 20; z < Math.max(z0, z1) + 20; z += 6) { const d = new THREE.Mesh(new THREE.PlaneGeometry(0.18, 2.6), dashM); d.rotation.x = -Math.PI / 2; d.position.set(0, 0.035, z); g.add(d); }
+  // houses
+  const winPts = [], winG = new THREE.PlaneGeometry(1.1, 1.5);
+  let zz = z0 + 14;
+  for (const side of [-1, 1]) {
+    zz = z0 + 14 * r();
+    while (Math.abs(zz - z0) < len + 24) {
+      const w = 8 + r() * 4, d = 8.5 + r() * 3, floors = r() < 0.55 ? 2 : 1, h = floors * 3.2 + 0.4, hs = new THREE.Group();
+      const gap = 1.2 + r() * 2.6, zPos = zz + dir * w / 2;
+      hs.position.set(side * (road / 2 + 5.2 + d / 2 + 0.2), 0.3, zPos); hs.rotation.y = -side * Math.PI / 2;     // front (local +Z) faces the road
+      put(hs, bbox(w, h, d, 0.08), plaster[Math.floor(r() * plaster.length)], [0, h / 2, 0]);
+      const rh = 2.2 + r() * 1.4, sh = new THREE.Shape(); sh.moveTo(-w / 2 - 0.5, 0); sh.lineTo(0, rh); sh.lineTo(w / 2 + 0.5, 0); sh.closePath();
+      const rg = new THREE.ExtrudeGeometry(sh, { depth: d + 1.0, bevelEnabled: false }); rg.translate(0, 0, -d / 2 - 0.5); put(hs, rg, roofM[r() < 0.7 ? 0 : 1], [0, h, 0]);
+      if (r() < 0.7) put(hs, bbox(0.9, 2.6, 0.9, 0.05), plaster[2], [w * (0.15 + r() * 0.25) * (r() < 0.5 ? -1 : 1), h + rh * 0.55, -d * 0.2]);
+      put(hs, bbox(1.3, 2.3, 0.2, 0.04), trim, [(r() - 0.5) * w * 0.4, 1.15, d / 2 + 0.02]);                                  // door
+      const nW = Math.max(2, Math.floor(w / 3));
+      for (let f = 0; f < floors; f++) for (let i = 0; i < nW; i++) {
+        const x = (i - (nW - 1) / 2) * (w / nW); if (f === 0 && Math.abs(x) < 1.6) continue;
+        put(hs, bbox(1.35, 1.8, 0.12, 0.03), trim, [x, 1.6 + f * 3.2, d / 2 + 0.01]);
+        const on = r() < lit; winPts.push({ p: new THREE.Vector3(x, 1.6 + f * 3.2, d / 2 + 0.09), parent: hs, on, k: 0.6 + r() * 0.8 });
+      }
+      g.add(hs); zz += dir * (w + gap);
+    }
+  }
+  g.updateMatrixWorld(true);
+  const winMat = new THREE.MeshBasicMaterial({ color: 0x1a1d26, toneMapped: false }), litMat = new THREE.MeshBasicMaterial({ color: 0xffb860, toneMapped: false });
+  const lits = winPts.filter((w) => w.on), darks = winPts.filter((w) => !w.on);
+  const mkInst = (arr, mat) => { if (!arr.length) return; const im = new THREE.InstancedMesh(winG, mat, arr.length), M = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(1, 1, 1);
+    arr.forEach((w, i) => { const wp = w.p.clone().applyMatrix4(w.parent.matrixWorld); w.parent.getWorldQuaternion(q); const sc = w.k; M.compose(wp, q, s.set(1, 1, 1).multiplyScalar(mat === litMat ? 1 : 1)); im.setMatrixAt(i, M); }); g.add(im); };
+  mkInst(darks, winMat); mkInst(lits, litMat);
+  // street lamps
+  const lamps = [], every = o.lampEvery ?? 24, lampM = new THREE.MeshStandardMaterial({ color: 0x1c1e22, metalness: 0.5, roughness: 0.6 });
+  for (let k = 0; k * every < len + 10; k++) for (const s of [-1, 1]) {
+    if ((k + (s > 0 ? 1 : 0)) % 2) continue;
+    const z = z0 + dir * k * every, lg = new THREE.Group(); lg.position.set(s * (road / 2 + 0.6), 0.3, z); g.add(lg);
+    put(lg, new THREE.CylinderGeometry(0.07, 0.11, 6.4, 8), lampM, [0, 3.2, 0]); put(lg, bbox(0.9, 0.12, 0.35, 0.03), lampM, [-s * 0.35, 6.45, 0]);
+    const bm = new THREE.MeshBasicMaterial({ color: 0xffc680, toneMapped: false }); put(lg, bbox(0.55, 0.08, 0.25, 0.02), bm, [-s * 0.55, 6.36, 0]);
+    const hl = halo(0xffb060, 5.5, 0.55); hl.position.set(-s * 0.55, 6.3, 0); lg.add(hl);
+    const cone = lightCone({ length: 6.2, radius: 3.2, color: 0xffc080, intensity: 0.22, dust: 0.5 }); cone.position.set(-s * 0.55, 6.3, 0); lg.add(cone); lamps.push({ hl, cone, ph: r() * 9 });
+  }
+  g.userData.update = (t) => { for (const l of lamps) { const f = 0.9 + 0.1 * Math.sin(t * 7 + l.ph) * (hash1(Math.floor(t * 3 + l.ph)) > 0.85 ? 3 : 1); l.hl.material.opacity = Math.min(1, f); if (l.cone.userData.update) l.cone.userData.update(t); } };
+  return g;
 }

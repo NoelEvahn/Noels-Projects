@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { surface, NIGHT, GRADE, halo, lightCone, fogCards, eyeMat } from '../shaders.js';
 import { makeR6, R6_PRESETS, R6_POSES } from '../people/r6.js';
 import { makeTallMother, TALL_MOTHER_POSES } from '../monsters/tall_mother.js';
+import { makeGrinner, GRINNER_POSES } from '../monsters/grinner.js';
 
 export const ITEMS = [];
 
@@ -62,7 +63,7 @@ const tallScene = (posefn, { d = 0, porchOpts, extra, camera, fogK = 0.28, key =
     stage: { ...NIGHT.interior, keyI: 0.35, hemiI: 0.28, env: 0.1 }, post: { ...GRADE.interior, bloom: 0.9, vignette: 0.6 },
     build() {
       const g = new THREE.Group(); g.add(porch());
-      const m = makeTallMother({}); g.add(m.root); const h = heroR6(1.3, 2.2, 0.5); g.add(h.root);
+      const m = makeTallMother({}); g.add(m.root); const h = heroR6(1.55, 2.3, 0.5); g.add(h.root);
       g.add(spot(0xc8d8ff, 150, [-3, 1.5, 8], [0.4, 2.3, 0.4], 0.6, true)); g.add(spot(0xffd0a0, 55, [2.5, 0.7, 7.5], [0.4, 1.2, 0.4], 0.5)); g.add(spot(0x6080ff, 60, [3.5, 4, -0.6], [0, 2.4, 0], 0.7));
       return { obj: g, cam: { pos: [0.6, 1.4, 10.5], target: [0.6, 2.0, 0.4], fov: 40 }, update: (t) => { m.pose(TALL_MOTHER_POSES.idle(t)); m.update(t); h.pose({ ...R6_POSES.frozen(t), head: [-0.25, -0.8, 0] }); } };
     } });
@@ -70,8 +71,10 @@ const tallScene = (posefn, { d = 0, porchOpts, extra, camera, fogK = 0.28, key =
 
 {
   const mk = (id, title, note, posefn, o = {}) => ITEMS.push({ id, cat: 'monsters_a', title, note, ...tallScene(posefn, o) });
+  mk('monsters_a_tall_mother_mum', 'The Tall Mother: disguised as mum', 'disguise 1: the R6 mum, stretched slightly too tall, wrongSmile face; porch at 3 AM', (t) => ({ ...TALL_MOTHER_POSES.idle(t), hz: 0.16 + 0.04 * Math.sin(t * 0.6), hx: 0.02 }),
+    { d: 1, camera: { pos: [0.9, 1.2, 7.6], target: [0, 1.65, 0], fov: 36 }, keyPos: [-2, 2.4, 6], keyTarget: [0, 1.9, 0], keyK: 70, keyAngle: 0.5 });
   mk('monsters_a_tall_mother_walk', 'The Tall Mother: stilted walk', 'walk(t): long high steps, backward knees, arms trailing', (t) => TALL_MOTHER_POSES.walk(t), { camera: { pos: [5.5, 1.6, 6.5], target: [0, 1.9, 0], fov: 42 } });
-  mk('monsters_a_tall_mother_peek', 'The Tall Mother: peephole', 'peek(t): bent at the peephole, head tilted 90 degrees', (t) => TALL_MOTHER_POSES.peek(t, { doorZ: 1.09 }), { porchOpts: { doorZ: 1.15, flip: true }, camera: { pos: [5.0, 1.7, 0.2], target: [0, 1.7, 0.5], fov: 42 }, keyPos: [4, 2.5, 5], keyTarget: [0, 1.6, 0.4] });
+  mk('monsters_a_tall_mother_peek', 'The Tall Mother: peephole', 'peek(t): bent at the peephole, head tilted 90 degrees', (t) => TALL_MOTHER_POSES.peek(t, { doorZ: 1.09 }), { porchOpts: { doorZ: 1.15, flip: true }, camera: { pos: [6.8, 2.2, -1.9], target: [-0.5, 1.3, -0.3], fov: 54 }, keyPos: [4, 3.5, -3], keyTarget: [0, 1.6, 0.4] });
   mk('monsters_a_tall_mother_knock', 'The Tall Mother: knock', 'knock(t): three slow knocks on the door', (t) => TALL_MOTHER_POSES.knock(t, { doorZ: 1.0 }), { porchOpts: { doorZ: 1.15, flip: true }, camera: { pos: [5.2, 1.8, 2.6], target: [0, 2.0, 0.5], fov: 42 }, keyPos: [4, 2.5, 5], keyTarget: [0, 2, 0.4] });
   mk('monsters_a_tall_mother_headtilt', 'The Tall Mother: head tilt', 'headTilt(t): the signature, head rolls to 80 degrees', (t) => TALL_MOTHER_POSES.headTilt(t), { camera: { pos: [0, 2.6, 6.2], target: [0, 2.9, 0], fov: 40 } });
   mk('monsters_a_tall_mother_drag', 'The Tall Mother: drag', 'drag(t): walking off, dragging, head turned back', (t) => TALL_MOTHER_POSES.drag(t), { camera: { pos: [3.5, 1.8, 6.5], target: [0, 1.9, -0.4], fov: 42 } });
@@ -84,4 +87,33 @@ const tallScene = (posefn, { d = 0, porchOpts, extra, camera, fogK = 0.28, key =
       g.add(spot(0xe8e0ff, 380, [-3, 5, 9], [0, 2.0, 0], 0.8, true)); g.add(spot(0x6a88ff, 190, [3, 6, -3], [0, 2.4, 0], 0.8)); g.add(spot(0xffd0a0, 150, [2, 1, 9], [0, 1.5, 0], 0.8));
       return { obj: g, cam: { pos: [0, 1.8, 12], target: [0, 1.7, 0], fov: 46 }, update: (t) => ms.forEach((m) => { m.pose({ ...TALL_MOTHER_POSES.idle(t), disguise: m.opts.disguise }); m.update(t); }) };
     } });
+}
+
+
+// ================================================================= THE GRINNER
+// night street: asphalt, a kerb, one sodium lamp with a cone, mist. She/he stands in the lamp's edge, the teeth catch the light.
+const grinScene = (posefn, { camera, victim, extra, lampX = -2.4, fogK = 0.3, key = 0xc8d4ff, keyK = 120, keyPos = [-3, 3.5, 6], keyTarget = [0, 1.8, 0], rimK = 150 } = {}) => ({
+  stage: { ...NIGHT.moon, keyI: 0.25, hemiI: 0.2, env: 0.1 }, post: { ...GRADE.moon, bloom: 1.0, vignette: 0.55 },
+  build() {
+    const g = new THREE.Group();
+    const ground = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), surface('asphalt', { repeat: [8, 8] })); ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; g.add(ground);
+    const m = makeGrinner(); g.add(m.root);
+    g.add(spot(key, keyK, keyPos, keyTarget, 0.6, true)); g.add(spot(0x7a98ff, rimK, [3.5, 5.5, -3.2], [0, 2, 0], 0.7)); g.add(spot(0x5a78e0, rimK * 0.6, [-4, 3.5, -2.5], [0, 1.8, 0], 0.8)); g.add(spot(0xffa860, rimK * 1.6, [3.2, 4.5, -5], [0, 1.8, 0], 0.7));
+    const cone = lightCone({ length: 7, radius: 2.0, intensity: 0.35, color: 0xffd8a0 }); cone.position.set(lampX, 7, 0.8); g.add(cone);
+    const lamp = halo(0xffd890, 1.0, 1.3); lamp.position.set(lampX, 7, 0.8); g.add(lamp);
+    const fog = fogCards({ count: 16, area: [12, 7], y: [0.1, 0.9], size: 4, opacity: fogK * 0.6, color: 0x707890 }); fog.position.z = 1; g.add(fog);
+    let v = null; if (victim) { v = victim(g); }
+    if (extra) extra(g, m);
+    return { obj: g, cam: camera ?? { pos: [0, 1.3, 8.2], target: [0, 1.6, 0], fov: 40 }, update: (t, c) => { if (posefn) m.pose(posefn(t)); m.update(t); cone.userData.update(t); fog.userData.update(t, c); if (v) v(t); } };
+  },
+});
+{
+  const mk = (id, title, note, posefn, o = {}) => ITEMS.push({ id, cat: 'monsters_a', title, note, ...grinScene(posefn, o) });
+  mk('monsters_a_grinner_hero', 'The Grinner: hero shot', 'idle; night street, sodium lamp', (t) => GRINNER_POSES.idle(t), { camera: { pos: [1.2, 1.1, 8.0], target: [0, 1.5, 0], fov: 40 } });
+  mk('monsters_a_grinner_face', 'The Grinner: face', 'close-up of the wall of square teeth, slit eyes', (t) => ({ ...GRINNER_POSES.idle(t), lean: 0.5, hx: 0.05 }), { camera: { pos: [0.5, 2.6, 3.6], target: [0, 2.55, 0.9], fov: 28 }, keyPos: [-1.5, 3.2, 4.5], keyTarget: [0, 2.5, 0.9], keyK: 70 });
+  mk('monsters_a_grinner_grin', 'The Grinner: the grin', 'grin(t): head back, jaw hinged wide, then snaps shut', (t) => GRINNER_POSES.grin(t + 1.6), { camera: { pos: [1.5, 1.7, 6.5], target: [0, 2.2, 0], fov: 42 } });
+  mk('monsters_a_grinner_reach', 'The Grinner: reach', 'right arm reaching toward the viewer', (t) => GRINNER_POSES.reach(1.5 + 0.15 * Math.sin(t)), { camera: { pos: [1.6, 1.5, 6.2], target: [-0.2, 1.7, 0.8], fov: 44 } });
+  mk('monsters_a_grinner_walk', 'The Grinner: knuckle-walk', 'walk(t): heavy knuckle-walk, arms swing and drag', (t) => GRINNER_POSES.walk(t), { camera: { pos: [5.5, 1.5, 6.0], target: [0, 1.6, 0], fov: 42 } });
+  ITEMS.push({ id: 'monsters_a_grinner_scale', cat: 'monsters_a', title: 'The Grinner: scale shot with the hero', note: 'loom next to makeR6(R6_PRESETS.hero)', ...grinScene((t) => GRINNER_POSES.loom(t),
+    { camera: { pos: [0.6, 1.5, 9.5], target: [0.4, 1.7, 0.4], fov: 40 }, victim: (g) => { const h = heroR6(1.7, 1.9, 0.5); g.add(h.root); return (t) => h.pose({ ...R6_POSES.frozen(t), head: [-0.45, -0.7, 0] }); } }) });
 }

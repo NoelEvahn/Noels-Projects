@@ -60,7 +60,7 @@ export function buildStreet(o = {}) {
   const fogs = fogCards({ count: 22, area: [90, 40], y: [0.3, 1.8], size: 11, opacity: 0.16 * fogK, color: 0x5a6d90, speed: 0.3, seed: 2 }); fogs.position.set(0, 0, 10); root.add(fogs); ups.push((t, cam) => fogs.userData.update(t, cam));
   const rn = rain({ area: [30, 30], height: 14, count: 3200, ripples: { rect: [-20, 8.8, 20, 15.2], y: 0.016, count: 300 }, intensity: rainOn ? 1 : 0 }); rn.visible = rainOn; root.add(rn); ups.push((t, cam) => rn.userData.update(t, cam));
   castAll(root, true, true);
-  const all = updatesOf(root);
+  const all = updatesOf(root); for (const f of ups) if (!all.includes(f)) all.push(f);   // heroHouse.update (lamp dimming, room fills) is not a userData.update
   const update = (t, cam) => { updateFlora(t); sky.userData.update(t, cam); gf.userData.update(t); gf2.userData.update(t); for (const u of all) if (u !== sky.userData.update && u !== gf.userData.update && u !== gf2.userData.update) u(t, cam); };
   const cams = {
     down_street: { pos: [-47, 1.75, 12.4], target: [20, 3.2, 8], fov: 58, keyDist: 26 },

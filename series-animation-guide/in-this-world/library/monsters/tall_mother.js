@@ -6,8 +6,8 @@
 //   m.pose(TALL_MOTHER_POSES.walk(t)); m.update(t);          // pose = closed-form joints, update = secondary motion (hair, rags, glints, tremor)
 //
 // opts.disguise 0..1 : 0 = full monster. 1 = she passes as the R6 mum (R6_PRESETS.mum, face 'wrongSmile') stretched a little too tall (~2.3 m).
-//   0..0.55: the monster itself, the mask slips and the body humanises a little. 0.55..0.72: the stretched R6 mum dithers in over it (both at
-//   the same ~3.4 m, alphaHash). 0.72..1: the R6 mum shrinks from 3.4 m to the 'slightly too tall' 2.3 m. The R6 mum copies the monster's
+//   0..0.55: the monster itself, the mask slips and the body humanises a little. 0.55..0.66: the stretched R6 mum dithers in over it (both at
+//   the same ~3.4 m, alphaHash). 0.66..1: the R6 mum shrinks from 3.4 m to the 'slightly too tall' 2.3 m. The R6 mum copies the monster's
 //   solved arm / leg / head directions, so every pose works at any disguise. Everything is a closed-form function of `disguise`,
 //   also settable per frame: pose({ disguise }).
 // Rig: { root, parts:{ head, neck, torso, armL, armR, elbowL, elbowR, handL, handR, legL, legR, kneeL, kneeR, footL, footR, eyes, mask, hair, skirt },
@@ -394,7 +394,7 @@ export function makeTallMother(opts = {}) {
 
   // ---------------------------------------------------------------- the disguise: an R6 mum stretched a little too tall
   // lathe-monster parameter: the monster itself only goes 0 -> M_MAX (a partly humanised monster); past FADE0 the R6 mum takes over
-  const M_MAX = 0.35, FADE0 = 0.55, FADE1 = 0.72, TALL = 1.18;
+  const M_MAX = 0.35, FADE0 = 0.55, FADE1 = 0.66, TALL = 1.18;
   const monsterK = (d) => M_MAX * clamp(d / FADE0, 0, 1);
   const dx = tallMotherDims(M_MAX), H_X = (dx.ankle + dx.thigh + dx.shin) * 0.89 + dx.neckY + dx.neck + dx.Ry * 1.64;
   const r6 = makeR6(R6_PRESETS.mum); r6.setFace('wrongSmile'); parts.r6 = r6;
