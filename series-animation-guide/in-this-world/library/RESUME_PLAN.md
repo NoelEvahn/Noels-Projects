@@ -7,8 +7,9 @@ Do these in order when the user says their usage has reset.
    - Also: `R6_FACES` (decals) and `R6_POSES`.
    - Screenshot the cast lineup and send it to the user.
 2. **Retrofit everything that used the round rig** (`/lib/character.js`) to `makeR6`:
-   - `monsters/tall_mother.js`: the mum disguise becomes the R6 mum stretched too tall.
-   - Scale and victim figures in `registry/monsters_a.js`, `registry/monsters_b.js` and `registry/monsters_c.js`. The Colossus stone faces become R6-style flat box faces.
+   - **Monsters themselves stay exactly as designed. Do not make them R6.** Only the people change.
+   - `monsters/tall_mother.js`: only the START of the morph (`disguise: 1`, passing as mum) becomes the R6 mum. The monster end state stays as built.
+   - Scale and victim figures (the people standing next to monsters) in `registry/monsters_a.js`, `registry/monsters_b.js` and `registry/monsters_c.js`. The Colossus's stone faces are part of the monster, so leave them.
    - `registry/core.js`: the fur demo figure.
    - `people/cast.js` and `people/poses.js`: rebuild on R6.
    - Any props or sets with people in them.
