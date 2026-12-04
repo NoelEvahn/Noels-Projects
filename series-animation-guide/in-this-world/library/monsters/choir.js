@@ -34,7 +34,7 @@ const rhoOf = (x) => 0.05 + 0.2 * Math.pow(Math.max(0, 1 - x * x), 0.45);
 const cyU = (x, o) => 0.05 + wOf(x) * (0.15 + 0.12 * o);
 const cyL = (x, o) => -(0.05 + wOf(x) * (0.15 + 1.1 * o));
 // tooth: an egg-shaped human tooth, base at y = 0, hangs toward -y (up = mirrored)
-const toothGeo = (up) => { const g = new THREE.SphereGeometry(0.5, 10, 8); g.scale(1, 1, 1); g.translate(0, -0.5, 0); const P = g.attributes.position; for (let i = 0; i < P.count; i++) { const y = P.getY(i); if (y > -0.3) P.setY(i, Math.min(y, -0.0)); } if (up) g.scale(1, -1, 1); g.computeVertexNormals(); if (up) { const ix = g.index.array; for (let i = 0; i < ix.length; i += 3) { const t = ix[i + 1]; ix[i + 1] = ix[i + 2]; ix[i + 2] = t; } } return g; };
+const toothGeo = (up) => { const g = new THREE.SphereGeometry(0.5, 10, 8); g.scale(1, 1, 1); g.translate(0, -0.5, 0); const P = g.attributes.position; for (let i = 0; i < P.count; i++) { const y = P.getY(i); if (y > -0.3) P.setY(i, Math.min(y, -0.0)); } if (up) g.scale(1, -1, 1); g.computeVertexNormals(); if (up) { const ix = g.index.array; for (let i = 0; i < ix.length; i += 3) { const t = ix[i + 1]; ix[i + 1] = ix[i + 2]; ix[i + 2] = t; } g.computeVertexNormals(); } return g; };
 const TOOTH_D = toothGeo(false), TOOTH_U = toothGeo(true);
 const TUBE_G = new THREE.CylinderGeometry(1, 1, 1, 6, 1, true);
 const NP = 30, NPM = 8;
@@ -50,15 +50,15 @@ export function makeChoir(opts = {}) {
   const mkFlesh = (color, dark, vein, seed, rep = [2, 2]) => { const m = surface('skinPale', { color, dark, vein, repeat: rep, seed, normal: 2.2 }).clone(); m.roughness = 1; m.clearcoat = 0.22; m.clearcoatRoughness = 0.55; m.sheen = 0.25; m.sheenColor = new THREE.Color(0x8a7a88); return m; };
   const fleshSet = [mkFlesh(0xbcb4b0, 0x8a8286, 0x6a6078, 5), mkFlesh(0xa8a0ae, 0x7a7080, 0x58486a, 9, [3, 3]), mkFlesh(0xb0aaa6, 0x827c7c, 0x5a5a68, 12), mkFlesh(0xa89a9a, 0x786a6e, 0x5a4458, 17, [3, 2])];
   const fleshM = fleshSet[0], fleshDark = fleshSet[1];
-  const lipM = new THREE.MeshPhysicalMaterial({ color: 0x867880, roughness: 0.55, clearcoat: 0.45, clearcoatRoughness: 0.3, sheen: 0.3, sheenColor: new THREE.Color(0x8a6a78), side: THREE.DoubleSide });
+  const lipM = new THREE.MeshPhysicalMaterial({ color: 0x6c5e66, roughness: 0.6, clearcoat: 0.3, clearcoatRoughness: 0.4, sheen: 0.15, sheenColor: new THREE.Color(0x6a5a64), side: THREE.DoubleSide });
   const padM = lipM;
   const toothM = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.42, clearcoat: 0.4, clearcoatRoughness: 0.3, emissive: 0x100c06, emissiveIntensity: 0.4 });
   const throatM = new THREE.MeshStandardMaterial({ color: 0x060102, roughness: 1, side: THREE.DoubleSide });
-  const tongueM = new THREE.MeshPhysicalMaterial({ color: 0x8a5a64, roughness: 0.5, clearcoat: 0.4, clearcoatRoughness: 0.3 });
+  const tongueM = new THREE.MeshPhysicalMaterial({ color: 0x6a444c, roughness: 0.55, clearcoat: 0.3, clearcoatRoughness: 0.3 });
   const spitM = new THREE.MeshPhysicalMaterial({ color: 0xd8d0d4, roughness: 0.05, clearcoat: 1, transparent: true, opacity: 0.45 });
   const wetM = new THREE.MeshPhysicalMaterial({ color: 0x1a0c10, roughness: 0.08, clearcoat: 1, clearcoatRoughness: 0.05, transparent: true, opacity: 0.88 });
   const bruiseTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), gr = g.createRadialGradient(32, 32, 4, 32, 32, 31); gr.addColorStop(0, 'rgba(30,14,24,0.85)'); gr.addColorStop(0.55, 'rgba(50,28,40,0.45)'); gr.addColorStop(1, 'rgba(60,40,50,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); })();
-  const bruiseM = new THREE.MeshStandardMaterial({ color: 0xffffff, map: bruiseTex, transparent: true, depthWrite: false, roughness: 1, polygonOffset: true, polygonOffsetFactor: -1 });
+  const bruiseM = new THREE.MeshStandardMaterial({ color: 0xffffff, map: bruiseTex, transparent: true, depthWrite: false, roughness: 1 });
 
   // ---- a wet patch on the floor (does not move)
   const puddle = new THREE.Mesh(new THREE.CircleGeometry(2.4, 48), wetM); puddle.rotation.x = -PI / 2; puddle.position.y = 0.012; puddle.scale.set(1, 1.1, 1); rig.add(puddle); parts.puddle = puddle;
@@ -115,8 +115,8 @@ export function makeChoir(opts = {}) {
     const nT = kind === 'tip' ? 4 : (radius < 0.13 ? 4 : (kind === 'top' ? 9 : 6)), teeth = [];
     for (let k = 0; k < nT; k++) { const xk = (nT === 1 ? 0 : -0.76 + 1.52 * k / (nT - 1)) + (r() - 0.5) * 0.08; teeth.push({ x: xk, wU: 0.2 + r() * 0.16, wD: 0.19 + r() * 0.16, lU: 0.26 + r() * 0.32, lD: 0.22 + r() * 0.32, tU: (r() - 0.5) * 0.7, tD: (r() - 0.5) * 0.7, miss: r() < 0.16, c: Math.abs(xk) > 0.55 ? 1.25 : 1 }); }
     const tU = new THREE.InstancedMesh(TOOTH_D, toothM, nT), tD = new THREE.InstancedMesh(TOOTH_U, toothM, nT); tU.frustumCulled = tD.frustumCulled = false; inner.add(tU, tD);
-    { const c = new THREE.Color(); for (let k = 0; k < nT; k++) { for (const im of [tU, tD]) { c.setRGB(0.62 + r() * 0.2, 0.55 + r() * 0.15, 0.34 + r() * 0.12); im.setColorAt(k, c); } } tU.instanceColor.needsUpdate = tD.instanceColor.needsUpdate = true; }
-    const bruise = new THREE.Mesh((() => { const bg = new THREE.PlaneGeometry(2.9, 2.9, 8, 8), BP = bg.attributes.position; for (let i = 0; i < BP.count; i++) BP.setZ(i, sag(BP.getX(i), BP.getY(i)) + 0.0); return bg; })(), bruiseM); bruise.position.z = -0.02; inner.add(bruise);
+    { const c = new THREE.Color(); for (let k = 0; k < nT; k++) { for (const im of [tU, tD]) { c.setRGB(0.5 + r() * 0.14, 0.42 + r() * 0.12, 0.24 + r() * 0.1); im.setColorAt(k, c); } } tU.instanceColor.needsUpdate = tD.instanceColor.needsUpdate = true; }
+    const bruise = new THREE.Mesh((() => { const bg = new THREE.PlaneGeometry(2.9, 2.9, 8, 8), BP = bg.attributes.position; for (let i = 0; i < BP.count; i++) BP.setZ(i, sag(BP.getX(i), BP.getY(i)) + 0.0); return bg; })(), bruiseM); bruise.position.z = 0.004; bruise.renderOrder = 1; inner.add(bruise);
     const tongue = new THREE.Mesh(TONGUE_G, tongueM); inner.add(tongue);
     const strands = big ? [-0.28, 0.3].map((sxp) => { const s = new THREE.Mesh(TUBE_G, spitM); s.userData.x = sxp; inner.add(s); return s; }) : [];
     g.position.copy(pos);
@@ -139,7 +139,7 @@ export function makeChoir(opts = {}) {
       }
       // throat
       { const P = hole.geometry.attributes.position;
-        for (let i = 0; i < NX; i++) { const x = -0.995 + 1.99 * i / (NX - 1), w = wOf(x), top = cyU(x, op) - rhoOf(x) * 0.2, bot = cyL(x, op) + rhoOf(x) * 0.2, z = 0.03 + sag(x, 0) - 0.04 * w; P.setXYZ(i * 2, x, top, z); P.setXYZ(i * 2 + 1, x, bot, z); }
+        for (let i = 0; i < NX; i++) { const x = -0.995 + 1.99 * i / (NX - 1), w = wOf(x), top = cyU(x, op) - rhoOf(x) * 0.2, bot = cyL(x, op) + rhoOf(x) * 0.2, z = (kind === 'top' ? 0.09 : 0.03) + sag(x, 0) - 0.04 * w; P.setXYZ(i * 2, x, top, z); P.setXYZ(i * 2 + 1, x, bot, z); }
         P.needsUpdate = true; hole.geometry.computeVertexNormals(); hole.geometry.computeBoundingSphere(); }
       // pad ring: a swollen rim round everything (wrapped on the skin), stretched to contain the open lips
       if (pad.visible) { const top = cyU(0, op) + 0.26, bot = -cyL(0, op) + 0.26, hh = (top + bot) / 2, cy0 = (top - bot) / 2, P = pad.geometry.attributes.position;
@@ -196,9 +196,9 @@ export function makeChoir(opts = {}) {
     } }
 
   // the big mouth on top: tilted toward the front, the "face"
-  { const dir = V3(0, 0.3, 0.95).normalize(), c0 = topSeg.getWorldPosition(V3()).add(V3(0, 0.05, 0)), hit = cast(c0.clone().addScaledVector(dir, 3), dir.clone().negate());
+  { const dir = V3(0, 0.3, 0.95).normalize(), c0 = topSeg.userData.mesh.getWorldPosition(V3()).add(V3(0, 0.05, 0)), hit = cast(c0.clone().addScaledVector(dir, 3), dir.clone().negate());
     const n = hit ? hit.n : dir, p = hit ? hit.p : V3(0, 0.34, 0.3);
-    const bm = addMouth(topSeg, p.clone().addScaledVector(n, -0.02), n, 0.5, 1.05, 0, 900, 'top', 1e6, V3(0, 1, 0.1)); parts.jaw = bm; }
+    const bm = addMouth(topSeg, p.clone().addScaledVector(n, -0.04), n, 0.55, 1.0, 0, 900, 'top', 1e6, V3(0, 1, 0.1)); parts.jaw = bm; }
 
   // ---- growths: wet lumps, boils and a couple of extra blind swellings, placed on the skin away from the mouths
   const lumps = [];
@@ -304,7 +304,7 @@ export function makeChoir(opts = {}) {
 const sin = Math.sin;
 export const CHOIR_POSES = {
   // standing, swaying a little, a low murmur from all the mouths, tendrils hanging
-  idle: (t = 0) => ({ lean: 0.1 + 0.05 * sin(t * 0.5), side: 0.08 * sin(t * 0.37), call: 0.45, gape: 0.1 + 0.08 * sin(t * 0.8), murmur: 1, armL: { out: 0.2, fwd: 0.6, curl: 0.4 + 0.08 * sin(t * 0.6), len: 1 }, armR: { out: 0.2, fwd: 0.6, curl: 0.4 + 0.08 * sin(t * 0.6 + 1), len: 1 }, wave: [0.01, 0.6, 0] }),
+  idle: (t = 0) => ({ lean: 0.1 + 0.05 * sin(t * 0.5), side: 0.08 * sin(t * 0.37), call: 0.45, gape: 0.1 + 0.08 * sin(t * 0.8), murmur: 1, armL: { out: 0.3, fwd: 0.7, curl: 0.2 + 0.05 * sin(t * 0.6), len: 1 }, armR: { out: 0.3, fwd: 0.7, curl: 0.2 + 0.05 * sin(t * 0.6 + 1), len: 1 }, wave: [0.01, 0.6, 0] }),
   // slides forward: a peristaltic ripple runs up the column, the base drags
   walk: (t = 0) => ({ lean: 0.18 + 0.05 * sin(t * 1.4), side: 0.06 * sin(t * 0.7), call: 0.5, murmur: 1.2, wave: [0.075, 1.0, 0], armL: { out: 0.8, fwd: 0.5, curl: 0.3, len: 1 }, armR: { out: 0.8, fwd: 0.5, curl: 0.3, len: 1 } }),
   // leans down over whoever is below, the top mouth hanging open, tendrils spread

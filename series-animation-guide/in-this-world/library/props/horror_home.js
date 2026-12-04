@@ -369,8 +369,8 @@ export function mirror({ crack = 0.6, figure = 0.0, w = 0.62, h = 0.98, seed = 5
 
 // ============================================================================================== kitchen knife block
 // knifeBlock({ missing: [slot indices] }) – block of beech with 5 knives; the missing ones leave dark empty slots. Origin: block centre on the counter.
-export function knifeBlock({ missing = [3], seed = 3 } = {}) {
-  const g = new THREE.Group(), wood = surface('wood', { period: 1, color: 0xb88a56, dark: 0x5a3a1c, repeat: [1, 1], seed: 15 });
+export function knifeBlock({ missing = [3], seed = 3, wood: o_wood = null } = {}) {
+  const g = new THREE.Group(), wood = o_wood ?? mat(0x9c7e56, { rough: 0.6 });
   const sh = new THREE.Shape(); sh.moveTo(-0.07, 0); sh.lineTo(0.07, 0); sh.lineTo(0.07, 0.17); sh.lineTo(-0.07, 0.25); sh.closePath();
   const bg = new THREE.ExtrudeGeometry(sh, { depth: 0.17, bevelEnabled: true, bevelThickness: 0.004, bevelSize: 0.004, bevelSegments: 2 }); bg.rotateY(-Math.PI / 2); bg.translate(0.085, 0, 0);
   const blk = new THREE.Mesh(bg, wood); blk.castShadow = blk.receiveShadow = true; g.add(blk);
@@ -447,14 +447,16 @@ export function drippingTap({ rate = 0.72, wall = true } = {}) {
 // ============================================================================================== child's drawing of a tall woman
 // childDrawing({ w }) – crayon on paper, folded in four, pinned with two tacks (origin: paper centre, faces +z). The tall woman: black, too tall, long arms, the smile too wide.
 export function childDrawing({ w = 0.21, seed = 8, tacks = true } = {}) {
-  const PX = 600, PY = Math.round(600 * 1.414), [cv, c] = newCanvas(PX, PY), r = rng(seed * 9 + 1);
+  const PX = 850, PY = 1200, [cv, c] = newCanvas(PX, PY), r = rng(seed * 9 + 1);
   paper(c, PX, PY, '#f1ead8', seed, 0.1);
   const crayon = (pts, col, wd, passes = 3, jit = 2.2) => { for (let p = 0; p < passes; p++) { c.strokeStyle = col; c.globalAlpha = 0.55 + r() * 0.35; c.lineWidth = wd * (0.7 + r() * 0.5); c.lineCap = 'round'; c.lineJoin = 'round'; c.beginPath(); pts.forEach((q, i) => { const x = q[0] + (r() - 0.5) * jit, y = q[1] + (r() - 0.5) * jit; i ? c.lineTo(x, y) : c.moveTo(x, y); }); c.stroke(); } c.globalAlpha = 1; };
   const scribble = (x0, y0, x1, y1, col, wd = 8, n = 18) => { const pts = []; for (let i = 0; i <= n; i++) { const t = i / n; pts.push([lerp(x0, x1, t) + (i % 2 ? 1 : -1) * 6 * r(), lerp(y0, y1, t) + (i % 2 ? 7 : -7) * r() + r() * 4]); } crayon(pts, col, wd, 2); };
   const ell = (x, y, rx, ry, col, wd = 6, a0 = 0, a1 = 6.4) => { const pts = []; for (let i = 0; i <= 30; i++) { const a = lerp(a0, a1, i / 30); pts.push([x + Math.cos(a) * rx * (1 + (r() - 0.5) * 0.05), y + Math.sin(a) * ry * (1 + (r() - 0.5) * 0.05)]); } crayon(pts, col, wd, 2, 1.4); };
+  for (let i = 0; i < 10; i++) { const q = []; for (let k = 0; k <= 30; k++) q.push([k * PX / 30, 1010 + i * 12 + (k % 2 ? 6 : -6) * r()]); crayon(q, '#4aa04a', 9, 2); }
+  c.save(); c.translate(125, 0);
   // sun, grass, house
   for (let i = 0; i < 9; i++) scribble(70, 60 + i * 5, 130, 50 + i * 9, '#f2c230', 7, 6); ell(100, 90, 38, 38, '#f2a020', 6);
-  for (let i = 0; i < 10; i++) scribble(10, 1010 + i * 12, PX - 10, 1005 + i * 13, '#4aa04a', 9, 22);
+  for (let i = 0; i < 10; i++) scribble(10, 1010 + i * 12, 590, 1005 + i * 13, '#4aa04a', 9, 22);
   scribble(40, 880, 40, 960, '#4aa04a'); for (let i = 0; i < 24; i++) { const x = 20 + i * 24; crayon([[x, 1000], [x + 5, 975 + r() * 10]], '#2f8a3a', 5, 1); }
   crayon([[80, 760], [80, 960], [270, 960], [270, 760], [80, 760]], '#c24a2a', 7); crayon([[60, 770], [175, 670], [290, 770]], '#5a2a20', 7); for (let i = 0; i < 6; i++) scribble(90, 780 + i * 30, 262, 780 + i * 30, '#c24a2a', 6, 8);
   crayon([[130, 960], [130, 880], [190, 880], [190, 960]], '#4a2a14', 6); crayon([[210, 800], [210, 840], [250, 840], [250, 800], [210, 800]], '#4a8ad6', 5);
@@ -475,12 +477,13 @@ export function childDrawing({ w = 0.21, seed = 8, tacks = true } = {}) {
   for (const s of [-1, 1]) for (let f = 0; f < 4; f++) crayon([[x + s * 84, bot - 36], [x + s * (84 + (f - 1.5) * 9), bot + 24 + (f % 2) * 8]], '#0b0b10', 4, 1);
   // a child's caption, shaky capitals
   c.fillStyle = '#4a3a8a'; c.font = '800 46px Inter, sans-serif'; c.textAlign = 'left'; const cap = 'THE NICE LADY'; let cx = 70; for (const ch of cap) { c.save(); c.translate(cx, 1130 + (r() - 0.5) * 8); c.rotate((r() - 0.5) * 0.18); c.globalAlpha = 0.85; c.fillText(ch, 0, 0); c.restore(); cx += c.measureText(ch).width + 3; }
+  c.restore();
   // folds (quarters), crumple shading, a torn corner shadow
   c.strokeStyle = 'rgba(80,60,40,0.35)'; c.lineWidth = 2; c.beginPath(); c.moveTo(PX / 2, 0); c.lineTo(PX / 2, PY); c.moveTo(0, PY / 2); c.lineTo(PX, PY / 2); c.stroke(); c.strokeStyle = 'rgba(255,255,255,0.4)'; c.beginPath(); c.moveTo(PX / 2 + 2, 0); c.lineTo(PX / 2 + 2, PY); c.moveTo(0, PY / 2 + 2); c.lineTo(PX, PY / 2 + 2); c.stroke();
   for (let i = 0; i < 14; i++) { c.strokeStyle = `rgba(80,60,40,${0.05 + r() * 0.1})`; c.lineWidth = 1 + r() * 2; c.beginPath(); let px = r() * PX, py = r() * PY; c.moveTo(px, py); for (let k = 0; k < 4; k++) { px += (r() - 0.5) * 160; py += (r() - 0.5) * 160; c.lineTo(px, py); } c.stroke(); }
   const tex = ctex(cv), h = w * 1.414, g = new THREE.Group();
   const geo = new THREE.PlaneGeometry(w, h, 14, 20); const p = geo.attributes.position; for (let i = 0; i < p.count; i++) { const x0 = p.getX(i) / w, y0 = p.getY(i) / h; p.setZ(i, Math.sin(x0 * 5 + y0 * 3) * 0.0035 + (x0 > 0.3 && y0 < -0.3 ? (x0 - 0.3) * (-0.3 - y0) * 0.1 : 0) + Math.abs(x0) * 0.0 + (Math.abs(x0) < 0.02 ? -0.002 : 0) + (Math.abs(y0) < 0.02 ? -0.002 : 0)); } geo.computeVertexNormals();
-  const page = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: tex, roughness: 0.9, side: THREE.DoubleSide })); page.castShadow = page.receiveShadow = true; page.position.z = 0.004; g.add(page);
-  if (tacks) for (const [tx, ty] of [[-w * 0.4, h * 0.47], [w * 0.4, h * 0.47]]) { add(g, cyl(0.007, 0.007, 0.003, 12), mat(0xcc2a2a, { rough: 0.3 }), [tx, ty, 0.012], [Math.PI / 2, 0, 0]); add(g, sph(0.004, 8, 6), mat(0xcc2a2a, { rough: 0.3 }), [tx, ty, 0.016]); }
+  const page = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: tex, roughness: 0.9, side: THREE.DoubleSide })); page.castShadow = false; page.receiveShadow = false; page.position.z = 0.012; g.add(page);
+  if (tacks) for (const [tx, ty] of [[-w * 0.4, h * 0.47], [w * 0.4, h * 0.47]]) { add(g, cyl(0.007, 0.007, 0.003, 12), mat(0xcc2a2a, { rough: 0.3 }), [tx, ty, 0.02], [Math.PI / 2, 0, 0]); add(g, sph(0.004, 8, 6), mat(0xcc2a2a, { rough: 0.3 }), [tx, ty, 0.024]); }
   return g;
 }

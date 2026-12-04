@@ -7,6 +7,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { makeColossus, COLOSSUS_POSES } from '../monsters/colossus.js';
 import { makeCollector, COLLECTOR_POSES } from '../monsters/collector.js';
 import { makeScarecrow, SCARECROW_POSES } from '../monsters/scarecrow.js';
+import { makeMothSaint, MOTH_POSES } from '../monsters/moth_saint.js';
 
 export const ITEMS = [];
 
@@ -125,4 +126,28 @@ ITEMS.push({ id: 'monsters_c_scarecrow_crows', cat: 'monsters_c', title: 'The Sc
 ITEMS.push({ id: 'monsters_c_scarecrow_chest', cat: 'monsters_c', title: 'The Scarecrow King, chest', note: 'close on the ripped chest and the crows living in it', stage: FIELD, post: POST_F,
   build() { const { g, k, env } = scarecrowScene(); return { obj: g, cam: { pos: [1.4, 3.3, 4.2], target: [0, 3.5, 0.2], fov: 34, keyDist: 6 }, update: skUpd(k, env, (t) => ({ ...SCARECROW_POSES.idle(t), peek: 1 })) }; } });
 
-// (other monsters appended below)
+
+// =====================================================================  THE MOTH SAINT
+const NAVE = { ...NIGHT.moon, keyI: 2.4, hemiI: 0.6, fillI: 0.6, rimI: 2.6, env: 0.25, groundR: 120, fog: [0x121a2a, 14, 90], shadow: { extent: 12, size: 2048 } };
+const POST_M = { ...GRADE.moon, vignette: 0.5, grain: 0.05 };
+const mothScene = ({ lamp = true } = {}) => { const g = new THREE.Group(); road(g, 120, 40); village(g, 11, { rMin: 28, rMax: 70, n: 14, skip: (x, z) => z > 18 && Math.abs(x) < 30 });
+  const m = makeMothSaint({ seed: 31 }); g.add(m.root);
+  const fog = fogCards({ count: 20, area: [40, 30], y: [0.2, 2.4], size: 9, opacity: 0.2, seed: 8, color: 0x8a9ab4 }); g.add(fog);
+  const bk = new THREE.PointLight(0xa8c0ff, 160, 22, 2); bk.position.set(3, 6.5, -6); g.add(bk);                          // moon rim: separates the pale fur and wings from the dark
+  let cone = null; if (lamp) { lampPost(g, -4.6, -1.8, 0xffc880); const pl = new THREE.PointLight(0xffb870, 70, 14, 2); pl.position.set(-4.6, 6.6, -1.4); g.add(pl); cone = lightCone({ length: 6.5, radius: 2.4, intensity: 0.4, color: 0xffc080 }); cone.position.set(-4.6, 7.1, -1.8); g.add(cone); }
+  return { g, m, fog, cone }; };
+const mothUpd = (S, poseFn) => (t, cam) => { S.m.pose(poseFn(t)); S.m.update(t); S.fog.userData.update(t, cam); if (S.cone) S.cone.userData.update(t); };
+ITEMS.push({ id: 'monsters_c_moth_hero', cat: 'monsters_c', title: 'The Moth Saint', note: 'makeMothSaint() ~4.2 m hovering fur-robed saint: eye-spot moth wings, ring of baby teeth for a halo, feathered antennae, loom pose', stage: NAVE, post: POST_M,
+  build() { const S = mothScene(); return { obj: S.g, cam: { pos: [0.3, 1.5, 11.5], target: [0, 2.6, 0], fov: 46, keyDist: 10 }, update: mothUpd(S, MOTH_POSES.loom) }; } });
+ITEMS.push({ id: 'monsters_c_moth_scale', cat: 'monsters_c', title: 'The Moth Saint, scale shot', note: 'R6 hero (1.95 m) on the road looking up at it', stage: NAVE, post: POST_M,
+  build() { const S = mothScene(); const h = hero(1.7, 4.2, Math.PI + 0.5, 'frozen'); S.g.add(h.root);
+    return { obj: S.g, cam: { pos: [-4.4, 1.0, 11.5], target: [0.6, 2.5, 1.6], fov: 52, keyDist: 10 }, update: mothUpd(S, MOTH_POSES.idle) }; } });
+ITEMS.push({ id: 'monsters_c_moth_face', cat: 'monsters_c', title: 'The Moth Saint, face', note: 'serene closed-eyed wax face, a smile full of baby teeth, antennae, the teeth halo behind', stage: NAVE, post: POST_M,
+  build() { const S = mothScene(); return { obj: S.g, cam: { pos: [1.0, 3.9, 3.4], target: [0, 3.75, 0.2], fov: 30, keyDist: 6 }, update: mothUpd(S, (t) => ({ ...MOTH_POSES.idle(t), hx: 0.22, hz: 0.12, jaw: 0.1 })) }; } });
+ITEMS.push({ id: 'monsters_c_moth_reach', cat: 'monsters_c', title: 'The Moth Saint, reach', note: 'a long pale hand reaching down at someone frozen on the road', stage: NAVE, post: POST_M,
+  build() { const S = mothScene(); const v = hero(-0.2, 3.6, Math.PI - 0.1, 'cower'); S.g.add(v.root);
+    return { obj: S.g, cam: { pos: [-3.4, 1.2, 8.4], target: [0, 2.3, 1.6], fov: 52, keyDist: 10 }, update: mothUpd(S, MOTH_POSES.reach) }; } });
+ITEMS.push({ id: 'monsters_c_moth_bless', cat: 'monsters_c', title: 'The Moth Saint, bless', note: 'signature: arms raised, eyes open on gold rings, proboscis unrolling from the smile', stage: NAVE, post: POST_M,
+  build() { const S = mothScene(); return { obj: S.g, cam: { pos: [0.6, 2.9, 7.4], target: [0, 3.0, 0], fov: 44, keyDist: 8 }, update: mothUpd(S, (t) => MOTH_POSES.bless(t + 3.8)) }; } });
+ITEMS.push({ id: 'monsters_c_moth_wing', cat: 'monsters_c', title: 'The Moth Saint, wing', note: 'close on a hindwing: the staring eye spot, powdery scales, frayed edge', stage: NAVE, post: POST_M,
+  build() { const S = mothScene({ lamp: false }); return { obj: S.g, cam: { pos: [3.6, 2.8, 5.2], target: [1.9, 2.4, -0.4], fov: 36, keyDist: 6 }, update: mothUpd(S, (t) => ({ ...MOTH_POSES.loom(t), wo: 1 })) }; } });

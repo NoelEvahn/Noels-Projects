@@ -180,12 +180,12 @@ export function heroHouse(o = {}) {
     for (const sx of [-1, 1]) { const b = new THREE.Group(); b.position.set(-1.35 + sx * 0.08, 0, 0.9); b.rotation.y = 0.5 * sx; P.add(b); B(b, [0.12, 0.2, 0.28], [0, 0.1, 0], new THREE.MeshStandardMaterial({ color: 0x1e1a14, roughness: 0.7 }), { tile: 1 }); }
     // porch light (wall lamp) + hanging planter + chair
     const lamp = new THREE.Group(); lamp.position.set(1.15, 2.2, -0.0); P.add(lamp); B(lamp, [0.12, 0.2, 0.1], [0, 0, 0.06], m.dark, { tile: 1 });
-    const lm = new THREE.MeshStandardMaterial({ color: 0, emissive: 0xffb866, emissiveIntensity: 3.2, toneMapped: false }); const bulb = sphM(lamp, 0.075, lm, [0, -0.02, 0.2], { w: 10, h: 8 }); const hl = halo(0xffb060, 1.6, 0.9); hl.position.set(0, -0.02, 0.25); lamp.add(hl);
-    const cone = lightCone({ length: 2.4, radius: 1.5, color: 0xffb060, intensity: 0.45, apex: 0.12 }); cone.position.set(0, -0.15, 0.2); lamp.add(cone);
+    const lm = new THREE.MeshStandardMaterial({ color: 0, emissive: 0xffb866, emissiveIntensity: 1.8, toneMapped: false }); const bulb = sphM(lamp, 0.075, lm, [0, -0.02, 0.2], { w: 10, h: 8 }); const hl = halo(0xffb060, 0.7, 0.5); hl.position.set(0, -0.02, 0.25); lamp.add(hl);
+    const cone = lightCone({ length: 2.4, radius: 1.5, color: 0xffb060, intensity: 0.16, apex: 0.12 }); cone.position.set(0, -0.15, 0.2); lamp.add(cone);
     const pl = new THREE.PointLight(0xffa850, 9, 9, 1.6); pl.position.set(1.15, 2.05, 0.5); P.add(pl); lights.porch = pl;
-    const spill = new THREE.SpotLight(0xffa850, 40, 12, 0.42, 0.6, 1.4); spill.position.set(0.9, 2.0, 1.4); spill.target.position.set(0, 1.3, -1.6); P.add(spill, spill.target); lights.porchSpill = spill;
+    const spill = new THREE.SpotLight(0xffd0a0, 26, 12, 0.5, 0.7, 1.4); spill.position.set(0.9, 2.1, 2.2); spill.target.position.set(0, 0.9, -0.3); P.add(spill, spill.target); lights.porchSpill = spill;
     const poolP = lightPool(0xffa850, 2.2, 0.6, 0.015); poolP.position.set(0.5, 0, 1.2); P.add(poolP);
-    const moth = ptex; ups.push((t) => { const f = flicker(t, { seed: 3, rate: 5, depth: 0.1, drop: 0.05, dropRate: 2.3, dropLen: 0.4 }); lm.emissiveIntensity = 3.2 * f; pl.intensity = 9 * f; spill.intensity = 40 * f; cone.userData.update(t); cone.material.uniforms.uK.value = 0.45 * f; hl.material.opacity = 0.5 + 0.5 * f; poolP.material.opacity = 0.5 + 0.5 * f; if (lights.transom) lights.transom.userData.mat.emissiveIntensity = 2.2 * (0.3 + 0.7 * f); });
+    const moth = ptex; ups.push((t) => { const f = flicker(t, { seed: 3, rate: 5, depth: 0.1, drop: 0.05, dropRate: 2.3, dropLen: 0.4 }); lm.emissiveIntensity = 1.8 * f; pl.intensity = 9 * f; spill.intensity = 26 * f; cone.userData.update(t); cone.material.uniforms.uK.value = 0.16 * f; hl.material.opacity = 0.35 + 0.3 * f; poolP.material.opacity = 0.5 + 0.5 * f; if (lights.transom) lights.transom.userData.mat.emissiveIntensity = 1.3 * (0.3 + 0.7 * f); });
     // wind chime
     const ch = new THREE.Group(); ch.position.set(-1.3, 2.62, 1.8); P.add(ch); for (let i = 0; i < 5; i++) { const a = i / 5 * TAU; cylM(ch, 0.008, 0.008, 0.25 + 0.06 * (i % 3), 5, m.metal, [Math.cos(a) * 0.05, -0.2 - 0.03 * (i % 3), Math.sin(a) * 0.05], { cast: false }); } cylM(ch, 0.06, 0.06, 0.012, 10, m.porch, [0, -0.04, 0], { cast: false }); ups.push((t) => { ch.rotation.z = Math.sin(t * 1.9) * 0.1; ch.rotation.x = Math.sin(t * 1.3 + 1) * 0.08; });
     // rocking chair (a dark silhouette on the porch)
@@ -198,7 +198,8 @@ export function heroHouse(o = {}) {
   out.tvOn = tvOn; if (interior) furnish(out, o);
   // placeholder front door (stand-in; the real door unit replaces it)
   if (placeholderDoor) { const d = new THREE.Group(); d.position.set(0, 0, -0.12); g.add(d); const hg = new THREE.Group(); hg.position.set(-0.5, 0, 0); hg.rotation.y = -doorOpen; d.add(hg);
-    const lf = M(hg, wbox(1.0, 2.15, 0.06, 1.2, [0, 0, 0]), m.door, [0.5, 1.075, 0], [0, 0, 0], { cast: true }); for (const yy of [0.55, 1.62]) { B(hg, [0.7, yy < 1 ? 0.8 : 0.6, 0.02], [0.5, yy, 0.035], m.wood, { tile: 1, cast: false }); B(hg, [0.7, yy < 1 ? 0.8 : 0.6, 0.02], [0.5, yy, -0.035], m.wood, { tile: 1, cast: false }); }
+    const dp = new THREE.MeshBasicMaterial({ color: 0xff00ff });
+    const lf = M(hg, wbox(1.0, 2.15, 0.06, 1.2, [0, 0, 0]), dp, [0.5, 1.075, 0], [0, 0, 0], { cast: true }); for (const yy of [0.55, 1.62]) { B(hg, [0.7, yy < 1 ? 0.8 : 0.6, 0.02], [0.5, yy, 0.035], dp, { tile: 1, cast: false }); B(hg, [0.7, yy < 1 ? 0.8 : 0.6, 0.02], [0.5, yy, -0.035], dp, { tile: 1, cast: false }); }
     sphM(hg, 0.04, m.brass, [0.9, 1.05, 0.06], { w: 8, h: 6 }); sphM(hg, 0.04, m.brass, [0.9, 1.05, -0.06], { w: 8, h: 6 }); const kn = new THREE.Mesh(new THREE.TorusGeometry(0.05, 0.01, 6, 14), m.brass); kn.position.set(0.5, 1.6, 0.06); hg.add(kn);
     const ge = new THREE.Mesh(new THREE.PlaneGeometry(0.88, 0.014), new THREE.MeshBasicMaterial({ color: 0xffb060, toneMapped: false, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false })); ge.rotation.x = -Math.PI / 2; ge.position.set(0, 0.012, -0.3); g.add(ge); ups.push((t) => { ge.material.opacity = 0.55 + 0.35 * flicker(t, { seed: 3, rate: 5, depth: 0.2 }); });
     out.placeholderDoor = d; }
@@ -218,7 +219,7 @@ export const INTERIOR_CAMS = {
   hall: { pos: [0.3, 1.55, -0.55], target: [-0.1, 1.35, -8.0], fov: 66, keyDist: 18 },
   hall_door: { pos: [0.15, 1.5, -7.6], target: [0, 1.3, 0], fov: 54, keyDist: 18 },
   stairs_up: { pos: [0.3, 1.15, -0.6], target: [-0.8, 3.4, -5.2], fov: 72, keyDist: 18 },
-  stairs_down: { pos: [-0.95, 4.4, -5.6], target: [-0.95, 0.8, -1.4], fov: 72, keyDist: 18 },
+  stairs_down: { pos: [-0.8, 4.45, -5.65], target: [-0.95, 2.55, -1.6], fov: 55, keyDist: 18 },
   kitchen_fridge: { pos: [2.0, 1.5, -2.5], target: [4.3, 1.0, -5.4], fov: 68, keyDist: 18 },
   kitchen_sink: { pos: [3.3, 1.5, -5.9], target: [3.3, 1.2, 0], fov: 62, keyDist: 18 },
   living_window: { pos: [-3.3, 1.5, -6.0], target: [-3.2, 1.3, 0], fov: 62, keyDist: 18 },
@@ -256,7 +257,7 @@ function furnish(h, o) {
   const emis = (c, k) => new THREE.MeshStandardMaterial({ color: 0x000000, emissive: c, emissiveIntensity: k, toneMapped: false });
   const cloth = (c, dirt = 0.5) => S('cloth', { color: c, dark: shade(c, 0.35), dirt, size: 128 });
   // =========================== STAIRS ===========================
-  { const n = 14, run = 4.0 / n, rise = F2 / n, x0 = -1.33, x1 = -0.4, w = x1 - x0, wd = S('wood', { color: 0x6a4a30, dark: 0x20120a, size: 256 }), car = cloth(0x5a2228, 0.7);
+  { const n = 14, run = 4.0 / n, rise = F2 / n, x0 = -1.33, x1 = -0.4, w = x1 - x0, wd = S('wood', { color: 0x6a4a30, dark: 0x20120a, size: 256 }), car = cloth(0x9a3a44, 0.3);
     for (let i = 0; i < n; i++) { const top = rise * (i + 1), zc = -1.2 - run * (i + 0.5);
       B(g, [w, top, run], [x0 + w / 2, top / 2, zc], wd, { tile: 1.2, cast: true });                      // solid block step
       B(g, [w + 0.0, 0.035, run + 0.04], [x0 + w / 2, top + 0.0, zc + 0.02], m.floorHall, { tile: 2.4, cast: true });   // tread board with nosing
@@ -336,7 +337,7 @@ function furnish(h, o) {
   h.fills = [];
   const fill = (c, k, d, x, y, z, dec = 1.5, fl = null) => { const l = new THREE.PointLight(c, 0, d, dec); l.position.set(x, y, z); g.add(l); h.fills.push({ l, k, fl }); return l; };
   const cool = 0x7a92d0, moon = 0x8aa4e0;
-  fill(cool, 3.2, 6.5, 0.45, 1.5, -3.6); fill(cool, 2.4, 6.5, -0.2, 1.5, -7.3); fill(0x8a6a58, 4.0, 4.5, 0.2, 0.8, -5.0); fill(0x8a6a50, 12, 4.6, 0.5, 0.9, -1.7); fill(0x7a6458, 8, 4.6, 0.1, 0.9, -3.3);       // hall: blue wash, plus a faint warm bounce off the runner
+  fill(0xff9a60, 10, 5.5, -0.9, 0.5, -1.0); fill(0xffb080, 7, 5.5, -0.9, 2.0, -2.6); fill(cool, 3.2, 6.5, 0.45, 1.5, -3.6); fill(cool, 2.4, 6.5, -0.2, 1.5, -7.3); fill(0x8a6a58, 4.0, 4.5, 0.2, 0.8, -5.0); fill(0x8a6a50, 12, 4.6, 0.5, 0.9, -1.7); fill(0x7a6458, 8, 4.6, 0.1, 0.9, -3.3);       // hall: blue wash, plus a faint warm bounce off the runner
   fill(0x7a8ab8, 2.2, 5, 0.2, F2 + 0.6, -5.0); fill(cool, 3.6, 6.5, -0.2, F2 + 1.5, -2.4); fill(cool, 2.6, 6.5, 0.5, F2 + 1.5, -6.3);                                       // up hall
   fill(moon, 5.5, 8.5, -2.5, 1.7, -2.2); fill(0x5a4a7a, 2.4, 5.5, -3.2, 0.6, -5.2);                                          // living: moon through the window + a violet low fill
   fill(0x9ab0cf, 4.2, 8, 3.4, 1.7, -2.0, 1.5); fill(0x7a6a50, 1.4, 4.5, 3.1, 0.7, -4.4);                                      // kitchen
@@ -400,7 +401,8 @@ function buildKitchen(h, K) {
 }
 function buildBedroom(h, K) {
   const { D, L_, blk, cloth, light, emis } = K, g = h.obj, m = h.mats, ups = h.ups, lights = h.lights, Y = F2;
-  const bd = D(bed({ size: 'single', color: 0x34486a, frame: 0x4a3626, seed: 3, pillows: 2, messy: 1, headboard: 'panel' }), { dark: 0.55, desat: 0.3 }); L_(bd, -3.7, Y, -3.1, Math.PI / 2);
+  const bd0 = bed({ size: 'single', color: 0x34486a, frame: 0x4a3626, seed: 3, pillows: 2, messy: 0.3, headboard: 'panel' }); { const fold = new THREE.Color(shade(0x34486a, 0.82)).getHex(), one = new THREE.MeshStandardMaterial({ color: 0x34486a, roughness: 0.95 }); bd0.traverse((n) => { if (n.isMesh && n.material && n.material.color && n.material.color.getHex() === fold) n.material = one; }); }   // one duvet colour, not two
+  const bd = D(bd0, { dark: 0.55, desat: 0.3 }); L_(bd, -3.7, Y, -3.1, Math.PI / 2);
   const ns = D(nightstand({ color: 0x4a3626 })); L_(ns, -4.45, Y, -1.95, Math.PI / 2);
   // glowing phone + red alarm clock on the nightstand
   { const ph = new THREE.Group(); ph.position.set(-4.4, Y + 0.56, -2.05); ph.rotation.y = 0.5; g.add(ph); B(ph, [0.075, 0.01, 0.15], [0, 0, 0], blk(0x0c0c10, 0.3), { tile: 0.2 });
@@ -419,14 +421,14 @@ function buildBedroom(h, K) {
   // wardrobe, door ajar black inside
   const wd = D(wardrobe({ w: 1.2, h: 2.0, d: 0.55, color: 0x4a3a2c, open: 0.28, seed: 2 }), { dark: 0.5 }); L_(wd, -1.75, Y, -2.6, -Math.PI / 2);
   // posters + frames
-  [[-4.73, Y + 1.7, -3.1, Math.PI / 2, 0.6, 0.8, 'rocket'], [-4.73, Y + 1.5, -4.4, Math.PI / 2, 0.5, 0.7, 'rocket']].forEach(([x, y, z, ry, w, hh, k], i) => { const p = D(poster(w, hh, { kind: i ? 'cat' : 'rocket', seed: i + 2 }), { dark: 0.55 }); p.position.set(x, y, z); p.rotation.y = ry; g.add(p); });
+  [[-4.73, Y + 1.7, -2.45, Math.PI / 2, 0.6, 0.8, 'rocket'], [-4.73, Y + 1.5, -5.1, Math.PI / 2, 0.5, 0.7, 'rocket']].forEach(([x, y, z, ry, w, hh, k], i) => { const p = D(poster(w, hh, { kind: i ? 'cat' : 'rocket', seed: i + 2 }), { dark: 0.55 }); p.position.set(x, y, z); p.rotation.y = ry; g.add(p); });
   { const f = frame(0.25, 0.32, 2); f.position.set(-3.4, Y + 1.6, -6.42); g.add(f); }
   const cu = D(curtains(2.0, 1.85, 0x2a3450, { sway: 0.04, tied: true }), { dark: 0.55, desat: 0.2 }); cu.position.set(-3.2, TOP - 0.1, -0.34); g.add(cu);
-  const cu2 = D(curtains(1.1, 1.5, 0x2a3450, { sway: 0.03, tied: true }), { dark: 0.55 }); cu2.position.set(-4.7, TOP - 0.2, -3.8); cu2.rotation.y = Math.PI / 2; g.add(cu2);
+  const cu2 = D(curtains(1.5, 1.6, 0x2a3450, { sway: 0.03, tied: true }), { dark: 0.55 }); cu2.position.set(-4.7, TOP - 0.2, -3.8); cu2.rotation.y = Math.PI / 2; g.add(cu2);
   ceilingLamp(g, m, -3.1, TOP, -3.3, { seed: 9, shade: 0x8a9ab0 });
   // floor mess: sneakers, backpack, clothes, console + controller
   for (let i = 0; i < 2; i++) { const sh = new THREE.Group(); sh.position.set(-2.3 - i * 0.25, Y + 0.05, -1.4 - i * 0.2); sh.rotation.y = 0.4 + i * 2.2; g.add(sh); B(sh, [0.11, 0.1, 0.28], [0, 0, 0], blk(0xe6e2da, 0.85), { tile: 1 }); B(sh, [0.12, 0.03, 0.3], [0, -0.04, 0], blk(0x1a1a20), { tile: 1 }); }
-  { const bp = new THREE.Group(); bp.position.set(-2.1, Y + 0.22, -4.6); bp.rotation.set(0.1, 0.8, 0.3); g.add(bp); B(bp, [0.32, 0.44, 0.17], [0, 0, 0], cloth(0x2a3a5a, 0.6), { tile: 0.5 }); B(bp, [0.26, 0.16, 0.05], [0, -0.06, 0.1], cloth(0x1e2a42, 0.6), { tile: 0.5 }); }
+  { const bp = new THREE.Group(); bp.position.set(-1.95, Y + 0.22, -4.0); bp.rotation.set(0.1, 0.8, 0.3); g.add(bp); B(bp, [0.32, 0.44, 0.17], [0, 0, 0], cloth(0x2a3a5a, 0.6), { tile: 0.5 }); B(bp, [0.26, 0.16, 0.05], [0, -0.06, 0.1], cloth(0x1e2a42, 0.6), { tile: 0.5 }); }
   { const cl = new THREE.Group(); cl.position.set(-2.6, Y + 0.06, -3.4); g.add(cl); for (let i = 0; i < 5; i++) { const b = B(cl, [0.3 + 0.1 * (i % 2), 0.05, 0.25], [i * 0.04 - 0.08, i * 0.045, (i % 2) * 0.05], cloth([0x8a1c20, 0x2a3a5a, 0x444, 0x6a6a5a, 0xaa9a6a][i], 0.5), { tile: 0.4 }); b.rotation.y = i * 0.9; } }
   B(g, [2.0, 0.014, 1.5], [-3.2, Y + 0.008, -3.8], cloth(0x3a3a4a, 0.7), { tile: 1.0, cast: false });
   { const bh = new THREE.Group(); bh.position.set(-2.55, Y + 0.76, -5.25); g.add(bh); }

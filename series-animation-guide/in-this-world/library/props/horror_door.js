@@ -219,11 +219,11 @@ export function shoePile(kind = 'family', { seed = 3 } = {}) {
     // a lone sock beside it
     add(g, rbox(0.075, 0.05, 0.2, 0.02), mat(0x9a968c, { rough: 1 }), [0.22, 0.027, 0.08], [0, 0.5, 0]);
   } else {
-    put(boot(1), -0.5, -0.02, 0.25); put(boot(2), -0.26, 0.0, 0.04);
-    put(shoe({ kind: 'flat', color: 0xb84a6a, sole: 0x3a2a30, size: 1.0, seed: 3 }), 0.0, 0.14, -0.3); put(shoe({ kind: 'flat', color: 0xb84a6a, sole: 0x3a2a30, size: 1.0, seed: 5 }), 0.2, 0.1, 0.5);
-    put(shoe({ kind: 'sneaker', color: 0xf0f0ec, sole: 0xe0ddd0, dirt: 0.4, seed: 6 }), 0.62, -0.1, 0.3);
-    put(shoe({ kind: 'sneaker', color: 0xf0f0ec, sole: 0xe0ddd0, dirt: 0.4, seed: 7 }), 0.46, 0.3, 2.4, { rz: Math.PI * 0.5, y: 0.1 });   // on its side
-    put(shoe({ kind: 'child', color: 0xe02a2a, sole: 0xf0ece0, untied: true, seed: 8, dirt: 0.6 }), -0.12, -0.28, 0.9);                      // the kid's: only one left
+    put(boot(1), -0.6, -0.13, 0.12); put(boot(2), -0.5, 0.15, -0.2);
+    put(shoe({ kind: 'flat', color: 0xb84a6a, sole: 0x3a2a30, size: 1.0, seed: 3 }), -0.02, 0.2, -0.3); put(shoe({ kind: 'flat', color: 0xb84a6a, sole: 0x3a2a30, size: 1.0, seed: 5 }), 0.12, -0.05, 0.5);
+    put(shoe({ kind: 'sneaker', color: 0xe4e0d4, sole: 0xd0cdc0, dirt: 0.4, seed: 6 }), 0.62, -0.2, 0.2);
+    put(shoe({ kind: 'sneaker', color: 0xe4e0d4, sole: 0xd0cdc0, dirt: 0.4, seed: 7 }), 0.6, 0.2, 2.4, { rz: Math.PI * 0.5, y: 0.1 });   // on its side
+    put(shoe({ kind: 'child', color: 0xe02a2a, sole: 0xf0ece0, untied: true, seed: 8, dirt: 0.6 }), -0.18, -0.28, 0.9);                      // the kid's: only one left
   }
   return g;
 }

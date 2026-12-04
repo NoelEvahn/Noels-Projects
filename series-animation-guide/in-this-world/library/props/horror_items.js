@@ -42,17 +42,17 @@ reg('people_door_feet', 'Door: feet in the light gap', 'frontDoor({ feet: 1 }) �
 // ---------------------------------------------------------------- porch shoes
 const porch = (kind, title, note, cam) => reg('people_shoes_' + kind, title, note, NIGHT.moon, MOON, () => {
   const g = new THREE.Group();
-  const wall = new THREE.Mesh(new THREE.PlaneGeometry(6, 3), surface('brick', { color: 0x8a4a38, dark: 0x3a1c14, repeat: [1, 1], seed: 4 })); wall.material.map.repeat.set(2, 1.4); wall.position.set(0, 1.5, -0.4); g.add(wall);
+  const wall = new THREE.Mesh(new THREE.PlaneGeometry(6, 3), surface('plaster', { color: 0x8a7a68, dark: 0x746858, stain: 0x5a5044, repeat: [1, 1], seed: 4, normal: 0.4 })); wall.material.map.repeat.set(2, 1.4); wall.position.set(0, 1.5, -0.4); g.add(wall);
   const stone = add(g, box(2.6, 0.12, 1.5), surface('concrete', { color: 0x8a867c, dark: 0x3a3834, repeat: [2, 1], seed: 6 }), [0, -0.06, 0.35]);
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(14, 10), surface('asphalt', { repeat: [4, 3] })); ground.rotation.x = -Math.PI / 2; ground.position.set(0, -0.13, 3.5); g.add(ground);
   const dm = doormat({ w: kind === 'family' ? 1.9 : kind === 'pair' ? 0.95 : 0.9, d: kind === 'family' ? 0.95 : 0.6 }); dm.position.set(kind === 'family' ? 0.1 : 0, 0, 0.18); dm.rotation.y = 0.04; g.add(dm);
   const pile = shoePile(kind); pile.position.set(kind === 'family' ? 0.1 : 0.0, 0.026, 0.28); g.add(pile);
-  g.add(pointLight(0xffc880, 8, 8, [-0.9, 1.7, 1.0])); g.add(pointLight(0x9fb4ff, 5, 9, [1.6, 2.4, 2.2])); g.add(spotLight(0xfff0d8, 12, [0.0, 2.6, 1.6], [0.1, 0, 0.3], 0.6, 0.9, 8));
+  g.add(pointLight(0xffc880, 9, 8, [-0.9, 1.7, 1.0])); g.add(pointLight(0x9fb4ff, 4, 9, [1.6, 2.4, 2.2])); g.add(spotLight(0xffe4c0, 7, [0.0, 2.6, 1.6], [0.1, 0, 0.3], 0.6, 0.9, 8));
   const door = frontDoor({ wall: false, pattern: [], leak: 0.0 }); door.position.set(-1.5, 0, -0.3); door.scale.setScalar(0.0001); g.add(door);
   const lampG = new THREE.Group(); lampG.position.set(-1.1, 1.8, 0.2); g.add(lampG); lampG.add(new THREE.Mesh(new THREE.SphereGeometry(0.06, 12, 10), new THREE.MeshBasicMaterial({ color: 0xffd090, toneMapped: false }))); const hh = halo(0xffa850, 0.9, 1); lampG.add(hh);
   return { obj: g, cam };
 });
-porch('family', 'Porch: the family\'s shoes, left in a hurry', 'shoePile("family") — dad\'s boots, mum\'s flats, hero\'s sneakers (one on its side), the kid\'s red one alone', { pos: [0.1, 0.95, 2.3], target: [0.12, 0.1, 0.3], fov: 40 });
+porch('family', 'Porch: the family\'s shoes, left in a hurry', 'shoePile("family") — dad\'s boots, mum\'s flats, hero\'s sneakers (one on its side), the kid\'s red one alone', { pos: [0.15, 1.35, 1.95], target: [0.05, 0.05, 0.12], fov: 42 });
 porch('pair', 'Porch: one pair of boots', 'shoePile("pair") — dad\'s boots, side by side on the mat', { pos: [0.0, 0.85, 2.7], target: [0.0, 0.15, 0.26], fov: 34 });
 porch('child', 'Porch: a child\'s shoe', 'shoePile("child") — a small red sneaker on its side, lace trailing, one sock', { pos: [0.2, 0.75, 1.8], target: [0.05, 0.06, 0.28], fov: 34 });
 
@@ -149,7 +149,7 @@ reg('people_coffin', 'Coffin', 'coffin({ open: 0..1 }) — stepped lid with bras
   const cf = coffin({ open: 0.45 }); cf.rotation.y = 0.5; g.add(cf);
   const cl = candles({ n: 4, hMax: 0.32, spread: 0.14, light: true, seed: 3 }); cl.position.set(-0.85, 0, -0.9); const cl2 = candles({ n: 3, hMax: 0.3, spread: 0.1, light: false, saucer: false, seed: 4 }); cl2.position.set(0.8, 0, 0.9); g.add(cl, cl2);
   { const stand = add(g, cyl(0.04, 0.07, 0.95, 12), BRASSY(), [-0.85, 0.475, -0.9]); cl.position.y = 0.95; }
-  g.add(pointLight(0x7f9cff, 6, 8, [2.0, 3.0, 2.6])); g.add(pointLight(0xffb070, 4, 6, [-0.9, 1.5, 0.2])); g.add(spotLight(0xffd8b0, 10, [-1.2, 2.8, 1.5], [0, 0.4, 0], 0.5, 0.8, 6));
+  g.add(pointLight(0x7f9cff, 6, 8, [2.0, 3.0, 2.6])); g.add(pointLight(0xffb070, 4, 6, [-0.9, 1.5, 0.2])); g.add(spotLight(0xffd8b0, 22, [0.4, 2.8, 1.8], [0, 0.4, 0], 0.5, 0.8, 6)); g.add(pointLight(0xffc080, 6, 5, [0.6, 1.1, 1.4]));
   return { obj: g, cam: { pos: [1.7, 1.35, 2.5], target: [0.0, 0.4, 0.0], fov: 38 }, update: ups(cl, cl2) };
 });
 function BRASSY() { return surface('brass', { color: 0xb8923e, repeat: [1, 1], size: 128 }); }
@@ -176,20 +176,20 @@ reg('people_smile_tape', 'Smile tape', 'smileTape() — a grin and two eyes made
 // ---------------------------------------------------------------- kitchen
 const counter = (g) => {
   add(g, box(2.4, 0.04, 0.7), surface('concrete', { color: 0x9a968c, dark: 0x7a766c, repeat: [2, 1], seed: 5, normal: 0.3 }), [0, -0.02, 0.0]); add(g, box(2.4, 0.86, 0.66), mat(0x3a342c, { rough: 0.8 }), [0, -0.47, 0.0]);
-  const bs = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 0.7), surface('tile', { period: 1, color: 0xd8d4c6, dark: 0xb8b4a6, grout: 0x6a665c, repeat: [1, 1], seed: 3, size: 256, normal: 0.3 })); bs.material.map.repeat.set(5, 1.1); bs.position.set(0, 0.35, -0.351); bs.receiveShadow = true; g.add(bs);
+  const bs = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 0.7), surface('tile', { period: 1, color: 0xd8d4c6, dark: 0xb8b4a6, grout: 0x9a968a, repeat: [1, 1], seed: 3, size: 256, normal: 0.3, tint: 0xc0bcb0 })); bs.material.map.repeat.set(5, 1.1); bs.position.set(0, 0.35, -0.351); bs.receiveShadow = true; g.add(bs);
   const wl = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 1.6), surface('plaster', { color: 0xa0987f, dark: 0x847c68, stain: 0x6a6252, repeat: [1, 1], seed: 4, normal: 0.4 })); wl.position.set(0, 1.5, -0.352); g.add(wl);
 };
 reg('people_knife_block', 'Kitchen knife block (one missing)', 'knifeBlock({ missing:[3] }) + chefKnife() — an empty slot, a knife somewhere else', NIGHT.interior, PP, () => {
   const g = new THREE.Group(); counter(g);
   const kb = knifeBlock(); kb.position.set(-0.1, 0, -0.05); g.add(kb);
   const kn = chefKnife(); kn.position.set(0.24, 0.003, 0.14); kn.rotation.y = 0.25; g.add(kn);
-  g.add(pointLight(0xffc888, 3.5, 4, [-0.7, 0.8, 0.8])); g.add(pointLight(0x8aa0ff, 2.5, 5, [1.0, 1.0, 1.0]));
-  g.add(spotLight(0xffe0b8, 8, [-0.5, 1.2, 0.9], [-0.02, 0.15, 0.0], 0.45, 0.8, 4));
+  g.add(pointLight(0xffc888, 1.8, 4, [-0.7, 0.8, 0.8])); g.add(pointLight(0x8aa0ff, 1.5, 5, [1.0, 1.0, 1.0]));
+  g.add(spotLight(0xffe0b8, 4, [-0.5, 1.2, 0.9], [-0.02, 0.15, 0.0], 0.45, 0.8, 4));
   return { obj: g, cam: { pos: [0.32, 0.38, 0.8], target: [0.0, 0.14, 0.02], fov: 38 } };
 });
 reg('people_tap', 'Dripping tap', 'drippingTap({ rate }) — a drop swells, falls and rings the water (update(t) closed form)', NIGHT.interior, PP, () => {
   const g = new THREE.Group(); const tp = drippingTap(); g.add(tp); const cnt = box(2.0, 0.04, 0.7); add(g, cnt, surface('concrete', { color: 0x8a867c, dark: 0x3a3834, repeat: [2, 1], seed: 5 }), [0, -0.062, 0.0]).visible = false;
-  g.add(pointLight(0xffb070, 3.0, 4, [-0.7, 0.7, 0.8])); g.add(pointLight(0x8aa0ff, 3.0, 5, [0.9, 1.0, 0.7]));
+  g.add(pointLight(0xffb070, 3.0, 4, [-0.7, 0.7, 0.8])); g.add(pointLight(0x8aa0ff, 1.5, 5, [0.5, 1.4, 0.2]));
   return { obj: g, cam: { pos: [0.34, 0.38, 0.62], target: [0.0, 0.08, -0.04], fov: 38 }, update: ups(tp) };
 });
 
