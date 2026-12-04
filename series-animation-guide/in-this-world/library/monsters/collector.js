@@ -134,12 +134,12 @@ function shoeGeos() {
 function faceTex() {
   return canvasTex(512, 512, (g, w, h) => {
     const r = rng(31), X = (ux) => (0.5 + ux * 0.5) * w, Y = (uy) => (0.5 - uy * 0.5) * h;
-    g.fillStyle = '#aaa596'; g.fillRect(0, 0, w, h);
+    g.fillStyle = '#929a86'; g.fillRect(0, 0, w, h);
     for (let i = 0; i < 260; i++) { const a = r() < 0.5; g.fillStyle = a ? `rgba(120,110,100,${0.03 + r() * 0.06})` : `rgba(235,228,212,${0.04 + r() * 0.07})`; g.beginPath(); g.ellipse(r() * w, r() * h, 8 + r() * 36, 6 + r() * 26, r() * 3, 0, 7); g.fill(); }
     // bruised, sunken rings round the sockets and the mouth, grey-blue veins at the temples
-    for (const sg of [-1, 1]) { const gr = g.createRadialGradient(X(sg * 0.4), Y(0.2), 4, X(sg * 0.4), Y(0.2), 80); gr.addColorStop(0, 'rgba(40,30,44,0.8)'); gr.addColorStop(0.6, 'rgba(70,52,66,0.4)'); gr.addColorStop(1, 'rgba(70,52,66,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+    for (const sg of [-1, 1]) { const gr = g.createRadialGradient(X(sg * 0.4), Y(0.06), 4, X(sg * 0.4), Y(0.06), 90); gr.addColorStop(0, 'rgba(40,30,44,0.8)'); gr.addColorStop(0.6, 'rgba(70,52,66,0.4)'); gr.addColorStop(1, 'rgba(70,52,66,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
       g.strokeStyle = 'rgba(70,84,110,0.5)'; g.lineWidth = 1.5; for (let k = 0; k < 7; k++) { let x = X(sg * (0.7 + r() * 0.2)), y = Y(0.45 + r() * 0.2); g.beginPath(); g.moveTo(x, y); for (let j = 0; j < 6; j++) { x += sg * (-8 + r() * 14); y += 8 + r() * 12; g.lineTo(x, y); } g.stroke(); } }
-    const lg = g.createLinearGradient(0, Y(-0.4), 0, Y(-0.72)); lg.addColorStop(0, 'rgba(90,50,50,0)'); lg.addColorStop(0.5, 'rgba(90,50,50,0.35)'); lg.addColorStop(1, 'rgba(90,50,50,0)'); g.fillStyle = lg; g.fillRect(0, Y(-0.4), w, Y(-0.72) - Y(-0.4));
+    const lg = g.createLinearGradient(0, Y(-0.4), 0, Y(-0.8)); lg.addColorStop(0, 'rgba(90,50,50,0)'); lg.addColorStop(0.5, 'rgba(90,50,50,0.35)'); lg.addColorStop(1, 'rgba(90,50,50,0)'); g.fillStyle = lg; g.fillRect(0, Y(-0.4), w, Y(-0.8) - Y(-0.4));
     g.fillStyle = 'rgba(60,45,40,0.18)'; for (let i = 0; i < 700; i++) g.fillRect(r() * w, r() * h, 1.5, 1.5);       // pores
     g.strokeStyle = 'rgba(60,45,45,0.4)'; g.lineWidth = 1; for (let k = 0; k < 18; k++) { let x = r() * w, y = h * 0.35 + r() * h * 0.4; g.beginPath(); g.moveTo(x, y); g.lineTo(x + (r() - 0.5) * 30, y + (r() - 0.5) * 30); g.stroke(); }
   });
@@ -247,43 +247,39 @@ export function makeCollector(opts = {}) {
   { const peak = put(head, new THREE.ConeGeometry(0.2, 0.55, 12), hood.material, 0, 1.05, -0.38, -2.0); peak.scale.set(1, 1, 0.8); }
   for (const sg of [1, -1]) { const ph = PI / 2 + sg * 0.62, cp = []; for (let k = 0; k <= 24; k++) { const th = 0.06 + (k / 24) * (PI - 0.7); cp.push(new THREE.Vector3(-cos(ph) * sin(th) * 0.6, 0.42 + cos(th) * 0.72, -0.02 + sin(ph) * sin(th) * 0.66)); }
     put(head, new THREE.TubeGeometry(new THREE.CatmullRomCurve3(cp), 40, 0.04, 6), hood.material); }
-  // face: a gaunt, sculpted skull-face (sunken sockets, hollow cheeks, long nose, mouth sewn shut), eyes are glossy black beads like a spider's
-  const FS = [0.205, 0.44, 0.17], FC = [0, 0.4, 0.14];
+  // face: a child's face, stretched wrong: round, sunken cheeks, huge empty black eye holes, a small round mouth held open, a lank fringe
+  const FS = [0.215, 0.34, 0.17], FC = [0, 0.33, 0.15];
   const dent = (x, y, x0, y0, rx, ry) => Math.exp(-(((x - x0) / rx) ** 2 + ((y - y0) / ry) ** 2));
-  const faceF = (ux, uy) => {                                    // radial factor + ambient occlusion at a unit-sphere face point
+  const faceF = (ux, uy) => {
     const ax = Math.abs(ux);
-    const sock = dent(ax, uy, 0.4, 0.2, 0.22, 0.17), cheek = dent(ax, uy, 0.5, -0.3, 0.24, 0.22), brow = dent(ax, uy, 0.36, 0.42, 0.28, 0.07), nose = dent(ux, uy, 0, -0.02, 0.07, 0.3), nostril = dent(ax, uy, 0.1, -0.24, 0.06, 0.05),
-      mouth = dent(ux, uy, 0, -0.4 - 0.05 * (ux / 0.8) ** 2, 0.8, 0.035), chin = dent(ux, uy, 0, -0.84, 0.3, 0.1), temple = dent(ax, uy, 0.85, 0.3, 0.14, 0.3);
-    return { f: 1 - 0.55 * sock - 0.2 * cheek + 0.08 * brow + 0.3 * nose - 0.1 * nostril - 0.05 * mouth + 0.06 * chin - 0.06 * temple, ao: 1 - 0.9 * sock - 0.5 * cheek - 0.5 * nostril - 0.6 * mouth - 0.25 * temple + 0.1 * brow };
+    const sock = dent(ax, uy, 0.4, 0.06, 0.25, 0.22), cheek = dent(ax, uy, 0.5, -0.4, 0.24, 0.2), brow = dent(ax, uy, 0.38, 0.38, 0.3, 0.07), nose = dent(ux, uy, 0, -0.2, 0.08, 0.14),
+      mouth = dent(ux, uy, 0, -0.56, 0.1, 0.12), temple = dent(ax, uy, 0.85, 0.3, 0.14, 0.3), fore = dent(ux, uy, 0, 0.55, 0.5, 0.3);
+    return { f: 1 - 0.5 * sock - 0.18 * cheek + 0.1 * brow + 0.1 * nose - 0.2 * mouth - 0.05 * temple + 0.06 * fore, ao: 1 - 0.95 * sock - 0.45 * cheek - 0.8 * mouth - 0.25 * temple + 0.1 * brow };
   };
-  const faceG = new THREE.SphereGeometry(1, 80, 64); { const p = faceG.attributes.position, cl = new Float32Array(p.count * 3);
+  const faceG = new THREE.SphereGeometry(1, 80, 64); { const p = faceG.attributes.position, cl = new Float32Array(p.count * 3), uv = faceG.attributes.uv;
     for (let i = 0; i < p.count; i++) { let x = p.getX(i), y = p.getY(i), z = p.getZ(i); let f = 1, ao = 1; if (z > 0) { const q = faceF(x, y), w = smooth(clamp(z / 0.35, 0, 1)); f = 1 + (q.f - 1) * w; ao = 1 + (q.ao - 1) * w; }
-      const tp = 1 - 0.38 * Math.pow(clamp(-y, 0, 1), 1.4); p.setXYZ(i, x * f * FS[0] * tp, y * f * FS[1], z * f * FS[2] * (0.75 + 0.25 * tp)); cl[i * 3] = cl[i * 3 + 1] = cl[i * 3 + 2] = clamp(0.12 + 0.9 * ao, 0.1, 1.0); }
-    faceG.setAttribute('color', new THREE.BufferAttribute(cl, 3)); { const uv = faceG.attributes.uv; for (let i = 0; i < p.count; i++) uv.setXY(i, 0.5 + p.getX(i) / FS[0] / 2 / (1 - 0.38 * Math.pow(clamp(-p.getY(i) / FS[1], 0, 1), 1.4)) * 1.0, 0.5 + p.getY(i) / FS[1] / 2); } faceG.computeVertexNormals(); }
-  const faceMat = new THREE.MeshStandardMaterial({ map: faceTex(), vertexColors: true, roughness: 0.78, metalness: 0 });
+      p.setXYZ(i, x * f * FS[0], y * f * FS[1], z * f * FS[2]); cl[i * 3] = cl[i * 3 + 1] = cl[i * 3 + 2] = clamp(0.1 + 0.95 * ao, 0.08, 1.0); uv.setXY(i, 0.5 + x / 2, 0.5 + y / 2); }
+    faceG.setAttribute('color', new THREE.BufferAttribute(cl, 3)); faceG.computeVertexNormals(); }
+  const faceMat = new THREE.MeshStandardMaterial({ map: faceTex(), vertexColors: true, roughness: 0.8, metalness: 0 });
   put(head, faceG, faceMat, FC[0], FC[1], FC[2]);
-  { const fl = new THREE.PointLight(0x9fb4cc, 0.45, 0.55, 2); fl.position.set(-0.12, 0.62, 0.5); head.add(fl); }
-  const surf = (ux, uy, lift = 0) => { const q = faceF(ux, uy), z = Math.sqrt(Math.max(0, 1 - ux * ux - uy * uy)), tp = 1 - 0.38 * Math.pow(clamp(-uy, 0, 1), 1.4); return [FC[0] + ux * q.f * FS[0] * tp, FC[1] + uy * q.f * FS[1], FC[2] + z * q.f * FS[2] * (0.75 + 0.25 * tp) + lift]; };
-  // eyes: [ux, uy, radius (m)] on the face surface
-  const eyeDefs = [[-0.4, 0.2, 0.05], [0.4, 0.2, 0.042], [-0.34, 0.5, 0.017], [0.34, 0.5, 0.017], [0, 0.66, 0.014], [-0.66, 0.3, 0.015], [0.66, 0.3, 0.015], [-0.56, -0.02, 0.012], [0.56, -0.02, 0.012]];
-  const bead = mat(0x030203, { rough: 0.12, metal: 0.2 }), glint = eyeMat(0xcfe8b0, 1.4);
+  { const fl = new THREE.PointLight(0xb8c8dc, 0.6, 0.7, 2); fl.position.set(0.02, 0.5, 0.6); head.add(fl); }
+  const surf = (ux, uy, lift = 0) => { const q = faceF(ux, uy), z = Math.sqrt(Math.max(0, 1 - ux * ux - uy * uy)); return [FC[0] + ux * q.f * FS[0], FC[1] + uy * q.f * FS[1], FC[2] + z * q.f * FS[2] + lift]; };
+  const bead = mat(0x010101, { rough: 0.25 }), glint = eyeMat(0xcfe0f0, 0.9);
+  const eyeDefs = [[-0.4, 0.06, 0.062], [0.4, 0.06, 0.056], [-0.12, 0.62, 0.011], [0.55, 0.5, 0.009], [-0.72, 0.28, 0.01]];
   eyeDefs.forEach(([ux, uy, rr], i) => {
-    const [x, y, z] = surf(ux, uy, rr * 0.35), e = grp(head, x, y, z); put(e, new THREE.SphereGeometry(rr, 16, 12), bead);
-    const pupil = put(e, new THREE.SphereGeometry(rr * 0.2, 8, 6), glint, 0, 0, rr * 0.93); pupil.scale.set(1, 1.4, 0.5);
-    e.userData = { pupil, base: pupil.position.clone(), ph: i * 1.7, rr }; eyes.push(e);
-    if (i < 2) { const h = halo(0xb8e0a0, rr * 4, 0.07); h.position.set(0, 0, rr * 1.4); e.add(h); }
+    const [x, y, z] = surf(ux, uy, rr * (i < 2 ? -0.1 : 0.3)), e = grp(head, x, y, z); const bb = put(e, new THREE.SphereGeometry(rr, 18, 14), bead); if (i < 2) bb.scale.set(0.9, 1.15, 0.7);
+    const pupil = put(e, new THREE.SphereGeometry(rr * (i < 2 ? 0.07 : 0.2), 8, 6), glint, 0, 0, rr * 0.55); pupil.scale.set(1, 1.2, 0.5);
+    e.userData = { pupil, base: pupil.position.clone(), ph: i * 1.7, rr: rr * (i < 2 ? 0.5 : 1) }; eyes.push(e);
   });
-  { // the mouth: a long seam, far too wide, sewn shut with thick black thread
-    const seam = [], N = 40; for (let k = 0; k <= N; k++) { const ux = -0.8 + 1.6 * k / N, uy = -0.4 - 0.05 * (ux / 0.8) ** 2; const [x, y, z] = surf(ux, uy, 0.003); seam.push(new THREE.Vector3(x, y, z)); }
-    put(head, new THREE.TubeGeometry(new THREE.CatmullRomCurve3(seam), 60, 0.0045, 5), mat(0x0a0506, { rough: 0.7 }));
-    const thread = mat(0x120a0a, { rough: 0.8 });
-    for (let k = 0; k < 11; k++) { const ux = -0.68 + 1.36 * k / 10, uy = -0.4 - 0.05 * (ux / 0.8) ** 2, [x, y, z] = surf(ux, uy, 0.006), st = put(head, new THREE.BoxGeometry(0.005, 0.05, 0.004), thread, x, y, z, 0, 0, 0.35 * (k % 2 ? 1 : -1)); st.rotation.y = -ux * 0.9; }
+  { const [x, y, z] = surf(0, -0.56, 0.0), m = grp(head, x, y, z);   // small round open mouth
+    put(m, new THREE.SphereGeometry(1, 16, 12), mat(0x020101, { rough: 0.5 }), 0, 0, -0.002).scale.set(0.034, 0.05, 0.02);
+    put(m, new THREE.TorusGeometry(0.036, 0.008, 6, 20), mat(0x6a4a48, { rough: 0.6 }), 0, 0, 0.012).scale.set(1, 1.35, 1);
   }
-  { // lank strands of hair from under the hood, hanging down past the cheeks
-    const hr = mat(0x0c0a08, { rough: 0.6 }); const rr = rng(o.seed + 3);
-    for (let k = 0; k < 14; k++) { const sg = k % 2 ? 1 : -1, ux = sg * (0.62 + rr() * 0.4), [x, y, z] = surf(ux, 0.55 + rr() * 0.3, 0.004), L = 0.35 + rr() * 0.4, pts = [];
-      for (let j = 0; j <= 6; j++) { const u = j / 6; pts.push(new THREE.Vector3(x + sg * 0.02 * u + sin(u * 3 + k) * 0.012, y - u * L, z + 0.012 + sin(u * 2 + k * 2) * 0.012 + u * 0.01)); }
-      put(head, new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 12, 0.0032, 4), hr); }
+  { // lank fringe plastered over the forehead and long wet strands past the cheeks
+    const hr = mat(0x0a0907, { rough: 0.55 }), rr = rng(o.seed + 3);
+    for (let k = 0; k < 44; k++) { const ux0 = -0.88 + 1.76 * (k + rr() * 0.6) / 44, L = Math.abs(ux0) > 0.72 ? 0.35 + rr() * 0.3 : 0.1 + rr() * 0.1, pts = [];
+      for (let j = 0; j <= 7; j++) { const u = j / 7, uy = clamp(0.92 - Math.abs(ux0) * 0.12 - u * L / FS[1], -0.7, 1), ux = ux0 * (1 + u * 0.1) + sin(k * 2 + u * 4) * 0.02, [x, y, z] = surf(clamp(ux, -0.97, 0.97), uy, 0.014 + 0.01 * sin(u * 3 + k)); pts.push(new THREE.Vector3(x, y, z)); }
+      put(head, new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 14, 0.0036, 4), hr); }
   }
 
   // ---------------- arms: thin, too long, pale

@@ -30,8 +30,8 @@ const plate = (text, w = 1.5) => { const tb = textBoard(w, w * 0.2, [{ text, siz
 // ---------------------------------------------------------------- tiered groups
 // cells: 'castName' or { who, pose, face, o, ry, dx, animate, t }. The group is laid out in tiers on risers (front row first).
 // build({ renderer }) adapts: a wide frame (w > h) gets rows of `per` across, a portrait frame gets 2 across and a camera that fits the stack.
-const STEP = 0.55, GAP = 1.4, FOV = 40;
-function fitCam(wd, ht, cy, cz, aspect, pad = 1.1) {                 // camera that frames a wd x ht box centred (0, cy, cz) from +z
+const STEP = 0.6, GAP = 1.7, FOV = 40;
+function fitCam(wd, ht, cy, cz, aspect, pad = 1.18) {                 // camera that frames a wd x ht box centred (0, cy, cz) from +z
   const t = Math.tan(FOV * Math.PI / 360), D = Math.max(ht / (2 * t), wd / (2 * t * aspect)) * pad;
   return { pos: [0, cy + ht * 0.42 + 0.5, cz + D], target: [0, cy - ht * 0.02, cz], fov: FOV };
 }
@@ -80,72 +80,79 @@ group('people_poses_b', 'Poses: kneelCrying / sitFloor / beingDragged / collapse
 // ---------------------------------------------------------------- poses in context
 const ctx = (id, title, note, build) => ITEMS.push({ id, cat: 'people', title, note, stage: STAGE, post: PP, build });
 
+// two figures in profile, each touching its own door (a thin slab seen edge-on), so both the pose and the contact read
 const doorShot = (id, title, note, defs) => ctx(id, title, note, () => {
   const g = new THREE.Group(); stageSet(g, { back: -3.0, wash: false });
   const ups = [];
-  defs.forEach(([pose, who, dz, front], i) => {
-    const x = (i - 0.5) * 2.5, cell = new THREE.Group(); cell.position.set(x, 0, 0); cell.rotation.y = i ? -0.85 : 0.85; g.add(cell);
+  defs.forEach(([pose, who, dz, front, ry], i) => {
+    const x = (i - 0.5) * 3.2, cell = new THREE.Group(); cell.position.set(x, 0, 0); cell.rotation.y = ry; g.add(cell);
     cell.add(doorSlab({ z: dz, front, w: 1.2 }));
     const p = makeCast(who); cell.add(p.root); const ap = (t) => actH(p, pose, t); ap(0.6); ups.push(ap);
-    const pl = plate(pose, 1.7); pl.position.set(x, 0.01, 1.5); g.add(pl);
+    const pl = plate(pose, 1.8); pl.position.set(x, 0.01, 1.35); g.add(pl);
   });
-  g.add(pointLight(0xffb070, 10, 9, [0, 2.4, 3.0]));
-  return { obj: g, cam: { pos: [0, 1.9, 8.2], target: [0, 1.05, 0], fov: 40 }, update: (t) => ups.forEach((u) => u(t)) };
+  g.add(pointLight(0xffb070, 12, 9, [0, 2.6, 3.0]));
+  return { obj: g, cam: { pos: [0, 1.8, 6.4], target: [0, 1.0, 0], fov: 38 }, update: (t) => ups.forEach((u) => u(t)) };
 });
-doorShot('people_pose_door_a', 'Poses at a door: listenAtDoor / lookThroughPeephole', 'doorSlab as a prop; listen z=+0.52 (ear and both palms on the wood), peephole z=+0.62 (stooped, one hand on the door)', [['listenAtDoor', 'heroNight', 0.52, true], ['lookThroughPeephole', 'sisterOlderNight', 0.62, true]]);
-doorShot('people_pose_door_b', 'Poses at a door: backAgainstDoor / knock', 'backAgainstDoor: rig stands with its back to a door at z=-0.42; knock(t): fist raised, animates; door at z=+0.5', [['backAgainstDoor', 'sisterYoungNight', -0.42, false], ['knock', 'dad', 0.5, true]]);
-ctx('people_pose_corner', 'Pose: peekAroundCorner', 'cornerWall() edge at x=+0.18, wall front z=+0.32; k 0 = hidden, 0.55, 1 = leaning out (the rig stands at its right of the wall edge)', () => {
+doorShot('people_pose_door_a', 'Poses at a door: listenAtDoor / lookThroughPeephole', 'doorSlab as a prop; listen z=+0.52 (ear and both palms on the wood), peephole z=+0.62 (stooped, one hand on the door); seen in profile',
+  [['listenAtDoor', 'heroNight', 0.52, true, 1.35], ['lookThroughPeephole', 'sisterOlderNight', 0.62, true, -1.35]]);
+doorShot('people_pose_door_b', 'Poses at a door: backAgainstDoor / knock', 'backAgainstDoor: rig stands with its back to a door at z=-0.42; knock(t): fist raised, animates; door at z=+0.5',
+  [['backAgainstDoor', 'sisterOlderNight', -0.42, false, 1.35], ['knock', 'dad', 0.5, true, -1.35]]);
+ctx('people_pose_corner', 'Pose: peekAroundCorner (k = 0, 0.55, 1)', 'cornerWall() with the rig behind it: hidden, one eye and a hand, then the whole head; k animates the lean', () => {
   const g = new THREE.Group(); stageSet(g, { back: -2.4, wash: false });
   [0.0, 0.55, 1.0].forEach((k, i) => {
-    const cell = new THREE.Group(); cell.position.set(-3.0 + i * 3.0, 0, 0); cell.rotation.y = 0.6; g.add(cell);
-    cell.add(cornerWall({ edge: -0.02, len: 1.7, h: 2.6 })); const p = makeCast('crush'); p.root.position.set(0.0, 0, 0.0); p.root.rotation.y = 0.0; cell.add(p.root);
+    const cell = new THREE.Group(); cell.position.set(-2.6 + i * 2.6, 0, 0); cell.rotation.y = 0.55; g.add(cell);
+    cell.add(cornerWall({ edge: -0.02, len: 1.7, h: 2.6 })); const p = makeCast('crush'); cell.add(p.root);
     actH(p, 'peekAroundCorner', 0.5, { k });
   });
-  return { obj: g, cam: { pos: [0.3, 1.7, 9.2], target: [0, 1.1, 0], fov: 42 } };
+  g.add(pointLight(0xffd8a8, 12, 9, [0.5, 2.8, 3.0]));
+  return { obj: g, cam: { pos: [0.2, 1.5, 6.0], target: [0, 1.1, 0], fov: 38 } };
 });
-ctx('people_pose_bed', 'Pose: hideUnderBlanket (sitting up in bed)', 'bed() + blanketFor(rig): rig root at the mattress top, blanket drawn to the chin; trembles', () => {
+ctx('people_pose_bed', 'Pose: hideUnderBlanket (sitting up in bed)', 'bed() + blanketFor(rig): rig root at the mattress top, blanket drawn up to the nose, only the eyes show; trembles', () => {
   const g = new THREE.Group(); stageSet(g, { back: -1.8, wash: false });
   const bd = bed({ top: 0.0, w: 1.7, len: 2.1, z0: -0.7 }); bd.position.y = 0.52; g.add(bd);
-  const p = makeCast('sisterYoungNight'); p.root.position.set(0, 0.52, 0.0); g.add(p.root); actH(p, 'hideUnderBlanket', 0.5);
-  const bl = blanketFor(p, { color: 0x6a5a7a, width: 0.8, toNose: 0.14 }); bl.position.y = 0.52; bl.scale.setScalar(1.0); g.add(bl);
-  g.add(pointLight(0x9fb4ff, 5, 7, [1.6, 2.0, 2.2]));
-  return { obj: g, cam: { pos: [1.5, 1.9, 5.2], target: [0, 1.3, 0.2], fov: 38 }, update: (t) => actH(p, 'hideUnderBlanket', t) };
+  const p = makeCast('sisterOlderNight'); p.root.position.set(0, 0.52, 0.0); g.add(p.root); actH(p, 'hideUnderBlanket', 0.5);
+  const bl = blanketFor(p, { color: 0x6a5a7a, width: 0.8, toNose: 0.14 }); bl.position.y = 0.52; g.add(bl);
+  g.add(pointLight(0x9fb4ff, 8, 7, [1.6, 2.2, 2.2]));
+  return { obj: g, cam: { pos: [1.3, 1.9, 4.2], target: [0, 1.3, 0.1], fov: 38 }, update: (t) => actH(p, 'hideUnderBlanket', t) };
 });
-ctx('people_pose_flashlight', 'Pose: holdFlashlight (the beam leads)', 'holdProp(p, flashlight()) on the right hand; the beam lightCone + SpotLight sweeps with the head', () => {
-  const g = new THREE.Group(); g.add(nightRoom({ w: 14, d: 10, h: 3.6, back: -3.5, floor: 'wood', floorColor: 0x6a4a2c, floorDark: 0x1f130a, floorRepeat: 7, wallColor: 0x8a8272 }));
-  g.add(pointLight(0x7f9cff, 5, 10, [2.2, 2.6, 2.6]));
-  const p = makeCast('heroNight'); p.root.position.set(-1.0, 0, 1.2); p.root.rotation.y = 0.5; g.add(p.root);
+ctx('people_pose_flashlight', 'Pose: holdFlashlight (the beam leads)', 'holdProp(p, flashlight()) on the right hand; lightCone + SpotLight beam sweeps with the head, flickers (dying battery)', () => {
+  const g = new THREE.Group(); g.add(nightRoom({ w: 20, d: 10, h: 5, back: -2.2, floor: 'wood', floorColor: 0x6a4a2c, floorDark: 0x1f130a, floorRepeat: 9, wallColor: 0x8a8272 }));
+  g.add(pointLight(0x7f9cff, 3, 10, [2.2, 2.6, 2.6])); g.add(new THREE.HemisphereLight(0x405070, 0x100c08, 0.5));
+  const p = makeCast('heroNight'); p.root.position.set(-1.9, 0, 0.6); p.root.rotation.y = 1.0; g.add(p.root);
   const fl = flashlight({ flicker: 0.25, length: 2.3, radius: 0.7 }); fl.scale.setScalar(2.4); holdProp(p, fl, { y: -0.7 });
   const ap = (t) => { actH(p, 'holdFlashlight', t); fl.userData.update(t); }; ap(0.5);
-  return { obj: g, cam: { pos: [3.4, 1.6, 6.0], target: [-0.3, 1.0, 0.2], fov: 42 }, update: (t) => ap(t) };
+  return { obj: g, cam: { pos: [0.4, 1.7, 7.0], target: [0.2, 1.0, 0], fov: 40 }, update: (t) => ap(t) };
 });
 
-// ---------------------------------------------------------------- faces
-ITEMS.push({ id: 'people_faces', cat: 'people', title: 'Faces: R6_FACES + tapeSmile / hollow / sleepy / rictus', note: R6_FACES.join(' ') + ' + ' + HORROR_FACES.join(' ') + ' (setFaceX)', stage: STAGE, post: PP,
-  build() {
-    const g = new THREE.Group(); stageSet(g, { back: -1.2, wash: false });
-    const names = [...R6_FACES, ...HORROR_FACES]; const cols = 4, sp = 1.5;
+// ---------------------------------------------------------------- faces (heads scaled 1.8x so the decals read)
+const facesItem = (id, title, names, cols) => ITEMS.push({ id, cat: 'people', title, note: names.join(' ') + '  (R6_FACES via p.setFace, extras via setFaceX)', stage: STAGE, post: PP,
+  build({ renderer } = {}) {
+    const aspect = renderer ? renderer.domElement.width / renderer.domElement.height : 1.5, g = new THREE.Group(); stageSet(g, { back: -2.0, wash: false });
+    const K = 1.8, sp = 1.55 * K, rowsN = Math.ceil(names.length / cols), rowH = 1.95 * K;
     names.forEach((n, i) => {
-      const p = makeCast(i % 2 ? 'crush' : 'hero'); setFaceX(p, n); for (const q of ['legL', 'legR', 'armL', 'armR']) p.parts[q].visible = false;
-      p.parts.torsoMesh.visible = false;
-      const row = Math.floor(i / cols), x = ((i % cols) - (cols - 1) / 2) * sp, y = 4.6 - row * 1.75;
-      p.root.position.set(x, y - 1.52, 0); g.add(p.root);
-      const pl = plate(n, 1.2); pl.rotation.x = 0; pl.position.set(x, y - 0.42, 0.4); g.add(pl);
+      const p = makeCast(i % 2 ? 'crush' : 'hero'); setFaceX(p, n); p.parts.torsoMesh.visible = false;
+      for (const q of ['legL', 'legR', 'armL', 'armR']) p.parts[q].visible = false;
+      p.parts.hips.children.forEach((o) => { if (o !== p.parts.torso && o !== p.parts.legL && o !== p.parts.legR) o.visible = false; });     // the skirt
+      const row = Math.floor(i / cols), x = ((i % cols) - (cols - 1) / 2) * sp, y = 0.8 + (rowsN - 1 - row) * rowH;
+      p.root.scale.setScalar(K); p.root.position.set(x, y - 1.52 * K, 0); g.add(p.root);
+      const pl = plate(n, 1.5); pl.rotation.x = 0; pl.position.set(x, y - 0.55, 0.9); g.add(pl);
     });
-    g.add(pointLight(0xffe0c0, 9, 12, [0, 3.5, 5]));
-    return { obj: g, cam: { pos: [0, 3.1, 11.0], target: [0, 3.1, 0], fov: 44 } };
+    g.add(pointLight(0xffe0c0, 18, 14, [0, 3.5, 5])); g.add(pointLight(0x9fb4ff, 14, 14, [-3, 2.5, 4]));
+    const wd = cols * sp + 0.8, ht = rowsN * rowH + 0.4, cy = 0.8 + (rowsN - 1) * rowH / 2 - 0.1;
+    return { obj: g, cam: { ...fitCam(wd, ht, cy, 0, aspect, 1.0), pos: [0, cy + 0.3, fitCam(wd, ht, cy, 0, aspect, 1.0).pos[2]], target: [0, cy - 0.1, 0] } };
   } });
+facesItem('people_faces', 'Faces: R6_FACES (hero classic, crush anime)', R6_FACES, 4);
+facesItem('people_faces_extra', 'Faces: tapeSmile / hollow / sleepy / rictus (setFaceX)', HORROR_FACES, 4);
 
 // ---------------------------------------------------------------- crowd
-const crowd = (id, title, note, seed, n, copts, cam, back, dist) => ITEMS.push({ id, cat: 'people', title, note, stage: NIGHT.moon, post: { ...GRADE.moon, bloom: 0.5 },
+const crowd = (id, title, note, seed, n, copts, cam) => ITEMS.push({ id, cat: 'people', title, note, stage: NIGHT.moon, post: { ...GRADE.moon, bloom: 0.4, threshold: 1.0 },
   build() {
     const g = new THREE.Group();
     const ground = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), surface('asphalt', { repeat: [10, 10] })); ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; g.add(ground);
     const c = fearfulCrowd(seed, n, copts); g.add(c.root);
-    // what they are staring at: a cold light from beyond the camera-left horizon, so their faces and fronts catch it
-    g.add(spotLight(0xbcd0ff, 900, [-5, 8, 13], [0, 1, 0], 0.8, 0.9, 40)); g.add(pointLight(0xffa860, 14, 12, [3.5, 2.4, 3.0])); g.add(new THREE.HemisphereLight(0x6070a0, 0x181410, 0.9));
-    const fog = fogCards({ count: 14, area: [20, 10], y: [0.2, 0.9], size: 5, opacity: 0.22, color: 0x8aa0c0 }); fog.position.z = -2; g.add(fog);
+    g.add(spotLight(0xbcd0ff, 420, [-5, 8, 13], [0, 1, 0], 0.8, 0.9, 40)); g.add(pointLight(0xffa860, 8, 12, [3.5, 2.4, 3.0])); g.add(new THREE.HemisphereLight(0x6070a0, 0x181410, 0.9));
+    const fog = fogCards({ count: 14, area: [20, 10], y: [0.2, 0.9], size: 5, opacity: 0.2, color: 0x8aa0c0 }); fog.position.z = -2; g.add(fog);
     return { obj: g, cam, update: (t, cam2) => { c.update(t); fog.userData.update(t, cam2); } };
   } });
-crowd('people_crowd', 'fearfulCrowd: the town, frozen in the street', 'fearfulCrowd(seed, n, { area, focus, shape, poses, night }) — 18 R6 townsfolk in night clothes and coats, a different fear pose each, all looking at the same thing off-camera', 4, 20, { area: [10, 6], focus: [-3, 14], shape: 'cluster' }, { pos: [0.5, 5.0, 14.5], target: [0, 0.9, 0], fov: 40 });
-crowd('people_crowd_arc', 'fearfulCrowd: an arc watching the cage', 'shape: "arc" — 12 townsfolk in a half circle round something in front of them (the plaza), poses: frozen / handOverMouth / stumbleBack', 9, 12, { area: [9, 3.6], focus: [0, -6], shape: 'arc', poses: ['frozen', 'handOverMouth', 'stumbleBack', 'frozen', 'cower'] }, { pos: [0, 4.6, -12], target: [0, 1.0, 1.0], fov: 42 });
+crowd('people_crowd', 'fearfulCrowd: the town, frozen in the street', 'fearfulCrowd(seed, n, { area, focus, shape, poses, night }) — 20 R6 townsfolk in night clothes and coats, a different fear pose each, all staring at the same thing off-camera', 4, 20, { area: [10, 6], focus: [-3, 14], shape: 'cluster' }, { pos: [0.5, 3.6, 10.5], target: [0, 1.0, 0], fov: 40 });
+crowd('people_crowd_arc', 'fearfulCrowd: an arc watching the cage', 'shape: "arc" — 12 townsfolk in a half circle round something in front of them (the plaza), poses: frozen / handOverMouth / stumbleBack / cower', 9, 12, { area: [9, 3.6], focus: [0, -6], shape: 'arc', poses: ['frozen', 'handOverMouth', 'stumbleBack', 'frozen', 'cower'] }, { pos: [0, 3.0, -8.2], target: [0, 1.0, 1.0], fov: 40 });

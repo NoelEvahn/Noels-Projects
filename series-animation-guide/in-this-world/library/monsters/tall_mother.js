@@ -6,8 +6,8 @@
 //   m.pose(TALL_MOTHER_POSES.walk(t)); m.update(t);          // pose = closed-form joints, update = secondary motion (hair, rags, glints, tremor)
 //
 // opts.disguise 0..1 : 0 = full monster. 1 = she passes as the R6 mum (R6_PRESETS.mum, face 'wrongSmile') stretched a little too tall (~2.3 m).
-//   0..0.55: the monster itself, the mask slips and the body humanises a little. 0.55..0.66: the stretched R6 mum dithers in over it (both at
-//   the same ~3.4 m, alphaHash). 0.66..1: the R6 mum shrinks from 3.4 m to the 'slightly too tall' 2.3 m. The R6 mum copies the monster's
+//   0..0.55: the monster itself, the mask slips and the body humanises a little. 0.55..0.66: the stretched R6 mum fades in over it (both at
+//   the same ~3.4 m, a plain opacity cross-fade). 0.66..1: the R6 mum shrinks from 3.4 m to the 'slightly too tall' 2.3 m. The R6 mum copies the monster's
 //   solved arm / leg / head directions, so every pose works at any disguise. Everything is a closed-form function of `disguise`,
 //   also settable per frame: pose({ disguise }).
 // Rig: { root, parts:{ head, neck, torso, armL, armR, elbowL, elbowR, handL, handR, legL, legR, kneeL, kneeR, footL, footR, eyes, mask, hair, skirt },
@@ -23,7 +23,7 @@
 import * as THREE from 'three';
 import { surface, noise2, fbm } from '../shaders.js';
 import { rng, mat, add, sph, lerp, clamp, smooth } from '/lib/util.js';
-import { makeR6, R6_PRESETS } from '../people/r6.js';
+import { makeR6, R6_PRESETS, R6_SKIN, R6_DIM } from '../people/r6.js';
 
 const L = lerp, ss = (a, b, x) => smooth((x - a) / (b - a));
 const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
@@ -399,15 +399,20 @@ export function makeTallMother(opts = {}) {
   const dx = tallMotherDims(M_MAX), H_X = (dx.ankle + dx.thigh + dx.shin) * 0.89 + dx.neckY + dx.neck + dx.Ry * 1.64;
   const r6 = makeR6(R6_PRESETS.mum); r6.setFace('wrongSmile'); parts.r6 = r6;
   const r6g = new THREE.Group(); r6g.add(r6.root); root.add(r6g); r6g.visible = false;
+  { // a longer neck: lift the head and fill the gap with a skin box (the R6 rig itself has no neck)
+    const hd = r6.parts.head, up = hd.parent, nk = new THREE.Mesh(new THREE.BoxGeometry(R6_DIM.head[0] * 0.5, 0.2, R6_DIM.head[2] * 0.5), new THREE.MeshStandardMaterial({ color: R6_SKIN.light, roughness: 0.6 }));
+    hd.position.y += 0.14; nk.position.set(0, R6_DIM.torso[1] + 0.04, 0); nk.castShadow = true; up.add(nk);
+  }
   const fadeMats = { mon: [], r6: [] };
   { // own copies of every material so the two bodies can dither in and out independently (R6 materials are shared and cached)
     const cl = new Map();
     r6.root.traverse((m) => { if (!m.isMesh) return; const f = (x) => { if (!cl.has(x)) cl.set(x, x.clone()); return cl.get(x); }; m.material = Array.isArray(m.material) ? m.material.map(f) : f(m.material); });
-    cl.forEach((m) => { m.alphaHash = !m.transparent; fadeMats.r6.push(m); });
+    cl.forEach((m) => { m.userData.t0 = m.transparent; m.userData.dw0 = m.depthWrite; fadeMats.r6.push(m); });
     const seen = new Set();
-    rig.traverse((m) => { if (!m.isMesh) return; (Array.isArray(m.material) ? m.material : [m.material]).forEach((x) => { if (seen.has(x)) return; seen.add(x); x.alphaHash = true; fadeMats.mon.push(x); }); });
+    rig.traverse((m) => { if (!m.isMesh) return; (Array.isArray(m.material) ? m.material : [m.material]).forEach((x) => { if (seen.has(x)) return; seen.add(x); x.userData.t0 = x.transparent; x.userData.dw0 = x.depthWrite; fadeMats.mon.push(x); }); });
   }
-  const setOp = (arr, a) => arr.forEach((m) => { m.opacity = a; });
+  // a clean cross-fade: real transparency (no depth writes) only while the blend is running
+  const setOp = (arr, a) => arr.forEach((m) => { m.opacity = a; const want = m.userData.t0 || a < 0.998; if (m.transparent !== want) { m.transparent = want; m.depthWrite = want ? false : m.userData.dw0; m.needsUpdate = true; } });
   function setR6Fade(dReq) {
     const a = ss(FADE0, FADE1, dReq);
     S.r6a = a; r6g.visible = a > 0.002; rig.visible = a < 0.998;

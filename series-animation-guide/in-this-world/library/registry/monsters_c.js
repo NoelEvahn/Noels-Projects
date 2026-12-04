@@ -59,18 +59,18 @@ ITEMS.push({ id: 'monsters_c_colossus_kneel', cat: 'monsters_c', title: 'The Col
 // =====================================================================  THE COLLECTOR
 const ALLEY = { ...NIGHT.sodium, keyI: 2.3, hemiI: 0.55, fillI: 0.5, rimI: 2.0, env: 0.18, shadow: { extent: 9, size: 2048 }, fog: [0x1e140c, 8, 40] };
 const POST_S = { ...GRADE.sodium, vignette: 0.55, grain: 0.05 };
-function alley(g, { wallZ = -3.2, lamp = [3.2, 0, 1.5] } = {}) {
-  const wall = new THREE.Mesh(new THREE.BoxGeometry(22, 12, 0.6), surface('brick', { repeat: [8, 4], color: 0x7a3a2a, dark: 0x2a100c })); wall.position.set(0, 6, wallZ); wall.receiveShadow = true; g.add(wall);
+function alley(g, { wallZ = -3.2, lamp = [3.2, 0, 1.5], brick = false } = {}) {
+  const wall = new THREE.Mesh(new THREE.BoxGeometry(22, 12, 0.6), brick ? surface('brick', { repeat: [4, 2], color: 0x7a3a2a, dark: 0x2a100c, normalScale: 0.5 }) : surface('plaster', { repeat: [2, 1], color: 0x6a5446, dark: 0x2a1e16, normalScale: 0.3 })); wall.position.set(0, 6, wallZ); wall.receiveShadow = true; g.add(wall);
   const road = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), surface('asphalt', { repeat: [14, 14] })); road.rotation.x = -Math.PI / 2; road.position.y = 0.01; road.receiveShadow = true; g.add(road);
   lampPost(g, lamp[0], lamp[2], 0xffa850); const pl = new THREE.PointLight(0xffa860, 50, 16, 2); pl.position.set(lamp[0], 6.4, lamp[2]); g.add(pl);
   const cone = lightCone({ length: 7, radius: 2.6, intensity: 0.45, color: 0xffb060 }); cone.position.set(lamp[0], 7.1, lamp[2]); g.add(cone);
-  const fog = fogCards({ count: 16, area: [16, 10], y: [0.2, 1.4], size: 5, opacity: 0.2, color: 0xb09070, seed: 9 }); g.add(fog);
+  const fog = fogCards({ count: 22, area: [18, 10], y: [0.2, 3.2], size: 6, opacity: 0.2, color: 0xb09070, seed: 9 }); g.add(fog);
   return { cone, fog };
 }
 const collectorScene = (hz) => { const g = new THREE.Group(), env = alley(g), c = makeCollector({ seed: 77 }); g.add(c.root); return { g, c, env }; };
 const colUpd = (c, env, poseFn) => (t, cam) => { c.pose(poseFn(t)); c.update(t); env.cone.userData.update(t); env.fog.userData.update(t, cam); };
 ITEMS.push({ id: 'monsters_c_collector_hero', cat: 'monsters_c', title: 'The Collector', note: 'makeCollector() ~5 m, eight legs, coat of kids\' things, loom', stage: ALLEY, post: POST_S,
-  build() { const { g, c, env } = collectorScene(); return { obj: g, cam: { pos: [4.2, 1.5, 10.6], target: [0.2, 3.3, 0], fov: 40 }, update: colUpd(c, env, COLLECTOR_POSES.loom) }; } });
+  build() { const { g, c, env } = collectorScene(); return { obj: g, cam: { pos: [-0.5, 3.0, 8.6], target: [0, 3.9, 0], fov: 38 }, update: colUpd(c, env, COLLECTOR_POSES.loom) }; } });
 ITEMS.push({ id: 'monsters_c_collector_scale', cat: 'monsters_c', title: 'The Collector, scale shot', note: 'R6 hero (1.95 m) beneath it', stage: ALLEY, post: POST_S,
   build() { const { g, c, env } = collectorScene(); const ch = hero(1.3, 3.5, Math.PI + 0.3, 'frozen'); g.add(ch.root);
     return { obj: g, cam: { pos: [-3.4, 1.1, 10], target: [0.3, 2.3, 1.2], fov: 46 }, update: colUpd(c, env, COLLECTOR_POSES.idle) }; } });
@@ -78,7 +78,7 @@ ITEMS.push({ id: 'monsters_c_collector_face', cat: 'monsters_c', title: 'The Col
   build() { const { g, c, env } = collectorScene(); return { obj: g, cam: { pos: [0.7, 4.1, 3.5], target: [0, 4.55, 0.55], fov: 26 }, update: (t, cam) => { c.pose({ ...COLLECTOR_POSES.loom(t), hx: 0.2, lean: 0.3 }); c.update(t); env.fog.userData.update(t, cam); env.cone.userData.update(t); } }; } });
 ITEMS.push({ id: 'monsters_c_collector_coat', cat: 'monsters_c', title: 'The Collector, coat', note: 'close on the coat: stitched backpacks, sneakers on laces and jackets taken from children', stage: ALLEY, post: POST_S,
   build() { const { g, c, env } = collectorScene(); return { obj: g, cam: { pos: [1.9, 2.5, 6.2], target: [0, 2.85, 0], fov: 38 }, update: colUpd(c, env, COLLECTOR_POSES.idle) }; } });
-ITEMS.push({ id: 'monsters_c_collector_climb', cat: 'monsters_c', title: 'The Collector, climbWall', note: 'climbing a brick wall, head cranked back toward us', stage: ALLEY, post: POST_S,
+ITEMS.push({ id: 'monsters_c_collector_climb', cat: 'monsters_c', title: 'The Collector, climbWall', note: 'climbing a plaster wall, head cranked back toward us', stage: ALLEY, post: POST_S,
   build() { const g = new THREE.Group(), env = alley(g, { wallZ: 2.45, lamp: [-4, 0, -2] }), c = makeCollector({ seed: 77 }); c.root.position.set(0, 3.6, 0); g.add(c.root);
     const pl2 = new THREE.PointLight(0xffc080, 160, 16, 2); pl2.position.set(2.2, 5.2, -3.4); g.add(pl2); const pl3 = new THREE.PointLight(0x90a8d0, 60, 14, 2); pl3.position.set(-3, 8, -4); g.add(pl3);
     return { obj: g, cam: { pos: [-3.2, 3.2, -8.8], target: [0, 4.6, 0.5], fov: 46 }, update: colUpd(c, env, COLLECTOR_POSES.climbWall) }; } });

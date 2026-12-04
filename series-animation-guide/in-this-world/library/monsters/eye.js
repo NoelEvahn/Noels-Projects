@@ -212,7 +212,7 @@ export function makeEye(opts = {}) {
     scleraMat.emissiveIntensity = 0.06 + 0.05 * Math.min(4, flashSum * 0.2) * S.flash;
     irisMat.emissiveIntensity = 0.2 + 0.05 * Math.sin(t * 0.7);
     // beam
-    const k = clamp(S.beam, 0, 1); beamG.visible = k > 0.004; beamMats.forEach((m, i) => { m.uniforms.uK.value = k * (1 + 0.04 * Math.sin(t * 9 + i)); m.uniforms.uT.value = t; });
+    const k = clamp(S.beam, 0, 1); beamG.visible = k > 0.004; beamMats.forEach((m, i) => { m.uniforms.uK.value = k * 2.2 * (1 + 0.04 * Math.sin(t * 9 + i)); m.uniforms.uT.value = t; });
     moteMat.uniforms.uT.value = t; moteMat.uniforms.uK.value = k; beamLight.intensity = k * 600000 * (0.96 + 0.04 * Math.sin(t * 11));
     for (const u of upd) u(t);
   }

@@ -9,10 +9,12 @@ import { bareTree, updateFlora, rock } from './flora.js';
 import { makeR6, R6_PRESETS } from '../people/r6.js';
 
 export const STAGE_OPEN = { sky: ['#04060e', '#1d2a45', '#0a1020'], fog: [0x182238, 16, 120], key: 0x9db4ff, keyI: 3.6, hemiI: 0.62, hemiSky: 0x5a70b0, hemiGround: 0x22201a, fillC: 0x4a5a90, fillI: 0.2, rimC: 0xa0c0ff, rimI: 0.7, ground: null, env: 0.1, shadow: { extent: 18, size: 2048 }, keyDir: MOON_DIR };
+export const STAGE_PLAZA = { ...STAGE_OPEN, hemiI: 1.0, fillI: 0.4, keyI: 3.0 };
+export const STAGE_TOWER = { ...STAGE_OPEN, shadow: { extent: 22, size: 2048 } };
 export const POST_OPEN = { ...GRADE.moon, bloom: 1.0, threshold: 0.78, vignette: 0.5, grain: 0.05 };
 
-export function openBase({ groundKind = 'grass', size = 320, cloud = 0.55, ground = true } = {}) {
-  const root = new THREE.Group(), ups = [], sky = nightSky({ moonDir: MOON_DIR, cloud }); root.add(sky);
+export function openBase({ groundKind = 'grass', size = 320, cloud = 0.55, ground = true, moonDir = MOON_DIR } = {}) {
+  const root = new THREE.Group(), ups = [], sky = nightSky({ moonDir, cloud }); root.add(sky);
   if (ground) { const g = new THREE.Mesh(wplane(size, size, 4, [0, 0]), groundMat(groundKind)); g.position.y = -0.04; g.receiveShadow = true; root.add(g); }
   return { root, ups, sky };
 }
@@ -112,7 +114,7 @@ export function buildPlaza(o = {}) {
   for (const [ang, sd] of [[Math.PI * 0.5 + 0.55, 31], [Math.PI * 1.5, 33], [0.35, 35], [Math.PI - 0.5, 37]]) { const l = sodiumLamp({ h: 5.2, arm: 1.2, dir: ang + Math.PI, seed: sd, light: sd === 31 ? 38 : 0, radius: 3 }); l.position.set(Math.cos(ang) * 16.3, 0, Math.sin(ang) * 16.3); l.rotation.y = 0; root.add(l); l.userData.seed = sd; }
   const fogs = fogCards({ count: 20, area: [60, 60], y: [0.2, 1.4], size: 10, opacity: 0.14, color: 0x5a6d90, speed: 0.25, seed: 3 }); root.add(fogs); ups.push((t, cam) => fogs.userData.update(t, cam));
   addFigures(root, ups, figures);
-  return finish({ root, ups, anchors: { cage: { pos: [0, 0.65, 0], radius: 2.55, note: 'octagonal dais top y=0.65, iron anchor ring at the centre, 8 chain eyes on a 2.55 m radius' }, lotteryTable: [6.4, 0.8, 5.4], floodlights: 4 }, cams: PLAZA_CAMS, stage: { ...STAGE_OPEN, hemiI: 1.0, fillI: 0.4, keyI: 3.0 } });
+  return finish({ root, ups, anchors: { cage: { pos: [0, 0.65, 0], radius: 2.55, note: 'octagonal dais top y=0.65, iron anchor ring at the centre, 8 chain eyes on a 2.55 m radius' }, lotteryTable: [6.4, 0.8, 5.4], floodlights: 4 }, cams: PLAZA_CAMS, stage: STAGE_PLAZA });
 }
 
 // ================================================================== CLOCK TOWER SQUARE
@@ -191,5 +193,5 @@ export function buildClockSquare(o = {}) {
   { const g = new THREE.Group(); g.position.set(10.5, 0, 14); root.add(g); B(g, [0.7, 1.3, 0.5], [0, 0.65, 0], S('rust', { color: 0x5a1c18, size: 128, repeat: [1, 1] }), { tile: 1 }); B(g, [0.62, 0.35, 0.02], [0, 1.0, 0.26], new THREE.MeshStandardMaterial({ color: 0xcfc7b0, roughness: 0.9 }), { tile: 1, cast: false }); }
   const fogs = fogCards({ count: 22, area: [70, 60], y: [0.3, 2.0], size: 11, opacity: 0.15, color: 0x5a6d90, speed: 0.25, seed: 9 }); fogs.position.set(0, 0, 4); root.add(fogs); ups.push((t, cam) => fogs.userData.update(t, cam));
   addFigures(root, ups, figures);
-  return finish({ root, ups, anchors: { tower: [0, 0, -14], clockFace: [0, CY + 0.2, -14 + CW / 2], doorway: [0, 0, -10.2], fountain: [0, 0, 3.5] }, cams: TOWER_CAMS, stage: { ...STAGE_OPEN, shadow: { extent: 22, size: 2048 } } });
+  return finish({ root, ups, anchors: { tower: [0, 0, -14], clockFace: [0, CY + 0.2, -14 + CW / 2], doorway: [0, 0, -10.2], fountain: [0, 0, 3.5] }, cams: TOWER_CAMS, stage: STAGE_TOWER });
 }

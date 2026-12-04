@@ -82,7 +82,7 @@ function cornGeo() {
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(idx); g.computeVertexNormals(); g.rotateY(a); g.translate(0, y, 0); parts.push(g); }
   const cob = new THREE.CapsuleGeometry(0.04, 0.2, 3, 6); cob.rotateZ(0.3); cob.translate(0.07, 1.35, 0); parts.push(colr(cob, [0.28, 0.2, 0.08]));
   const tas = new THREE.ConeGeometry(0.05, 0.45, 5, 1); tas.translate(0, H + 0.1, 0); parts.push(colr(tas, [0.25, 0.2, 0.1]));
-  _corn = mergeGeometries(parts.map((q) => (q.index ? q.toNonIndexed() : q)), false); return _corn;
+  _corn = mergeGeometries(parts.map((q) => { const n = q.index ? q.toNonIndexed() : q; if (n.attributes.uv) n.deleteAttribute('uv'); return n; }), false); return _corn;
 }
 export function cornField({ area = [-10, -10, 10, 10], count = 2500, seed = 4, avoid = null, row = 0.75, hScale = [0.9, 1.25], dead = 0.4, jitter = 0.18 } = {}) {
   const r = rng(seed), [x0, z0, x1, z1] = area, pts = [];
@@ -93,7 +93,7 @@ export function cornField({ area = [-10, -10, 10, 10], count = 2500, seed = 4, a
     transformed.x += wave * 0.07 * hh * hh; transformed.z += cos(uT * 1.4 + wo.z * 0.3 + wo.x * 0.1) * 0.05 * hh * hh;
     if (position.y > 0.3) { transformed.x += sin(uT * 4.0 + wo.x * 3.0 + position.y * 5.0) * 0.012 * (length(position.xz) > 0.04 ? 1.0 : 0.0); }`); };
   const im = new THREE.InstancedMesh(cornGeo(), m, pts.length), d = new THREE.Object3D(), c = new THREE.Color();
-  pts.forEach(([x, z], i) => { d.position.set(x, 0, z); d.rotation.set((r() - 0.5) * 0.12, r() * TAU, (r() - 0.5) * 0.12); const s = hScale[0] + (hScale[1] - hScale[0]) * r(); d.scale.set(s, s, s); d.updateMatrix(); im.setMatrixAt(i, d.matrix); const deadK = r() < dead ? 1 : 0; im.setColorAt(i, deadK ? c.setRGB(1.9, 1.6, 0.9) : c.setRGB(1.0 + r() * 0.3, 1 + r() * 0.3, 1)); });
+  pts.forEach(([x, z], i) => { d.position.set(x, 0, z); d.rotation.set((r() - 0.5) * 0.12, r() * TAU, (r() - 0.5) * 0.12); const s = hScale[0] + (hScale[1] - hScale[0]) * r(); d.scale.set(s, s, s); d.updateMatrix(); im.setMatrixAt(i, d.matrix); const deadK = r() < dead ? 1 : 0; im.setColorAt(i, deadK ? c.setRGB(1.2, 1.0, 0.6) : c.setRGB(1.0 + r() * 0.3, 1 + r() * 0.3, 1)); });
   im.castShadow = false; im.receiveShadow = true; im.frustumCulled = false; im.userData.update = (t) => { U.value = t; }; im.userData.count = pts.length; return im;
 }
 // boulders / bushes: displaced rocks with a surface; returns Mesh

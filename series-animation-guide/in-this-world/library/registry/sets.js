@@ -1,10 +1,10 @@
 // "sets" pack: night environments for the "In this town..." series (hero's house, street, plaza, cemetery, forest edge, clock tower, cornfield).
 import * as THREE from 'three';
 import { NIGHT, GRADE } from '../shaders.js';
-import { STAGE_OPEN, POST_OPEN } from '../sets/locations.js';
 import { buildHouseInterior, buildHouseExterior, STAGE_HOUSE, POST_HOUSE, INTERIOR_CAMS, EXTERIOR_CAMS } from '../sets/house.js';
 import { buildStreet, STAGE_STREET, POST_STREET } from '../sets/nightStreet.js';
-import { buildPlaza, PLAZA_CAMS, buildClockSquare, TOWER_CAMS } from '../sets/locations.js';
+import { buildPlaza, buildClockSquare, STAGE_OPEN, STAGE_PLAZA, STAGE_TOWER, POST_OPEN } from '../sets/locations.js';
+import { buildCemetery, buildForestEdge, buildCornfield, STAGE_CEMETERY, STAGE_FOREST, STAGE_CORN } from '../sets/wilds.js';
 
 export const ITEMS = [];
 const MOD = { street: buildStreet };
@@ -21,7 +21,7 @@ for (const c of Object.keys(EXTERIOR_CAMS)) add('sets_house_' + c, 'Hero house e
 
 // ---- open-air locations (sets/locations.js, sets/wilds.js): the stage and post come from the built set
 function addLoc(id, title, note, mk, cam, opts = {}) {
-  ITEMS.push({ id, cat: 'sets', title, note, stage: opts.stage ?? (id.startsWith('sets_plaza') ? { ...STAGE_OPEN, hemiI: 1.0, fillI: 0.4, keyI: 3.0 } : STAGE_OPEN), post: opts.post ?? POST_OPEN, build(ctx) {
+  ITEMS.push({ id, cat: 'sets', title, note, stage: opts.stage ?? ({ plaza: STAGE_PLAZA, tower: STAGE_TOWER, cemetery: STAGE_CEMETERY, forest: STAGE_FOREST, corn: STAGE_CORN }[id.split('_')[1]] ?? STAGE_OPEN), post: opts.post ?? POST_OPEN, build(ctx) {
     const s = mk(); if (s.applyStage && ctx.stage) s.applyStage(ctx.stage); return { obj: s.obj, cam: s.cams[cam], update: (t, camera) => s.update(t, camera), post: s.post };
   } });
 }
@@ -35,3 +35,20 @@ addLoc('sets_tower_up', 'Clock tower square: looking up', 'brick tower, lit dial
 addLoc('sets_tower_square', 'Clock tower square: wide', 'square, dry fountain, shops, tower', () => buildClockSquare(), 'square');
 addLoc('sets_tower_face', 'Clock tower: the dial', 'brass bezel, hands at 3:00, red second hand ticks', () => buildClockSquare(), 'face');
 addLoc('sets_tower_fountain', 'Clock tower square: fountain', 'dry basin, black water, tower beyond', () => buildClockSquare({ figures: HERO_AT(-0.2, 7.0, 0.5, 'idle') }), 'fountain');
+
+const HERO_ABS = (x, y, z, ry, act = 'frozen') => [{ preset: 'hero', pos: [x, y, z], ry, act }];   // cemetery / forest builders add the terrain height to y
+addLoc('sets_cemetery_gate', 'Cemetery: the gate', 'iron fence, half-open gate, stones climbing the hill, mausoleum candle', () => buildCemetery(), 'gate');
+addLoc('sets_cemetery_graves', 'Cemetery: among the stones', 'low angle through leaning gravestones and mist', () => buildCemetery(), 'graves_low');
+addLoc('sets_cemetery_mausoleum', 'Cemetery: mausoleum', 'door ajar, a candle burning inside', () => buildCemetery(), 'mausoleum');
+addLoc('sets_cemetery_grave', 'Cemetery: the open grave', 'fresh grave, spade, lantern', () => buildCemetery(), 'open_grave');
+addLoc('sets_cemetery_scale', 'Cemetery: scale (R6 hero at the gate)', 'R6 hero at the half-open gate', () => buildCemetery({ figures: HERO_ABS(0.9, 0, 13.6, Math.PI, 'frozen') }), 'scale');
+addLoc('sets_forest_edge', 'Forest edge: wide', 'pine wall, trail, warning sign, town lights behind', () => buildForestEdge(), 'edge_wide');
+addLoc('sets_forest_trail', 'Forest edge: the trail', 'dirt trail winding into the pines', () => buildForestEdge(), 'trail_in');
+addLoc('sets_forest_flashlight', 'Forest edge: left behind', 'a sneaker and a flashlight still burning into the trees', () => buildForestEdge(), 'flashlight');
+addLoc('sets_forest_back', 'Forest edge: from inside', 'looking back at the lit town from under the trees', () => buildForestEdge(), 'from_inside');
+addLoc('sets_forest_scale', 'Forest edge: scale (R6 hero)', 'R6 hero at the tree line', () => buildForestEdge({ figures: HERO_ABS(2.4, 0, 0.5, Math.PI, 'listenAtDoor') }), 'scale');
+addLoc('sets_corn_road', 'Cornfield: the road', 'dead corn walls, dirt road, scarecrow post, far farm', () => buildCornfield(), 'road');
+addLoc('sets_corn_wall', 'Cornfield: inside the rows', 'looking into the corn from the field edge', () => buildCornfield(), 'corn_wall');
+addLoc('sets_corn_post', 'Cornfield: the empty post', 'crossed pole, rags, burlap sack, crows', () => buildCornfield(), 'post');
+addLoc('sets_corn_crows', 'Cornfield: crows over the moon', 'circling flock, big moon', () => buildCornfield(), 'crows');
+addLoc('sets_corn_scale', 'Cornfield: scale (R6 hero)', 'R6 hero on the road', () => buildCornfield({ figures: [{ preset: 'hero', pos: [0.4, 0, 0.4], ry: Math.PI, act: 'frozen' }] }), 'scale');

@@ -153,7 +153,7 @@ export function street(o = {}) {
   const r = rng(o.seed ?? 7), g = new THREE.Group(), road = o.road ?? 11, z0 = o.z0 ?? 30, z1 = o.z1 ?? -150, lit = o.lit ?? 0.22;
   const dir = Math.sign(z1 - z0) || -1, len = Math.abs(z1 - z0);
   const plaster = [0xb4a894, 0x9c9ca4, 0xa89888, 0x8c9488, 0xb09a84].map((c, i) => mk('plaster', { repeat: [0.25, 0.25], size: 256, color: c, dark: 0x2a2822, seed: 40 + i, rough: 1 }));
-  const roofM = [mk('asphalt', { repeat: [0.3, 0.3], size: 256, color: 0x2a2c32, seed: 3, tint: 0x55555c }), mk('rust', { repeat: [0.3, 0.3], size: 256, seed: 8, tint: 0x504a48 })];
+  const roofM = [mk('brick', { repeat: [0.45, 0.45], size: 256, color: 0x5a3a34, dark: 0x1c1210, mortar: 0x241c1a, seed: 3, tint: 0x80767a }), mk('rust', { repeat: [0.3, 0.3], size: 256, seed: 8, tint: 0x504a48 })];
   const trim = new THREE.MeshStandardMaterial({ color: 0x2a2622, roughness: 0.9 });
   const roadM = mk('asphalt', { repeat: [0.2, 0.2], size: 256, rough: 0.55 }), walkM = mk('concrete', { repeat: [0.3, 0.3], size: 256, color: 0x6a6c70, dark: 0x2a2b2e, seed: 6, tint: 0x80848c });
   const mkPlane = (w, d, m, x, y, zc) => { const geo = new THREE.PlaneGeometry(w, d); boxUV(geo, 0); const uv = geo.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * w, uv.getY(i) * d); const me = new THREE.Mesh(geo, m); me.rotation.x = -Math.PI / 2; me.position.set(x, y, zc); me.receiveShadow = true; g.add(me); return me; };

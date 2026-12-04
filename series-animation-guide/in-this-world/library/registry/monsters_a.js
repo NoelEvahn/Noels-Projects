@@ -78,14 +78,15 @@ const tallScene = (posefn, { d = 0, porchOpts, extra, camera, fogK = 0.28, key =
   mk('monsters_a_tall_mother_knock', 'The Tall Mother: knock', 'knock(t): three slow knocks on the door', (t) => TALL_MOTHER_POSES.knock(t, { doorZ: 1.0 }), { porchOpts: { doorZ: 1.15, flip: true }, camera: { pos: [5.2, 1.8, 2.6], target: [0, 2.0, 0.5], fov: 42 }, keyPos: [4, 2.5, 5], keyTarget: [0, 2, 0.4] });
   mk('monsters_a_tall_mother_headtilt', 'The Tall Mother: head tilt', 'headTilt(t): the signature, head rolls to 80 degrees', (t) => TALL_MOTHER_POSES.headTilt(t), { camera: { pos: [0, 2.6, 6.2], target: [0, 2.9, 0], fov: 40 } });
   mk('monsters_a_tall_mother_drag', 'The Tall Mother: drag', 'drag(t): walking off, dragging, head turned back', (t) => TALL_MOTHER_POSES.drag(t), { camera: { pos: [3.5, 1.8, 6.5], target: [0, 1.9, -0.4], fov: 42 } });
-  ITEMS.push({ id: 'monsters_a_tall_mother_disguise', cat: 'monsters_a', title: 'The Tall Mother: disguise 1 / 0.8 / 0.62 / 0.35 / 0', note: 'makeTallMother({ disguise })',
+  ITEMS.push({ id: 'monsters_a_tall_mother_disguise', cat: 'monsters_a', title: 'The Tall Mother: ordinary R6 mum, then disguise 1 / 0.8 / 0.62 / 0.35 / 0', note: 'makeTallMother({ disguise })',
     stage: { ...NIGHT.interior, keyI: 0.5, hemiI: 0.4, env: 0.12 }, post: { ...GRADE.interior, bloom: 0.8, vignette: 0.5 },
     build() {
       const g = new THREE.Group(); const ms = [];
-      [1, 0.8, 0.62, 0.35, 0].forEach((d, i) => { const m = makeTallMother({ disguise: d }); m.root.position.x = (i - 2) * 1.55; g.add(m.root); ms.push(m); });
+      { const ref = makeR6(R6_PRESETS.mum); ref.root.position.x = -5.2; ref.setFace('smile'); ref.pose(R6_POSES.idle(0.3)); g.add(ref.root); }   // an ordinary R6 mum for comparison
+      [1, 0.8, 0.62, 0.35, 0].forEach((d, i) => { const m = makeTallMother({ disguise: d }); m.root.position.x = (i - 2) * 1.7; g.add(m.root); ms.push(m); });
       const fl = new THREE.Mesh(new THREE.PlaneGeometry(30, 12), surface('wood', { repeat: [6, 3], color: 0x5a4430, dark: 0x1c130c })); fl.rotation.x = -Math.PI / 2; fl.position.z = 2; fl.receiveShadow = true; g.add(fl);
       g.add(spot(0xe8e0ff, 380, [-3, 5, 9], [0, 2.0, 0], 0.8, true)); g.add(spot(0x6a88ff, 190, [3, 6, -3], [0, 2.4, 0], 0.8)); g.add(spot(0xffd0a0, 150, [2, 1, 9], [0, 1.5, 0], 0.8));
-      return { obj: g, cam: { pos: [0, 1.8, 12], target: [0, 1.7, 0], fov: 46 }, update: (t) => ms.forEach((m) => { m.pose({ ...TALL_MOTHER_POSES.idle(t), disguise: m.opts.disguise }); m.update(t); }) };
+      return { obj: g, cam: { pos: [-0.9, 1.8, 15], target: [-0.9, 1.7, 0], fov: 46 }, update: (t) => ms.forEach((m) => { m.pose({ ...TALL_MOTHER_POSES.idle(t), hz: 0.04, disguise: m.opts.disguise }); m.update(t); }) };
     } });
 }
 
