@@ -60,18 +60,18 @@ porch('child', 'Porch: a child\'s shoe', 'shoePile("child") — a small red snea
 reg('people_coat_hooks', 'Coat hooks: dad\'s coat still hanging', 'coatHooks() — userData.update(t): the parka, scarf, keys sway in a draft', NIGHT.interior, PP, () => {
   const g = new THREE.Group(); g.add(room(0, { wallColor: 0x8a8068 }));
   const ch = coatHooks(); ch.position.set(0, 0, 0.0); g.add(ch);
-  g.add(pointLight(0xffc080, 3.5, 6, [-1.6, 1.7, 1.6])); g.add(pointLight(0x7f9cff, 3, 6, [1.9, 2.2, 1.2]));
-  g.add(spotLight(0xffd8a0, 12, [-0.9, 2.7, 1.8], [0, 1.1, 0.1], 0.55, 0.8, 6));
+  g.add(pointLight(0xffc080, 7, 6, [-1.6, 1.7, 1.6])); g.add(pointLight(0x7f9cff, 4, 6, [1.9, 2.2, 1.2]));
+  g.add(spotLight(0xffd8a0, 26, [-0.9, 2.7, 1.8], [0, 1.1, 0.1], 0.55, 0.8, 6));
   return { obj: g, cam: { pos: [0.3, 1.2, 3.1], target: [0, 1.05, 0.1], fov: 38 }, update: ups(ch) };
 });
 
 // ---------------------------------------------------------------- photos
 reg('people_photo_wall', 'Family photos on the wall', 'photoWall() / photoFrame({kind: family|dadHero|wedding|portrait|noDad, scratched, cracked}) — canvas-painted family; a ghost mark where one hung', NIGHT.interior, PP, () => {
   const g = new THREE.Group(); g.add(room(0, { wall: 'plaster', wallColor: 0x9c9078 }));
-  const pw = photoWall(); pw.position.set(0, 1.55, 0); pw.scale.setScalar(1.9); g.add(pw);
-  g.add(pointLight(0xffb878, 2.5, 6, [-1.2, 2.2, 1.3])); g.add(pointLight(0x8aa0ff, 2, 6, [1.8, 1.6, 1.8]));
-  g.add(spotLight(0xffd8a8, 10, [-1.6, 2.9, 1.8], [0, 1.5, 0], 0.5, 0.8, 7));
-  return { obj: g, cam: { pos: [0.1, 1.5, 3.0], target: [0, 1.5, 0], fov: 34 } };
+  const pw = photoWall(); pw.position.set(0, 1.55, 0); pw.scale.setScalar(1.15); g.add(pw);
+  g.add(pointLight(0xffb878, 4, 6, [-1.2, 2.2, 1.3])); g.add(pointLight(0x8aa0ff, 3, 6, [1.8, 1.6, 1.8]));
+  g.add(spotLight(0xffd8a8, 18, [-1.6, 2.9, 1.8], [0, 1.5, 0], 0.5, 0.8, 7));
+  return { obj: g, cam: { pos: [0.2, 1.5, 3.3], target: [0.15, 1.5, 0], fov: 34 } };
 });
 
 // ---------------------------------------------------------------- calendar + clocks
@@ -82,28 +82,30 @@ reg('people_calendar_clock', 'Calendar, 3:00 clocks', 'calendar({crossed, circle
   const tab = add(g, rbox(1.1, 0.05, 0.5, 0.01), surface('wood', { period: 1, color: 0x5a3a20, dark: 0x1c1008, repeat: [1, 1] }), [0.05, 0.82, 0.3]); for (const sx of [-1, 1]) for (const sz of [-1, 1]) add(g, box(0.05, 0.8, 0.05), surface('wood', { period: 1, color: 0x4a3018, dark: 0x1a0e06, repeat: [1, 1] }), [0.05 + sx * 0.5, 0.4, 0.3 + sz * 0.2]);
   const dc = digitalClock({ size: 1.3 }); dc.position.set(0.0, 0.845, 0.33); g.add(dc);
   add(g, cyl(0.04, 0.034, 0.1, 18), new THREE.MeshPhysicalMaterial({ color: 0xbfd0d8, roughness: 0.05, transparent: true, opacity: 0.35, clearcoat: 1 }), [0.36, 0.9, 0.3]);
-  g.add(pointLight(0xffb878, 2.5, 5, [-1.4, 2.3, 1.3])); g.add(pointLight(0x7f9cff, 2.5, 6, [1.8, 2.4, 1.6]));
-  g.add(spotLight(0xffd0a0, 7, [-1.4, 2.8, 1.5], [0, 1.9, 0], 0.55, 0.8, 6));
+  g.add(pointLight(0xffb878, 4, 5, [-1.4, 2.3, 1.3])); g.add(pointLight(0x7f9cff, 4, 6, [1.8, 2.4, 1.6]));
+  g.add(spotLight(0xffd0a0, 5, [-1.4, 2.8, 1.5], [0, 1.9, 0], 0.55, 0.8, 6));
   return { obj: g, cam: { pos: [0.1, 1.45, 3.15], target: [0.0, 1.35, 0.1], fov: 38 }, update: ups(ac, dc) };
 });
 
 // ---------------------------------------------------------------- phone
 reg('people_phone', 'Phone with glowing screen', 'phone({ lines, time }) — canvas lock screen with notifications and typing dots (update(t)), cold screen light on the sheets', NIGHT.interior, PP, () => {
   const g = new THREE.Group();
-  const sheet = new THREE.Mesh(new THREE.PlaneGeometry(4, 4, 30, 30), surface('cloth', { color: 0xb8b0c4, dark: 0x40384c, repeat: [3, 3], dirt: 0.3, seed: 5 })); sheet.rotation.x = -Math.PI / 2; { const p = sheet.geometry.attributes.position; for (let i = 0; i < p.count; i++) p.setZ(i, Math.sin(p.getX(i) * 3.1 + 1) * Math.cos(p.getY(i) * 2.3) * 0.03); sheet.geometry.computeVertexNormals(); } sheet.receiveShadow = true; g.add(sheet);
-  const ph = phone(); ph.rotation.set(-Math.PI / 2 + 0.0, 0, 0.35); ph.position.set(0.05, 0.012, 0.0); g.add(ph);
-  const pill = add(g, rbox(0.6, 0.13, 0.36, 0.06), surface('cloth', { color: 0xd8d2dc, dark: 0x6a6070, repeat: [1, 1] }), [-0.45, 0.07, -0.35], [0, 0.3, 0]);
-  return { obj: g, cam: { pos: [0.34, 0.42, 0.48], target: [0.05, 0.03, 0.0], fov: 38 }, update: ups(ph) };
+  const sheet = new THREE.Mesh(new THREE.PlaneGeometry(4, 4, 40, 40), surface('cloth', { color: 0x9a96b0, dark: 0x5a566e, repeat: [3, 3], dirt: 0.1, seed: 5, normal: 0.6 })); sheet.rotation.x = -Math.PI / 2; { const p = sheet.geometry.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), d = Math.hypot(x - 0.05, y); p.setZ(i, Math.sin(x * 3.1 + 1) * Math.cos(y * 2.3) * 0.02 * Math.min(1, d * 3)); } sheet.geometry.computeVertexNormals(); } sheet.receiveShadow = true; g.add(sheet);
+  const ph = phone(); ph.rotation.set(-Math.PI / 2, 0, 0.35); ph.position.set(0.05, 0.007, 0.0); g.add(ph);
+  add(g, rbox(0.7, 0.14, 0.4, 0.06), surface('cloth', { color: 0xd0cad8, dark: 0x8a8498, repeat: [1, 1], normal: 0.4 }), [-0.5, 0.075, -0.32], [0, 0.3, 0]);
+  g.add(pointLight(0xffb878, 0.6, 3, [-0.8, 0.9, 0.5])); g.add(pointLight(0x8aa0ff, 0.5, 3, [0.8, 0.9, 0.6]));
+  return { obj: g, cam: { pos: [0.26, 0.46, 0.5], target: [0.05, 0.02, 0.0], fov: 38 }, update: ups(ph) };
 });
 
 // ---------------------------------------------------------------- flashlight
 reg('people_flashlight', 'Flashlight with beam', 'flashlight({ flicker }) — upright, grip at origin; lightCone + SpotLight; flicker closed form', NIGHT.interior, PP, () => {
-  const g = new THREE.Group(); g.add(room(-1.8));
-  const fl = flashlight({ flicker: 0.35, length: 4.5, radius: 1.5 }); fl.position.set(0.0, 0.62, 1.4); fl.rotation.set(Math.PI / 2 + 0.05, 0.12, 0); g.add(fl);
-  const tbl = add(g, box(0.8, 0.05, 0.5), surface('wood', { period: 1, color: 0x5a3a20, dark: 0x1c1008, repeat: [1, 1] }), [0.0, 0.58, 1.4]); for (const sx of [-1, 1]) for (const sz of [-1, 1]) add(g, box(0.04, 0.58, 0.04), surface('wood', { period: 1, color: 0x4a3018, dark: 0x1a0e06, repeat: [1, 1] }), [sx * 0.35, 0.29, 1.4 + sz * 0.2]);
-  add(g, box(1.0, 0.05, 0.05), mat(0x111111), [0, 0.1, -1.7]);
-  g.add(pointLight(0x7f9cff, 3, 7, [1.8, 2.2, 1.0]));
-  return { obj: g, cam: { pos: [-0.55, 0.95, 2.6], target: [0.1, 0.6, 0.2], fov: 38 }, update: ups(fl) };
+  const g = new THREE.Group(); g.add(room(-2.2, { wallColor: 0x8c8470 }));
+  const piv = new THREE.Group(); piv.position.set(0.0, 0.64, 1.3); piv.rotation.y = 0.35; g.add(piv);
+  const fl = flashlight({ flicker: 0.35, length: 3.6, radius: 1.1 }); fl.rotation.x = -Math.PI / 2 + 0.03; piv.add(fl);
+  const tw = surface('wood', { period: 1, color: 0x7a5232, dark: 0x4a3220, repeat: [1, 1], normal: 0.2 });
+  add(g, box(1.1, 0.05, 0.6), tw, [0.0, 0.585, 1.3]); for (const sx of [-1, 1]) for (const sz of [-1, 1]) add(g, box(0.05, 0.58, 0.05), tw, [sx * 0.5, 0.29, 1.3 + sz * 0.25]);
+  g.add(pointLight(0x7f9cff, 4, 7, [1.8, 2.0, 2.2])); g.add(pointLight(0xffc890, 2.5, 5, [-0.9, 1.0, 2.0]));
+  return { obj: g, cam: { pos: [1.2, 1.0, 2.5], target: [-0.1, 0.62, 0.4], fov: 44 }, update: ups(fl) };
 });
 
 // ---------------------------------------------------------------- candles
@@ -112,16 +114,16 @@ reg('people_candles', 'Candles', 'candles({ n, light }) — flames flicker close
   const tbl = add(g, box(1.6, 0.05, 1.0), surface('wood', { period: 1, color: 0x4a2e1a, dark: 0x160c06, repeat: [1, 1] }), [0, 0.74, 0.1]);
   const cl = candles({ n: 6, hMax: 0.26, spread: 0.12 }); cl.position.set(-0.05, 0.765, 0.15); g.add(cl);
   const c2 = candles({ n: 2, hMax: 0.2, spread: 0.07, light: false, seed: 11 }); c2.position.set(0.45, 0.765, -0.1); g.add(c2);
-  g.add(pointLight(0x6f8cff, 2.5, 6, [1.8, 2.2, 1.6]));
+  g.add(pointLight(0x6f8cff, 1.5, 6, [1.8, 2.2, 1.6]));
   return { obj: g, cam: { pos: [0.22, 1.12, 1.35], target: [-0.02, 0.9, 0.12], fov: 36 }, update: ups(cl, c2) };
 });
 
 // ---------------------------------------------------------------- mirror
 reg('people_mirror', 'Cracked mirror', 'mirror({ crack: 0..1, figure: 0..1 }) — canvas-painted reflection, spiderweb cracks grow with `crack`, setCrack(k) re-paints; a tall figure stands behind the reflection', NIGHT.interior, PP, () => {
   const g = new THREE.Group(); g.add(room(0, { wallColor: 0x8c8470 }));
-  const m = mirror({ crack: 0.7, figure: 0.55 }); m.position.set(0, 1.5, 0.02); g.add(m);
-  g.add(pointLight(0xffb070, 7, 6, [-1.4, 1.6, 1.5])); g.add(pointLight(0x8aa0ff, 4, 6, [1.6, 2.4, 1.6]));
-  g.add(spotLight(0xffd8a8, 40, [-1.2, 2.8, 1.4], [0, 1.4, 0], 0.5, 0.8, 6));
+  const m = mirror({ crack: 0.5, figure: 0.9 }); m.position.set(0, 1.5, 0.02); g.add(m);
+  g.add(pointLight(0xffb070, 4, 6, [-1.4, 1.6, 1.5])); g.add(pointLight(0x8aa0ff, 3, 6, [1.6, 2.4, 1.6]));
+  g.add(spotLight(0xffd8a8, 12, [-1.2, 2.8, 1.4], [0, 1.4, 0], 0.5, 0.8, 6));
   return { obj: g, cam: { pos: [0.2, 1.5, 3.0], target: [0, 1.5, 0], fov: 34 } };
 });
 

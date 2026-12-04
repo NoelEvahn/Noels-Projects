@@ -113,7 +113,7 @@ export function makeScarecrow(opts = {}) {
   const sack = burlapMat({ size: 512, N: 56, repeat: [2, 2], color: 0x8e7650, dark: 0x1e170c, seed: 3 });
   const sackDark = burlapMat({ size: 512, N: 56, repeat: [2, 2], color: 0x7a6040, dark: 0x1a1309, seed: 4, stain: 0.7 });
   const sackFace = burlapMat({ size: 512, N: 90, repeat: [1, 1], color: 0x8a7048, dark: 0x1a130a, seed: 2, stain: 0.75, normal: 0.6 });
-  const sackFlap = burlapMat({ size: 256, N: 24, repeat: [1, 1], color: 0x7a6040, dark: 0x1a1309, seed: 6, stain: 0.8, side: THREE.DoubleSide });
+  const sackFlap = burlapMat({ size: 256, N: 24, repeat: [1, 1], color: 0xa08660, dark: 0x30251a, seed: 6, stain: 0.8, side: THREE.DoubleSide });
   const wood = surface('rottenWood', { size: 256, repeat: [1, 2], color: 0x5a4a3a, dark: 0x1e1712 });
   const rust = surface('rust', { size: 256, repeat: [1, 2] });
   const leather = surface('bark', { size: 256, repeat: [2, 2], color: 0x3a2a1e, dark: 0x120c08 });
@@ -169,7 +169,7 @@ export function makeScarecrow(opts = {}) {
   [[-0.12, 0.3, -1.2, 0.0, 0.0], [0.15, 0.12, 1.1, 0.1, 0.4], [-0.02, -0.1, 0.3, -0.1, 0.9], [0.12, -0.3, 1.4, 0.15, 1.5], [-0.17, -0.26, -1.0, 0.1, 2.1], [0.02, 0.42, 0.7, -0.15, 2.8], [-0.24, 0.04, -1.5, 0.0, 3.4]].slice(0, low ? 4 : 7).forEach(([x, y, yaw, pitch, ph], i) => {
     const c = makeCrow(1.0 - i * 0.02); c.g.position.set(x, CY + y, CZ + 0.1 + (i % 3) * 0.04); c.g.rotation.set(pitch, yaw, 0); c.base = c.g.position.clone(); c.ph = ph; c.yaw = yaw; torso.add(c.g); chestCrows.push(c); });
   // ragged hem of sacking round the waist
-  for (let i = 0; i < 16; i++) { const a = i / 16 * PI * 2, rr = 0.5 + 0.05 * r(), st = put(torso, tornStrip(0.2 + r() * 0.14, 0.5 + r() * 0.8, 300 + i), sackFlap, sin(a) * rr, 0.34, cos(a) * rr * 0.78, 0, a, 0); st.castShadow = false; rags.push({ m: st, par: torso, ph: r() * 6, a: 0.1 + r() * 0.1, yaw: a }); }
+  for (let i = 0; i < 16; i++) { const a = i / 16 * PI * 2, rr = 0.5 + 0.05 * r(), st = put(torso, tornStrip(0.26 + r() * 0.16, 0.9 + r() * 0.8, 300 + i), sackFlap, sin(a) * rr, 0.34, cos(a) * rr * 0.78, 0, a, 0); st.castShadow = false; rags.push({ m: st, par: torso, ph: r() * 6, a: 0.1 + r() * 0.1, yaw: a }); }
   // shoulders
   const shoulders = {};
   for (const s of [1, -1]) { const sh = put(torso, new THREE.SphereGeometry(0.28, 14, 10), sack, s * 0.78, 1.66, 0); sh.scale.set(1.15, 0.85, 1.0); shoulders[s] = sh; }
@@ -232,7 +232,7 @@ export function makeScarecrow(opts = {}) {
     [[-0.075, 0.86, 0.1], [-0.025, 1.0, 0.0], [0.025, 0.95, 0.0], [0.075, 0.76, -0.1]].forEach(([x, L, sp], i) => {
       const pv = grp(hand, s * x, -0.17, 0); pv.rotation.z = sp * s; const R = L * 0.65, arc = 1.3; const bl = put(pv, fingerBlade(R, 0.07, arc), rust); bl.scale.set(1, 1, 1); fing.push([pv, i]); });
     { const pv = grp(hand, -s * 0.11, -0.06, 0.02); pv.rotation.z = s * 0.9; put(pv, fingerBlade(0.34, 0.06, 1.25), rust); fing.push([pv, 4]); }
-    for (let i = 0; i < 6; i++) { const L = 0.5 + r() * 0.7, st = put(fore, tornStrip(0.15 + r() * 0.1, L, 100 + i + (s > 0 ? 0 : 20)), sackFlap, Math.cos(i * 1.05) * 0.1, -0.2 - i * 0.2, Math.sin(i * 1.05) * 0.1, 0, i * 1.05 + 1.2, 0); st.castShadow = false; rags.push({ m: st, par: fore, ph: r() * 6, a: 0.12 + r() * 0.1, yaw: r() * 6.28 }); }
+    for (let i = 0; i < 6; i++) { const L = 0.8 + r() * 0.9, st = put(fore, tornStrip(0.2 + r() * 0.14, L, 100 + i + (s > 0 ? 0 : 20)), sackFlap, Math.cos(i * 1.05) * 0.1, -0.2 - i * 0.2, Math.sin(i * 1.05) * 0.1, 0, i * 1.05 + 1.2, 0); st.castShadow = false; rags.push({ m: st, par: fore, ph: r() * 6, a: 0.12 + r() * 0.1, yaw: r() * 6.28 }); }
     A[k] = { arm, fore, hand, fing, s };
   }
 

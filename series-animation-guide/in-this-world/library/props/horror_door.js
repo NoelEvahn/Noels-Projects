@@ -231,7 +231,8 @@ export function shoePile(kind = 'family', { seed = 3 } = {}) {
 // ------------------------------------------------------------------------------------------------ coat hooks
 // A rail with brass hooks and dad's parka still hanging (hood, zip, pockets), a scarf, a cap and the family's keys on the other hooks.
 // userData.update(t): the coat sways in a draft (closed form), userData.sway = amplitude (rad).
-export function coatHooks({ n = 5, w = 1.5, sway = 1 } = {}) {
+export function coatHooks(o = {}) {
+  const { n = 5, w = 1.5, sway = 1 } = o;
   const g = new THREE.Group(), brass = BRASS();
   const board = add(g, rbox(w, 0.16, 0.03, 0.01), surface('wood', { period: 1, color: 0x6a4a30, dark: 0x4a3220, repeat: [1, 1], seed: 21, normal: 0.2 }), [0, 1.78, 0.015]);
   add(g, box(w + 0.04, 0.025, 0.045), surface('wood', { period: 1, color: 0x5a3f28, dark: 0x201408, repeat: [1, 1] }), [0, 1.87, 0.02]);
@@ -244,12 +245,12 @@ export function coatHooks({ n = 5, w = 1.5, sway = 1 } = {}) {
     add(hk, tor(0.026, 0.007, 8, 16, Math.PI * 1.1), brass, [0, -0.0, 0.07], [0, 0, Math.PI * 1.0]); add(hk, sph(0.012, 8, 6), brass, [0, 0.026, 0.07]);
     hooks.push(hk);
   }
-  const cloth = surface('cloth', { color: 0x4a5a3e, dark: 0x1a2014, repeat: [2, 2], dirt: 0.9, seed: 31, size: 256 });
+  const cloth = surface('cloth', { color: o.day ? 0x6a8a58 : 0x7a8c62, dark: o.day ? 0x587048 : 0x4a5a3a, repeat: [2, 2], dirt: o.day ? 0.05 : 0.3, seed: 31, size: 256 });
   // dad's parka on hook 1
   const pivot = new THREE.Group(); pivot.position.set(hx(1), 1.77 - 0.02, 0.11); g.add(pivot);
   const coat = new THREE.Group(); coat.position.y = -0.07; pivot.add(coat);
   const bodyG = displace(new THREE.CylinderGeometry(0.2, 0.3, 0.98, 30, 14, true), 0.014, 4, 5);
-  const bodyM = new THREE.Mesh(bodyG, new THREE.MeshStandardMaterial({ map: cloth.map, roughnessMap: cloth.roughnessMap, normalMap: cloth.normalMap, color: 0x8a9a7a, roughness: 1, side: THREE.DoubleSide })); bodyM.scale.set(1, 1, 0.52); bodyM.position.y = -0.5; bodyM.castShadow = true; coat.add(bodyM);
+  const bodyM = new THREE.Mesh(bodyG, new THREE.MeshStandardMaterial({ map: cloth.map, roughnessMap: cloth.roughnessMap, normalMap: cloth.normalMap, color: 0xffffff, roughness: 1, side: THREE.DoubleSide })); bodyM.scale.set(1, 1, 0.52); bodyM.position.y = -0.5; bodyM.castShadow = true; coat.add(bodyM);
   const shoulders = add(coat, sph(0.205, 20, 14, 0, Math.PI * 2, 0, Math.PI / 2), cloth, [0, -0.012, 0], [0, 0, 0], [1.0, 0.45, 0.55]); shoulders.material = bodyM.material;
   // hood bunched behind the neck
   add(coat, tor(0.15, 0.065, 12, 24), bodyM.material, [0, -0.04, -0.02], [Math.PI / 2 - 0.35, 0, 0], [1, 1, 1.1]); add(coat, sph(0.15, 16, 12), bodyM.material, [0, -0.18, -0.14], [0, 0, 0], [1.1, 1.3, 0.7]);
@@ -260,7 +261,7 @@ export function coatHooks({ n = 5, w = 1.5, sway = 1 } = {}) {
   // scarf on hook 3 and a cap on hook 0, keys on hook 4
   const sc = new THREE.Group(); sc.position.set(hx(3), 1.77, 0.1); g.add(sc);
   add(sc, tor(0.05, 0.03, 8, 14), mat(0x6a2024, { rough: 1 }), [0, 0, 0], [0, Math.PI / 2, 0]); add(sc, cap(0.04, 0.5, 4, 10), mat(0x6a2024, { rough: 1 }), [0.0, -0.3, 0.02], [0.08, 0, 0], [1, 1, 0.45]); add(sc, cap(0.04, 0.38, 4, 10), mat(0x5a181c, { rough: 1 }), [0.05, -0.24, -0.02], [-0.06, 0, 0.08], [1, 1, 0.45]);
-  for (let i = 0; i < 5; i++) add(sc, rbox(0.075, 0.015, 0.02, 0.005), mat(0xa89c84, { rough: 1 }), [0.005, -0.12 - i * 0.1, 0.05], [0.08, 0, 0.0]);
+  for (let i = 0; i < 5; i++) add(sc, rbox(0.075, 0.015, 0.02, 0.005), mat(0x2a1a18, { rough: 1 }), [0.005, -0.12 - i * 0.1, 0.05], [0.08, 0, 0.0]);
   const cp = new THREE.Group(); cp.position.set(hx(0), 1.77, 0.09); g.add(cp);
   add(cp, sph(0.1, 20, 12, 0, Math.PI * 2, 0, Math.PI * 0.55), mat(0x3a4a6a, { rough: 1 }), [0, -0.12, 0.0], [0.3, 0, 0], [1, 0.9, 1]); add(cp, cyl(0.07, 0.07, 0.012, 16, 1, false, 0, Math.PI), mat(0x2a3a5a, { rough: 0.8 }), [0, -0.095, 0.1], [0.2, 0, 0], [1, 1, 0.8]);
   const kyG = new THREE.Group(); kyG.position.set(hx(4), 1.77, 0.1); g.add(kyG);

@@ -91,7 +91,7 @@ function pineGeo(detail = 'high', seed = 1, palette = 'night') {
   }
   // leader tip: two crossed upright cards
   for (let q = 0; q < 2; q++) { const g = new THREE.PlaneGeometry(0.7, 1.7); g.translate(0, 0.85 + H - 1.4, 0); g.rotateY(q * Math.PI / 2); col(g, (x, yv, z, v) => hiC.map((c, i) => c * 0.9)); parts.push(g); const uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, 0.5 + 0.02 + uv.getX(i) * 0.46, uv.getY(i)); }
-  const g = mergeGeometries(parts.map((q) => { const n = q.index ? q.toNonIndexed() : q; return n; }), false); g.computeVertexNormals();
+  const g = mergeGeometries(parts.map((q) => { const n = q.index ? q.toNonIndexed() : q; if (n.attributes.normal) n.deleteAttribute('normal'); return n; }), false); g.computeVertexNormals();
   _pine[key] = g; return g;
 }
 let _pineMat = {};

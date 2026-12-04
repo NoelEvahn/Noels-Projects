@@ -118,7 +118,7 @@ export function buildCemetery(o = {}) {
 const TRAILX = (z) => 2.2 * Math.sin(z * 0.11) + 0.012 * z;
 export const FOREST_CAMS = {
   edge_wide: { pos: [-9, 1.7, 18], target: [1.5, 4.5, -12], fov: 62, keyDist: 30 },
-  trail_in: { pos: [TRAILX(15) + 0.3, 1.5, 15], target: [TRAILX(-30), 2.4, -30], fov: 60, keyDist: 30 },
+  trail_in: { pos: [TRAILX(15) + 0.2, 1.15, 15], target: [TRAILX(-30) - 0.5, 2.0, -30], fov: 62, keyDist: 30 },
   flashlight: { pos: [1.0, 0.55, 3.2], target: [-0.4, 0.3, -3.5], fov: 58, keyDist: 20 },
   from_inside: { pos: [TRAILX(-14) - 0.5, 1.55, -14], target: [0, 3.0, 60], fov: 62, keyDist: 30 },
   scale: { pos: [-1.4, 1.5, 9.5], target: [TRAILX(0), 1.4, -3], fov: 56, keyDist: 24 },
@@ -127,15 +127,15 @@ export function buildForestEdge(o = {}) {
   const { figures = [], seed = 71, eyes = true } = o, { root, ups } = openBase({ groundKind: 'leaves', cloud: 0.45, moonDir: MOON_F }), r = rng(seed);
   const H = (x, z) => 1.8 * sstep(2, -42, z) + (fbm(x * 0.1 + 1, z * 0.1, 5, 3) - 0.5) * 0.8 * sstep(8, -6, z);
   root.add(terrain(200, 170, 120, 100, H, groundMat('leaves'), [0, -45]));
-  root.add(ribbon(TRAILX, 40, -75, 2.1, H, groundMat('dirt', { base: 0x4a3a28, lite: 0x8a7050 }), 0.025, 1));
+  root.add(ribbon(TRAILX, 40, -75, 2.1, H, groundMat('dirt', { base: 0x6a5640, lite: 0xb09468 }), 0.025, 1));
   // town-side grass strip in front of the trees
   const gf = grassField({ area: [-40, -10, 40, 40], count: 9000, h: 0.38, seed: 8, color: 0x1c2e1c, tip: 0x4a6038, heightFn: H, avoid: (x, z) => Math.abs(x - TRAILX(z)) < 1.2 }); root.add(gf); ups.push(gf.userData.update);
   const avoidTrail = (x, z) => Math.abs(x - TRAILX(z)) < 2.6 || z > -8 + 2 * Math.sin(x * 0.2);
   const hh = (x, z) => H(x, z);
-  root.add(pines({ area: [-34, -52, 34, -9], count: 150, scale: [1.05, 1.9], seed: 4, heightFn: hh, avoid: avoidTrail, tint: 0.85 }));
-  root.add(pines({ area: [-90, -120, 90, -50], count: 380, scale: [1.1, 2.1], seed: 9, heightFn: hh, avoid: (x, z) => Math.abs(x - TRAILX(z)) < 2.6, detail: 'low', tint: 0.6 }));
-  root.add(pines({ area: [-70, -52, -30, -8], count: 70, scale: [1.0, 1.8], seed: 14, heightFn: hh, avoid: (x, z) => z > -8, detail: 'low', tint: 0.5 }));
-  root.add(pines({ area: [30, -52, 70, -8], count: 70, scale: [1.0, 1.8], seed: 15, heightFn: hh, avoid: (x, z) => z > -8, detail: 'low', tint: 0.5 }));
+  root.add(pines({ area: [-34, -52, 34, -9], count: 150, scale: [1.05, 1.9], seed: 4, heightFn: hh, avoid: avoidTrail, tint: 1.25 }));
+  root.add(pines({ area: [-90, -120, 90, -50], count: 380, scale: [1.1, 2.1], seed: 9, heightFn: hh, avoid: (x, z) => Math.abs(x - TRAILX(z)) < 2.6, detail: 'low', tint: 0.9 }));
+  root.add(pines({ area: [-70, -52, -30, -8], count: 70, scale: [1.0, 1.8], seed: 14, heightFn: hh, avoid: (x, z) => z > -8, detail: 'low', tint: 0.8 }));
+  root.add(pines({ area: [30, -52, 70, -8], count: 70, scale: [1.0, 1.8], seed: 15, heightFn: hh, avoid: (x, z) => z > -8, detail: 'low', tint: 0.8 }));
   for (const [x, z, h, sd] of [[-7, -2, 9, 1], [9.5, -4, 10, 2], [-16, -9, 11, 3], [18, -10, 9.5, 4]]) { const t = bareTree({ h, seed: sd + 70, spread: 0.8 }); t.position.set(x, H(x, z), z); root.add(t); }
   for (let i = 0; i < 22; i++) { const z = -2 - r() * 22, x = (r() - 0.5) * 50; if (Math.abs(x - TRAILX(z)) < 1.8) continue; const b = bush(0.5 + r() * 0.7, i + 30, [0x16241a, 0x1a2a1c, 0x1e2a16][i % 3]); b.position.set(x, H(x, z) - 0.05, z); root.add(b); }
   for (let i = 0; i < 12; i++) { const z = 2 - r() * 26, x = (r() - 0.5) * 40; if (Math.abs(x - TRAILX(z)) < 1.6) continue; const rk = rock(0.35 + r() * 0.8, i + 3); rk.position.set(x, H(x, z) + 0.05, z); root.add(rk); }
@@ -147,6 +147,8 @@ export function buildForestEdge(o = {}) {
   { const x = TRAILX(-1) + 1.9, z = -1, g = new THREE.Group(); g.position.set(x, H(x, z), z); g.rotation.set(0, 0.5, 0.08); root.add(g); const wd = S('rottenWood', { color: 0x4a3a2a, dark: 0x120c08, size: 128 });
     B(g, [0.12, 2.2, 0.12], [0, 1.1, 0], wd, { tile: 1 }); const c = document.createElement('canvas'); c.width = 256; c.height = 128; const cx = c.getContext('2d'); cx.fillStyle = '#6a5a40'; cx.fillRect(0, 0, 256, 128); for (let i = 0; i < 400; i++) { cx.fillStyle = `rgba(${20 + (i * 7) % 40},${14 + (i * 5) % 30},8,0.18)`; cx.fillRect((i * 53) % 256, (i * 29) % 128, 18, 2); } cx.fillStyle = '#7a1a14'; cx.font = 'bold 40px Anton, Impact, sans-serif'; cx.textAlign = 'center'; cx.fillText('TURN BACK', 128, 62); cx.font = 'bold 24px Anton, Impact, sans-serif'; cx.fillText('BEFORE DARK', 128, 98); const tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace;
     const bd = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.58, 0.05), [wd, wd, wd, wd, new THREE.MeshStandardMaterial({ map: tx, roughness: 0.85 }), wd]); bd.position.set(0, 1.85, 0.08); bd.rotation.z = -0.07; bd.castShadow = true; g.add(bd); }
+  lantern(root, ups, TRAILX(-1) + 1.45, H(TRAILX(-1) + 1.45, 0.3) + 0.02, 0.3, { k: 9, seed: 6 });   // a lantern hung low at the foot of the sign: the one warm light
+  { const mb = beam(root, ups, [TRAILX(-16) - 5, 16, -22], [0.28, -1, 0.12], { length: 18, radius: 2.6, k: 0.16, color: 0xa8c0ff }); const mb2 = beam(root, ups, [TRAILX(-6) + 7, 15, -14], [-0.35, -1, 0.1], { length: 17, radius: 2.0, k: 0.12, color: 0xa8c0ff }); }
   // what was left behind on the trail: a sneaker and a flashlight still burning into the trees
   { const z = -1.6, x = TRAILX(z) + 0.4, g = new THREE.Group(); g.position.set(x, H(x, z) + 0.05, z); g.rotation.y = 0.9; root.add(g); const sh = new THREE.MeshStandardMaterial({ color: 0xd8d6cc, roughness: 0.8 }), so = new THREE.MeshStandardMaterial({ color: 0xb8b6ae, roughness: 0.9 });
     B(g, [0.1, 0.09, 0.26], [0, 0.055, 0], sh, { tile: 1 }).rotation.z = 1.35; B(g, [0.11, 0.025, 0.28], [-0.05, 0.02, 0], so, { tile: 1 }).rotation.z = 1.35; B(g, [0.08, 0.1, 0.1], [0.0, 0.06, -0.12], sh, { tile: 1 }); }
@@ -163,7 +165,7 @@ export function buildForestEdge(o = {}) {
   // the town far behind: a dim row of lit windows + the clock tower dial
   { const pts = [], rr = rng(3); for (let i = 0; i < 70; i++) pts.push((rr() - 0.5) * 150, 2 + rr() * 8, 70 + rr() * 10); const pg = new THREE.BufferGeometry(); pg.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3)); root.add(new THREE.Points(pg, new THREE.PointsMaterial({ color: 0xffb870, size: 0.9, sizeAttenuation: true, transparent: true, opacity: 0.8, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, fog: false })));
     const bl = new THREE.Mesh(new THREE.BoxGeometry(160, 9, 3), new THREE.MeshBasicMaterial({ color: 0x080b14, fog: false })); bl.position.set(0, 4.5, 80); root.add(bl); const ck = new THREE.Mesh(new THREE.CircleGeometry(1.6, 24), new THREE.MeshBasicMaterial({ color: new THREE.Color(0xffd9a0).multiplyScalar(1.6), toneMapped: false, fog: false })); ck.position.set(-12, 21, 78.4); root.add(ck); const tw = new THREE.Mesh(new THREE.BoxGeometry(5.5, 26, 5.5), new THREE.MeshBasicMaterial({ color: 0x080b14, fog: false })); tw.position.set(-12, 13, 80); root.add(tw); }
-  const fogs = fogCards({ count: 34, area: [90, 70], y: [0.25, 2.4], size: 11, opacity: 0.17, color: 0x4a5c7e, speed: 0.15, seed: 7 }); fogs.position.set(0, 0, -18); root.add(fogs); ups.push((t, cam) => fogs.userData.update(t, cam));
+  const fogs = fogCards({ count: 46, area: [90, 70], y: [0.25, 2.8], size: 11, opacity: 0.26, color: 0x4a5c7e, speed: 0.15, seed: 7 }); fogs.position.set(0, 0, -18); root.add(fogs); ups.push((t, cam) => fogs.userData.update(t, cam));
   addFigures(root, ups, figures.map((f) => ({ ...f, pos: [f.pos[0], H(f.pos[0], f.pos[2]) + f.pos[1], f.pos[2]] })));
   return finish({ root, ups, anchors: { trailStart: [TRAILX(8), 0, 8], trailX: 'TRAILX(z) = 2.2*sin(0.11 z)+0.012 z', sign: [TRAILX(-1) + 1.9, 0, -1], eyes: [TRAILX(-38) + 4.5, 1.4, -38] }, cams: FOREST_CAMS, stage: STAGE_FOREST });
 }

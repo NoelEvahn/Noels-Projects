@@ -40,7 +40,7 @@ const wetStone = (o) => { const m = S('stone', { size: 512, ...o }).clone(); m.r
 
 // ================================================================== PLAZA (the Lottery)
 export const PLAZA_CAMS = {
-  wide: { pos: [-4.5, 1.7, 19.5], target: [0, 2.8, -1], fov: 62, keyDist: 26 },
+  wide: { pos: [-3.6, 1.8, 14.2], target: [0.4, 2.4, -2], fov: 64, keyDist: 26 },
   cage_low: { pos: [5.6, 0.85, 6.4], target: [0, 1.5, 0], fov: 58, keyDist: 20 },
   cage_top: { pos: [-1.5, 6.5, 9.5], target: [0, 0, 0], fov: 58, keyDist: 24 },
   lottery: { pos: [3.6, 1.25, 8.4], target: [6.5, 0.95, 5.3], fov: 54, keyDist: 20 },
@@ -144,7 +144,7 @@ export function buildClockSquare(o = {}) {
   root.add(puddles(scatterPuddles([-22, -6, 22, 24], 26, seed, 0.8, 3.2), 0.025));
   // ---- the tower: footing, shaft with string courses and buttresses, clock stage, belfry with a brass bell, pyramid spire
   const T = new THREE.Group(); T.position.set(0, 0, -14); root.add(T);
-  const brick = MAT.brick(0x6d5448, 0x2a1d17), stone = S('concrete', { color: 0x8a8a84, dark: 0x3a3a36, size: 256 }), slate = S('stone', { color: 0x30363e, dark: 0x0e1014, size: 256 });
+  const brick = MAT.brick(0x6d5448, 0x2a1d17), stone = S('concrete', { color: 0x8a8a84, dark: 0x3a3a36, size: 256 }), slate = S('stone', { color: 0x5a6878, dark: 0x1e242c, size: 256, repeat: [3, 3] });
   for (const [w, h, y] of [[9.4, 0.4, 0.2], [8.6, 0.4, 0.6], [7.8, 0.4, 1.0]]) B(T, [w, h, w], [0, y, 0], stone, { tile: 2 });
   B(T, [7.0, 15.5, 7.0], [0, 9.4, 0], brick, { tile: 3 });
   for (let i = 0; i < 4; i++) { B(T, [7.5, 0.22, 7.5], [0, 3.8 + i * 3.6, 0], stone, { tile: 2, cast: false }); }

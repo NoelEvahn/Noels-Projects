@@ -245,10 +245,10 @@ export function phone({ lines = [['MUM', '7 missed calls'], ['Unknown', "don't g
   const scr = new THREE.Mesh(new THREE.PlaneGeometry(PW - 0.006, PH - 0.01), new THREE.MeshStandardMaterial({ map: tex, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 1.5, roughness: 0.15, toneMapped: false })); scr.position.z = PD / 2 + 0.0004; g.add(scr);
   add(g, cyl(0.0035, 0.0035, 0.002, 10), mat(0x050505), [0, PH / 2 - 0.007, PD / 2 + 0.0008], [Math.PI / 2, 0, 0]);
   add(g, rbox(0.03, 0.03, 0.002, 0.008), mat(0x1a1a22, { rough: 0.3 }), [-PW / 2 + 0.0, PH / 2 - 0.02, -PD / 2 - 0.0008]);
-  const pl = new THREE.PointLight(0x7aa8ff, light ? 0.5 : 0, 1.6, 2); pl.position.set(0, 0, 0.12); g.add(pl);
-  const hl = halo(0x6a98ff, 0.28, 0.6); hl.position.z = 0.02; g.add(hl);
+  const pl = new THREE.PointLight(0x7aa8ff, light ? 0.06 : 0, 1.6, 2); pl.position.set(0, 0, 0.12); g.add(pl);
+  const hl = halo(0x6a98ff, 0.1, 0.22); hl.position.z = 0.02; g.add(hl);
   let lastK = -1;
-  const upd = (t) => { const k = Math.floor(t * 8); if (typing && k !== lastK) { draw(t); tex.needsUpdate = true; lastK = k; } pl.intensity = light ? 0.45 + 0.04 * Math.sin(t * 3) : 0; };
+  const upd = (t) => { const k = Math.floor(t * 8); if (typing && k !== lastK) { draw(t); tex.needsUpdate = true; lastK = k; } pl.intensity = light ? 0.06 + 0.005 * Math.sin(t * 3) : 0; };
   g.userData = { update: upd, light: pl };
   return g;
 }
@@ -289,7 +289,7 @@ let _fg = null;
 // candle cluster: candles({ n, seed, light, saucer })  – flames flicker, halos pulse, one warm PointLight flickers. Origin: base of the saucer.
 export function candles({ n = 5, seed = 6, light = true, saucer = true, spread = 0.1, hMax = 0.22 } = {}) {
   _fg = _fg || flameGeo();
-  const g = new THREE.Group(), r = rng(seed * 5 + 1), brass = BRASS({ color: 0xb8923e }), wax = surface('wax', { color: 0xeee2c0, dark: 0xcdb98a, repeat: [1, 2], size: 128 });
+  const g = new THREE.Group(), r = rng(seed * 5 + 1), brass = BRASS({ color: 0xb8923e }), wax = surface('wax', { color: 0xd8c8a0, dark: 0xb8a478, repeat: [1, 2], size: 128 });
   if (saucer) { const pts = [[0.0, 0], [0.07, 0], [0.1, 0.008], [0.115, 0.02], [0.105, 0.022], [0.09, 0.012], [0.0, 0.012]].map(([a, b]) => new THREE.Vector2(a, b)); add(g, new THREE.LatheGeometry(pts, 36), brass, [0, 0, 0], [0, 0, 0], [spread / 0.1 * 0.9 + 0.5, 1, spread / 0.1 * 0.9 + 0.5]); add(g, new THREE.CylinderGeometry(0.09 * (spread / 0.1 + 0.2), 0.09 * (spread / 0.1 + 0.2), 0.004, 36), mat(0xe8dcb8, { rough: 0.4 }), [0, 0.011, 0]); }
   const flames = [], glows = [];
   for (let i = 0; i < n; i++) {
@@ -301,10 +301,10 @@ export function candles({ n = 5, seed = 6, light = true, saucer = true, spread =
     add(c, cyl(0.0013, 0.0013, 0.016, 6), mat(0x0a0a0a), [0, h + 0.006, 0]);
     const fl = new THREE.Mesh(_fg, new THREE.MeshBasicMaterial({ color: 0xffa838, toneMapped: false })); fl.position.set(0, h + 0.013, 0); fl.scale.set(0.0085, 0.032, 0.0085); c.add(fl);
     const core = new THREE.Mesh(_fg, new THREE.MeshBasicMaterial({ color: 0xfff4c0, toneMapped: false })); core.scale.set(0.0045, 0.018, 0.0045); core.position.set(0, h + 0.013, 0); c.add(core);
-    const gl = halo(0xff9a30, 0.2, 1.0); gl.position.set(0, h + 0.03, 0); c.add(gl);
+    const gl = halo(0xff9a30, 0.12, 0.8); gl.position.set(0, h + 0.03, 0); c.add(gl);
     flames.push({ fl, core, c, ph: r() * 20, h }); glows.push(gl);
   }
-  let pl = null; if (light) { pl = new THREE.PointLight(0xff9a40, 1.2, 4.5, 2); pl.position.set(0, hMax * 0.6 + 0.1, 0); g.add(pl); }
+  let pl = null; if (light) { pl = new THREE.PointLight(0xff9a40, 0.55, 4.5, 2); pl.position.set(0, hMax * 0.6 + 0.1, 0); g.add(pl); }
   const upd = (t) => {
     let sum = 0;
     flames.forEach((f, i) => {
@@ -313,7 +313,7 @@ export function candles({ n = 5, seed = 6, light = true, saucer = true, spread =
       f.core.scale.set(0.0045, 0.018 * q, 0.0045); f.core.rotation.z = f.fl.rotation.z * 0.8;
       glows[i].material.color.set(0xff9a30).multiplyScalar(0.9 + 0.25 * w + 0.1 * q); sum += w;
     });
-    if (pl) pl.intensity = 1.1 + 0.18 * (sum / flames.length) + 0.08 * Math.sin(t * 23);
+    if (pl) pl.intensity = 0.5 + 0.08 * (sum / flames.length) + 0.04 * Math.sin(t * 23);
   };
   upd(0); g.userData = { update: upd, light: pl };
   return g;
@@ -327,7 +327,7 @@ export function mirror({ crack = 0.6, figure = 0.0, w = 0.62, h = 0.98, seed = 5
   const paint = (k, fig) => {
     const r = rng(seed * 19 + 7);
     // dim reflection of a dark room: wall, door frame, window glint, floor
-    const gr = c.createLinearGradient(0, 0, 0, PY); gr.addColorStop(0, '#22262e'); gr.addColorStop(0.55, '#1a1a1f'); gr.addColorStop(1, '#0c0b0c'); c.fillStyle = gr; c.fillRect(0, 0, PX, PY);
+    const gr = c.createLinearGradient(0, 0, 0, PY); gr.addColorStop(0, '#6a7284'); gr.addColorStop(0.55, '#4a4c58'); gr.addColorStop(1, '#2a2828'); c.fillStyle = gr; c.fillRect(0, 0, PX, PY);
     c.fillStyle = '#2b3a52'; c.fillRect(PX * 0.12, PY * 0.1, PX * 0.2, PY * 0.28); c.fillStyle = '#10141c'; c.fillRect(PX * 0.215, PY * 0.1, 5, PY * 0.28); c.fillRect(PX * 0.12, PY * 0.235, PX * 0.2, 5);
     c.fillStyle = 'rgba(10,8,8,0.9)'; c.fillRect(PX * 0.62, PY * 0.18, PX * 0.26, PY * 0.8); c.fillStyle = 'rgba(70,60,40,0.4)'; c.fillRect(PX * 0.62, PY * 0.6, PX * 0.26, 4);
     if (fig > 0) { c.fillStyle = `rgba(2,2,4,${0.95 * fig})`; const fx = PX * 0.48, base = PY * 0.9;
@@ -336,7 +336,7 @@ export function mirror({ crack = 0.6, figure = 0.0, w = 0.62, h = 0.98, seed = 5
       c.beginPath(); c.moveTo(fx - PX * 0.07, PY * 0.23); c.lineTo(fx + PX * 0.07, PY * 0.23); c.lineTo(fx + PX * 0.05, base); c.lineTo(fx - PX * 0.05, base); c.fill();
       c.lineWidth = 7; c.strokeStyle = `rgba(2,2,4,${0.95 * fig})`; c.beginPath(); c.moveTo(fx - PX * 0.06, PY * 0.25); c.lineTo(fx - PX * 0.15, PY * 0.62); c.lineTo(fx - PX * 0.14, PY * 0.98); c.stroke(); c.beginPath(); c.moveTo(fx + PX * 0.06, PY * 0.25); c.lineTo(fx + PX * 0.15, PY * 0.62); c.lineTo(fx + PX * 0.14, PY * 0.98); c.stroke(); }
     // foxing (silver loss) near the edges
-    for (let i = 0; i < 260; i++) { const a = r() * 6.28, d = 0.78 + r() * 0.3, x = PX / 2 + Math.cos(a) * PX * 0.5 * d, y = PY / 2 + Math.sin(a) * PY * 0.5 * d, s = 2 + r() * 14; c.fillStyle = `rgba(190,185,170,${0.05 + r() * 0.16})`; c.beginPath(); c.arc(x, y, s, 0, 7); c.fill(); }
+    for (let i = 0; i < 70; i++) { const a = r() * 6.28, d = 0.88 + r() * 0.16, x = PX / 2 + Math.cos(a) * PX * 0.5 * d, y = PY / 2 + Math.sin(a) * PY * 0.5 * d, s = 1 + r() * 4; c.fillStyle = `rgba(60,56,50,${0.15 + r() * 0.25})`; c.beginPath(); c.arc(x, y, s, 0, 7); c.fill(); }
     // a smear of dust
     c.fillStyle = 'rgba(180,176,166,0.07)'; for (let i = 0; i < 5; i++) { c.beginPath(); c.ellipse(r() * PX, r() * PY, 30 + r() * 70, 8 + r() * 12, r() * 3, 0, 7); c.fill(); }
     if (k > 0) {
@@ -360,7 +360,7 @@ export function mirror({ crack = 0.6, figure = 0.0, w = 0.62, h = 0.98, seed = 5
   const fr = new THREE.Mesh(new THREE.ExtrudeGeometry(outer, { depth: 0.03, bevelEnabled: true, bevelThickness: 0.012, bevelSize: 0.012, bevelSegments: 3, curveSegments: 48 }), BRASS({ color: 0x8a6a30, repeat: [1, 1] })); fr.castShadow = true; fr.receiveShadow = true; g.add(fr);
   const gs = new THREE.Shape(); if (oval) gs.absellipse(0, 0, w / 2 + 0.004, h / 2 + 0.004, 0, Math.PI * 2, false, 0); else gs.moveTo(-w / 2, -h / 2), gs.lineTo(w / 2, -h / 2), gs.lineTo(w / 2, h / 2), gs.lineTo(-w / 2, h / 2), gs.closePath();
   const gg = new THREE.ShapeGeometry(gs, 48); { const p = gg.attributes.position, uv = gg.attributes.uv; for (let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i) / w + 0.5, p.getY(i) / h + 0.5); }
-  const glass = new THREE.Mesh(gg, new THREE.MeshStandardMaterial({ map: tex, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 0.55, roughness: 0.08, metalness: 0.4 })); glass.position.z = 0.012; g.add(glass);
+  const glass = new THREE.Mesh(gg, new THREE.MeshStandardMaterial({ map: tex, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 0.3, roughness: 0.08, metalness: 0.4 })); glass.position.z = 0.012; g.add(glass);
   // backboard + a hook ring
   add(g, tor(0.02, 0.005, 6, 14), BRASS(), [0, h / 2 + 0.07, 0.01], [0, 0, 0]);
   g.userData = { setCrack: (k, f = figure) => { c.clearRect(0, 0, PX, PY); paint(k, f); tex.needsUpdate = true; }, glass };

@@ -131,5 +131,5 @@ const monScene = (make, posefn, { camera, victim, extra, lampX = -2.4, fogK = 0.
   mk('monsters_a_choir_reach', 'The Choir: tendril reach', 'reach(t): right tendril stretches toward the viewer', (t) => CHOIR_POSES.reach(1.5 + 0.1 * Math.sin(t)), { camera: { pos: [2.2, 1.4, 6.8], target: [-0.3, 1.6, 0.8], fov: 44 } });
   mk('monsters_a_choir_loom', 'The Choir: loom', 'loom(t): bends down over the viewer, top mouth open', (t) => CHOIR_POSES.loom(t), { camera: { pos: [0.8, 1.2, 7.0], target: [0, 2.0, 0.6], fov: 44 } });
   ITEMS.push({ id: 'monsters_a_choir_scale', cat: 'monsters_a', title: 'The Choir: scale shot with the hero', note: 'idle next to makeR6(R6_PRESETS.hero)', ...cs((t) => CHOIR_POSES.idle(t + 0.4),
-    { camera: { pos: [0.6, 1.3, 9.0], target: [0.5, 1.7, 0.4], fov: 40 }, victim: (g) => { const h = heroR6(2.0, 1.9, 0.5); g.add(h.root); return (t) => h.pose({ ...R6_POSES.frozen(t), head: [-0.45, -0.7, 0] }); } }) });
+    { camera: { pos: [0.9, 1.3, 9.6], target: [0.9, 1.9, 0.4], fov: 40 }, victim: (g) => { const h = heroR6(1.9, 2.2, 0.5); g.add(h.root); return (t) => h.pose({ ...R6_POSES.frozen(t), head: [-0.45, -0.7, 0] }); } }) });
 }
