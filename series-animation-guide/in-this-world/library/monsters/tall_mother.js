@@ -257,8 +257,13 @@ export function makeTallMother(opts = {}) {
     const kn = new THREE.Group(); hp.add(kn); const shinM = add(kn, tube(0.62), skinM), ankBall = add(kn, BALL, skinM);
     const pT = add(hp, tube(0.82), pantsM), pS = add(kn, tube(0.9), pantsM);
     const foot = new THREE.Group(); kn.add(foot);
-    add(foot, BALL, shoeM, [0, -0.045, 0.1], [0, 0, 0], [0.058, 0.04, 0.22]);   // long foot / shoe
-    const toes = []; for (let i = 0; i < 5; i++) { const tM = add(foot, BALL, shoeM, [(i - 2) * 0.026, -0.065, 0.3 - Math.abs(i - 1.2) * 0.012], [0, 0, 0], [0.014, 0.012, 0.05 - Math.abs(i - 1) * 0.005]); toes.push(tM); }
+    // long thin bony foot like the hands: heel, a raised narrow arch, a ball, five long toes with dark nails
+    add(foot, BALL, skinM, [0, -0.055, -0.035], [0, 0, 0], [0.032, 0.03, 0.05]);                 // heel
+    add(foot, BALL, skinM, [0, -0.048, 0.1], [0.05, 0, 0], [0.024, 0.02, 0.14]);                   // arch / instep
+    add(foot, BALL, skinM, [0, -0.07, 0.205], [0, 0, 0], [0.043, 0.017, 0.045]);                   // ball of the foot
+    const toes = []; for (let i = 0; i < 5; i++) { const x = (i - 2) * 0.021, len = 0.085 - Math.abs(i - 0.8) * 0.009;
+      toes.push(add(foot, BALL, skinM, [x, -0.074, 0.25 + len * 0.5], [0, (i - 2) * 0.05, 0], [0.0095, 0.0085, len * 0.5]));
+      toes.push(add(foot, BALL, nailM, [x * 1.05, -0.068, 0.25 + len * 0.98], [0, 0, 0], [0.0075, 0.005, 0.014])); }
     legs.push({ sgn, hp, kn, foot, thighM, shinM, kneeBall, ankBall, pT, pS, toes });
   }
   parts.legL = legs[0].hp; parts.legR = legs[1].hp; parts.kneeL = legs[0].kn; parts.kneeR = legs[1].kn; parts.footL = legs[0].foot; parts.footR = legs[1].foot;

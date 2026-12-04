@@ -1,7 +1,7 @@
 // shadowCaster: cast a monster silhouette shadow onto a wall (or floor / ceiling / fog). A shadow-casting spotlight shines through an INVISIBLE
 // silhouette mesh (no colour, no depth write, but it casts), so the wall shows a pool of light with a dark looming shape in it. Real shadow: it falls
 // correctly over furniture, door frames and corners; the silhouette is never visible itself. Violence is never shown, only its shadow.
-//   const sc = shadowCaster({ light:[x,y,z], target:[x,y,z] (a point on the wall), kind:'looming', dist:1.6, scale:1, color:0xffc890, intensity:60, angle:0.5 });
+//   const sc = shadowCaster({ light:[x,y,z], target:[x,y,z] (a point on the wall), kind:'looming', dist:1.6, scale:1, color:0xffc890, intensity:60, angle:0.5, decay:1.6 (lower, e.g. 0.6, evens out light between near objects and the wall) });
 //   scene.add(sc.obj);  every frame: sc.update(t)    sc.set({ k: 0..1 approach (shadow grows), reach: 0..1, sway: 0..1, side: -1|1, look })    sc.setKind('reach')
 //   kinds: stalk (very tall, thin, long arm reaching sideways toward another shadow; set side -1|1 for the direction), looming (tall, arms hanging, head tilted), reach (one long arm + clawed hand stretches toward the wall), crouch (hunched at a window sill), peer (head and shoulders rising), hand (one giant hand creeping), drag (leaning, pulling something)
 //   sc.group = the silhouette (invisible) so you can parent it elsewhere; sc.spot = the SpotLight; sc.pose(t) returns the current params.
@@ -12,18 +12,18 @@ function box(parent, w, h, d, x, y, z) { const m = new THREE.Mesh(new THREE.BoxG
 function figure() {
   // a tall, thin, wrong figure: long tapering body that rises from below the floor line, narrow shoulders, long neck, small tilted head, very long arms, long jointed fingers
   const root = new THREE.Group(), body = new THREE.Group(); root.add(body);
-  const col = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.3, 4.4, 8), ghost); col.castShadow = true; col.position.set(0, 0.0, 0); body.add(col);   // body column (runs far below the floor)
-  box(body, 0.46, 0.8, 0.2, 0, 2.55, 0);              // chest
-  box(body, 0.1, 0.62, 0.1, 0, 3.15, 0);              // neck
+  const col = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.16, 4.4, 8), ghost); col.castShadow = true; col.position.set(0, 0.0, 0); body.add(col);   // body column (runs far below the floor)
+  box(body, 0.3, 0.8, 0.14, 0, 2.55, 0);              // chest
+  box(body, 0.06, 0.62, 0.06, 0, 3.15, 0);              // neck
   const head = new THREE.Group(); head.position.set(0, 3.42, 0); body.add(head);
-  const sk = new THREE.Mesh(new THREE.SphereGeometry(0.17, 10, 8), ghost); sk.scale.set(0.82, 1.45, 0.9); sk.castShadow = true; sk.position.y = 0.16; head.add(sk);
+  const sk = new THREE.Mesh(new THREE.SphereGeometry(0.15, 10, 8), ghost); sk.scale.set(0.78, 1.5, 0.9); sk.castShadow = true; sk.position.y = 0.16; head.add(sk);
   const arms = [];
   for (const s of [-1, 1]) {
-    const sh = new THREE.Group(); sh.position.set(s * 0.3, 2.9, 0); body.add(sh);
-    const up = limb(sh, 1.3, 0.1); const fore = new THREE.Group(); fore.position.y = -1.3; up.add(fore); const lo = limb(fore, 1.45, 0.075);
-    const hand = new THREE.Group(); hand.position.y = -1.45; lo.add(hand); box(hand, 0.1, 0.18, 0.06, 0, -0.08, 0);
-    for (let f = 0; f < 4; f++) { const fp = limb(hand, 0.34 + 0.06 * (f === 1 || f === 2 ? 1 : 0), 0.022, 0.022); fp.position.set((f - 1.5) * 0.04, -0.15, 0); fp.rotation.z = (f - 1.5) * 0.16; const tip = limb(fp, 0.3, 0.016, 0.016); tip.position.y = -(0.34 + 0.06 * (f === 1 || f === 2 ? 1 : 0)); tip.rotation.z = (f - 1.5) * 0.12 + 0.18 * s; }
-    const th = limb(hand, 0.26, 0.026, 0.026); th.position.set(s * 0.06, -0.08, 0); th.rotation.z = s * 0.9;
+    const sh = new THREE.Group(); sh.position.set(s * 0.2, 2.85, 0); body.add(sh);
+    const up = limb(sh, 1.7, 0.07); const fore = new THREE.Group(); fore.position.y = -1.7; up.add(fore); const lo = limb(fore, 1.9, 0.05);
+    const hand = new THREE.Group(); hand.position.y = -1.9; lo.add(hand); box(hand, 0.07, 0.14, 0.04, 0, -0.07, 0);
+    for (let f = 0; f < 4; f++) { const fp = limb(hand, 0.62 + 0.1 * (f === 1 || f === 2 ? 1 : 0), 0.02, 0.02); fp.position.set((f - 1.5) * 0.04, -0.15, 0); fp.rotation.z = (f - 1.5) * 0.16; const tip = limb(fp, 0.5, 0.014, 0.014); tip.position.y = -(0.62 + 0.1 * (f === 1 || f === 2 ? 1 : 0)); tip.rotation.z = (f - 1.5) * 0.12 + 0.18 * s; }
+    const th = limb(hand, 0.4, 0.022, 0.022); th.position.set(s * 0.06, -0.08, 0); th.rotation.z = s * 0.9;
     arms.push({ sh, up, fore, lo, hand, s });
   }
   return { root, body, head, arms };
@@ -31,7 +31,7 @@ function figure() {
 export function shadowCaster(o = {}) {
   const L = new THREE.Vector3(...(o.light ?? [0, 1.3, 3])), T = new THREE.Vector3(...(o.target ?? [0, 1.3, -2]));
   const grp = new THREE.Group(), fig = figure(); const dir = T.clone().sub(L); const D = dir.length(); dir.normalize();
-  const spot = new THREE.SpotLight(o.color ?? 0xffc890, o.intensity ?? 70, D * 2.4, o.angle ?? 0.5, o.penumbra ?? 0.45, 1.6); spot.position.copy(L); spot.target.position.copy(T);
+  const spot = new THREE.SpotLight(o.color ?? 0xffc890, o.intensity ?? 70, D * 2.4, o.angle ?? 0.5, o.penumbra ?? 0.45, o.decay ?? 1.6); spot.position.copy(L); spot.target.position.copy(T);
   spot.castShadow = true; spot.shadow.mapSize.set(o.shadowSize ?? 1024, o.shadowSize ?? 1024); spot.shadow.bias = -0.0006; spot.shadow.normalBias = 0.02; spot.shadow.radius = o.soft ?? 3; spot.shadow.camera.near = 0.2; spot.shadow.camera.far = D * 2.6;
   grp.add(spot, spot.target);
   const holder = new THREE.Group(); grp.add(holder); holder.add(fig.root);
@@ -59,7 +59,7 @@ export function shadowCaster(o = {}) {
       case 'stalk': { const r = st.reach, sw2 = Math.sin(t * 0.9);
         fig.head.rotation.z = 0.5 + Math.sin(t * 0.45) * 0.06 * sw; fig.head.rotation.x = 0.18; fig.body.rotation.z = -0.07 * st.side; fig.body.rotation.x = 0.03 + br;
         const a1 = A[st.side > 0 ? 1 : 0], a0 = A[st.side > 0 ? 0 : 1], sg = st.side > 0 ? -1 : 1;   // a1 reaches sideways toward the other shadow, a0 hangs
-        a1.sh.rotation.set(0.1, 0, sg * (1.25 + 0.2 * r + sw2 * 0.04)); a1.fore.rotation.set(0, 0, sg * (0.1 + 0.12 * Math.sin(t * 1.3))); a1.hand.rotation.z = sg * (0.2 + 0.15 * Math.sin(t * 2.1));
+        a1.sh.rotation.set(0.1, 0, sg * (1.1 + 0.2 * r + sw2 * 0.04)); a1.fore.rotation.set(0, 0, sg * (0.1 + 0.12 * Math.sin(t * 1.3))); a1.hand.rotation.z = sg * (0.2 + 0.15 * Math.sin(t * 2.1));
         a0.sh.rotation.set(0.04 * sw2, 0, -sg * 0.12); a0.fore.rotation.set(0.08, 0, 0); a0.hand.rotation.z = Math.sin(t * 1.7) * 0.1; break; }
       case 'crouch': { fig.body.position.y = -0.95; fig.body.rotation.x = 0.35; fig.head.rotation.x = 0.35 + Math.sin(t * 0.8) * 0.05; A.forEach((a) => { a.sh.rotation.set(-0.9, 0, a.s * 0.2); a.fore.rotation.set(-0.5, 0, 0); }); break; }
       case 'peer': { fig.body.position.y = -1.3 + 0.55 * Math.min(1, st.reach + 0.3) + Math.sin(t * 0.6) * 0.03; fig.head.rotation.z = Math.sin(t * 0.5 + st.look) * 0.35; fig.head.rotation.y = Math.sin(t * 0.4) * 0.5; A.forEach((a) => hang(a, -0.3, 0.9)); break; }

@@ -151,3 +151,11 @@ ITEMS.push({ id: 'monsters_c_moth_bless', cat: 'monsters_c', title: 'The Moth Sa
   build() { const S = mothScene(); return { obj: S.g, cam: { pos: [3.6, 3.0, 7.0], target: [0, 3.1, 0.6], fov: 44, keyDist: 8 }, update: mothUpd(S, (t) => MOTH_POSES.bless(t + 3.8)) }; } });
 ITEMS.push({ id: 'monsters_c_moth_wing', cat: 'monsters_c', title: 'The Moth Saint, wing', note: 'close on a hindwing: the staring eye spot, powdery scales, frayed edge', stage: NAVE, post: POST_M,
   build() { const S = mothScene({ lamp: false }); return { obj: S.g, cam: { pos: [3.6, 2.8, 5.2], target: [1.9, 2.4, -0.4], fov: 36, keyDist: 6 }, update: mothUpd(S, (t) => ({ ...MOTH_POSES.loom(t), wo: 1 })) }; } });
+ITEMS.push({ id: 'monsters_c_moth_walk', cat: 'monsters_c', title: 'The Moth Saint, glide', note: 'walk pose: it does not walk, it glides forward, legs trailing, wings beating slowly', stage: NAVE, post: POST_M,
+  build() { const S = mothScene(); return { obj: S.g, cam: { pos: [7.5, 1.4, 9.5], target: [0, 2.4, 0], fov: 46, keyDist: 10 }, update: mothUpd(S, MOTH_POSES.walk) }; } });
+ITEMS.push({ id: 'monsters_c_moth_grab', cat: 'monsters_c', title: 'The Moth Saint, grab', note: 'grab pose: long fingers sweep out and close', stage: NAVE, post: POST_M,
+  build() { const S = mothScene(); return { obj: S.g, cam: { pos: [-5.5, 1.6, 8.0], target: [-0.4, 2.4, 1.2], fov: 50, keyDist: 10 }, update: mothUpd(S, (t) => MOTH_POSES.grab(t + 1.1)) }; } });
+ITEMS.push({ id: 'monsters_c_scarecrow_walk', cat: 'monsters_c', title: 'The Scarecrow King, walk', note: 'walk cycle through the corn', stage: FIELD, post: POST_F,
+  build() { const { g, k, env } = scarecrowScene({}, [-9, 12]); return { obj: g, cam: { pos: [-9, 1.2, 12], target: [0, 3.4, 0], fov: 46, keyDist: 14 }, update: skUpd(k, env, SCARECROW_POSES.walk) }; } });
+ITEMS.push({ id: 'monsters_c_scarecrow_grab', cat: 'monsters_c', title: 'The Scarecrow King, grab', note: 'sickle hand sweeps down and closes', stage: FIELD, post: POST_F,
+  build() { const { g, k, env } = scarecrowScene({}, [-7, 11]); return { obj: g, cam: { pos: [-7, 1.5, 11], target: [-0.5, 2.8, 1.5], fov: 52, keyDist: 14 }, update: skUpd(k, env, (t) => SCARECROW_POSES.grab(t + 1.0)) }; } });
