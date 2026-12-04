@@ -9,6 +9,7 @@
 | `analytics/index.html` | Hub page comparing every episode's analytics |
 | `assets/` | Look reference image, catchphrase samples, music tracks (`charlies_inferno.mp3`, `tiki_tiki_phonk.mp3`, `x_cool_phonk_slowed.mp3`) |
 | `assets/library/` | **Asset library**: characters, Gerald the cat, props, sets, FX with code + screenshots (start at `INDEX.md`; cat rules in `cat/CAT_BIBLE.md`) |
+| `in-this-world/` | **In This World** horror series: its own story bible, asset library (monsters, night sets, shader kit) and episodes |
 | `episode-N/` | `episode-N.mp4` final video + `BRIEF.md` production brief + `analytics.html` / `analytics.data.js` |
 
 | Episode | Topic | Status |
