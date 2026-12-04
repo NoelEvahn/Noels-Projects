@@ -22,7 +22,7 @@ export const FX_CAMS = {
   alley: { pos: [0.2, 1.55, 7.4], target: [-0.1, 1.7, -1.5], fov: 62, keyDist: 14 },
   closeup: { pos: [-0.5, 1.7, 2.6], target: [-1.2, 1.55, -1.2], fov: 46, keyDist: 14 },
 };
-export function buildFxDemo({ hero = true, shadow = 'looming', seed = 5 } = {}) {
+export function buildFxDemo({ hero = true, shadow = 'stalk', seed = 5 } = {}) {
   const root = new THREE.Group(), ups = [];
   const sky = nightSky({ moonDir: MOON_DIR, cloud: 0.7 }); root.add(sky);
   // ground: wet cobbles, a few puddles; back wall: old brick with a window
@@ -39,7 +39,7 @@ export function buildFxDemo({ hero = true, shadow = 'looming', seed = 5 } = {}) 
   const flashL = new THREE.PointLight(0xaec4ff, 0, 22, 1.4); flashL.position.set(-1, 4, 2); root.add(flashL); L.userData.attach({ sky, lights: [{ light: flashL, gain: 70, base: 0 }] });
   ups.push((t, cam) => { L.userData.update(t, cam); paneM.emissiveIntensity = 3.5 * L.userData.k(t); });
   // rain with ripples on the cobbles (follows the camera)
-  const rn = rain({ area: [14, 14], height: 9, count: 2600, ripples: { rect: [-5, -2.6, 5, 8], y: 0.034, count: 160 }, intensity: 1, opacity: 0.75, width: 0.02, length: 1.0 }); root.add(rn); ups.push((t, cam) => rn.userData.update(t, cam));
+  const rn = rain({ area: [14, 14], height: 9, count: 4200, ripples: { rect: [-5, -2.6, 5, 8], y: 0.034, count: 200, size: 0.2, rate: 2.6, opacity: 0.18 }, intensity: 1, opacity: 0.8, width: 0.02, length: 1.0, lamps: [{ pos: [-3.2, 4.6, -1.6], color: 0xffc890, radius: 3.6 }, { pos: [3.6, 1.6, -1.4], color: 0xff8a40, radius: 2.0 }] }); root.add(rn); ups.push((t, cam) => rn.userData.update(t, cam));
   // street lamp with moths, a dust beam and flicker
   const lamp = sodiumLamp({ h: 4.8, arm: 1.2, dir: 1.57, seed: 3, light: 36, radius: 2.6 }); lamp.position.set(-4.4, 0, -1.6); lamp.userData.seed = 3; root.add(lamp);
   const dm = dustMotes({ center: [-3.3, 2.4, -1.6], box: [2.2, 4, 2.2], count: 90, color: 0xffd0a0, beam: { origin: [-3.2, 4.8, -1.6], dir: [0, -1, 0], angle: 0.5, length: 5 }, seed: 3 }); root.add(dm); ups.push((t) => dm.userData.update(t));
@@ -50,11 +50,11 @@ export function buildFxDemo({ hero = true, shadow = 'looming', seed = 5 } = {}) 
     const em = embers({ area: [0.5, 0.05, 0.5], center: [3.6, 0.9, -1.4], count: 90, height: 3.4, wind: [0.5, 0, -0.1], size: 0.05 }); root.add(em); const pl = lightPool(0xff7a30, 2.4, 0.5, 0.04); pl.position.set(0, 0, 0); b.add(pl);
     ups.push((t) => { const f = flicker(t, { seed: 12, rate: 9, depth: 0.3, drop: 0.04, dropRate: 3, dropLen: 0.15 }); fl.intensity = 14 * f; coal.emissiveIntensity = 2.4 * f; h.material.opacity = 0.45 + 0.55 * f; pl.material.opacity = 0.4 + 0.6 * f; em.userData.update(t); }); }
   // the hero, frozen, breathing visible vapour
-  if (hero) { const p = makeR6(R6_PRESETS.hero); p.root.position.set(-1.3, 0, -0.9); p.root.rotation.y = 0.55; root.add(p.root);
+  if (hero) { const p = makeR6(R6_PRESETS.hero); p.root.position.set(-0.4, 0, -0.5); p.root.rotation.y = 0.35; root.add(p.root);
     const v = breathVapour({ origin: [0, -0.06, 0.28], dir: [0, 0.12, 1], period: 2.6, hold: 0.8, size: 0.34 }); p.parts.head.add(v);
     ups.push((t, cam) => { p.act('frozen', t); v.userData.update(t, cam); }); }
   // a looming silhouette cast on the wall (the monster itself is never in the frame)
-  { const sc = shadowCaster({ light: [2.2, 1.9, 2.4], target: [1.6, 1.5, -3.15], kind: shadow, dist: 3.9, scale: 1.0, intensity: 320, angle: 0.62, color: 0xffc890, k: 0.55, floorY: 0 }); root.add(sc.obj); ups.push((t) => sc.update(t)); }
+  { const sc = shadowCaster({ light: [3.6, 0.55, 3.4], target: [0.4, 2.2, -3.15], kind: shadow, dist: 4.4, scale: 1.0, intensity: 520, angle: 0.7, color: 0xffc890, k: 0.5, floorY: -0.9, side: 1, reach: 0.6, soft: 7, shadowSize: 512 }); root.add(sc.obj); ups.push((t) => sc.update(t)); }
   const fogs = fogCards({ count: 14, area: [20, 14], y: [0.2, 1.4], size: 5, opacity: 0.16, color: 0x5a6d90, speed: 0.3, seed: 2 }); fogs.position.set(0, 0, 0); root.add(fogs); ups.push((t, cam) => fogs.userData.update(t, cam));
   castAll(root, true, true);
   const all = updatesOf(root); for (const f of ups) if (!all.includes(f)) all.push(f);
