@@ -16,28 +16,27 @@ const ups = (...list) => (t, cam) => list.forEach((o) => o?.userData?.update?.(t
 const room = (back = 0, o = {}) => nightRoom({ w: 8, d: 7, h: 3, back, floor: 'wood', floorColor: 0x6a4a2c, floorDark: 0x1f130a, floorRepeat: 7, wallColor: 0x9a917c, ...o });
 
 // ---------------------------------------------------------------- front door
+const DOORGREEN = 0x3c6a4e;
+const doorFloor = () => { const floor = new THREE.Mesh(new THREE.PlaneGeometry(8, 6), surface('wood', { period: 1, color: 0x6a4a2c, dark: 0x3a2814, repeat: [3, 2], seed: 9, normal: 0.3 })); floor.rotation.x = -Math.PI / 2; floor.position.z = 2.4; floor.receiveShadow = true; return floor; };
 reg('people_door_knock', 'Front door: knock', 'frontDoor({ pattern, leak }) — knock(t) closed form: leaf shudder, chain rattle, lintel dust; light leaks under the door', NIGHT.interior, PP, () => {
-  const g = new THREE.Group();
-  const floor = new THREE.Mesh(new THREE.PlaneGeometry(8, 6), surface('wood', { period: 1, color: 0x6a4a2c, dark: 0x1f130a, repeat: [3, 2], seed: 9 })); floor.rotation.x = -Math.PI / 2; floor.position.z = 2.4; floor.receiveShadow = true; g.add(floor);
-  const door = frontDoor({ pattern: [0.4, 1.1, 1.7], leak: 0.9, feet: 0.8 }); g.add(door);
-  g.add(pointLight(0x9fb4ff, 6, 8, [1.6, 2.4, 1.9])); g.add(pointLight(0xffb070, 4.5, 6, [-1.1, 1.0, 1.8])); g.add(pointLight(0xffa860, 3.0, 5, [0.0, 0.25, 0.65]));
-  g.add(spotLight(0xffb068, 40, [0.0, 0.3, 1.4], [0, 1.5, 0], 0.7, 0.9, 6));
-  return { obj: g, cam: { pos: [0.55, 1.5, 3.3], target: [0.0, 1.3, 0], fov: 36 }, update: ups(door) };
+  const g = new THREE.Group(); g.add(doorFloor());
+  const door = frontDoor({ pattern: [0.4, 1.1, 1.7], leak: 0.9, feet: 0.8, color: DOORGREEN }); g.add(door);
+  g.add(pointLight(0xa8bcff, 6, 9, [1.8, 2.2, 2.4])); g.add(pointLight(0xffc890, 3, 7, [-1.6, 1.4, 1.4])); g.add(pointLight(0xffc890, 1.2, 4, [0.0, 0.4, 0.9]));
+  g.add(spotLight(0xffd8a8, 14, [-1.7, 1.7, 1.6], [0.1, 1.2, 0], 0.7, 0.9, 7));
+  return { obj: g, cam: { pos: [0.4, 1.35, 3.6], target: [0.0, 1.2, 0], fov: 38 }, update: ups(door) };
 });
 reg('people_door_open', 'Front door: open a crack', 'frontDoor({ open: 0.22 }) — outside light fans across the floor, chain off; setOpen(a) animates', NIGHT.interior, PP, () => {
-  const g = new THREE.Group();
-  const floor = new THREE.Mesh(new THREE.PlaneGeometry(8, 6), surface('wood', { period: 1, color: 0x6a4a2c, dark: 0x1f130a, repeat: [3, 2], seed: 9 })); floor.rotation.x = -Math.PI / 2; floor.position.z = 2.4; floor.receiveShadow = true; g.add(floor);
-  const door = frontDoor({ open: 0.22, leak: 1, outside: 0x9fb8ff }); g.add(door);
-  g.add(pointLight(0x9fb8ff, 7, 9, [-0.1, 1.4, -0.4])); g.add(pointLight(0xffb070, 3.5, 6, [-1.3, 1.1, 2.0]));
-  g.add(spotLight(0xa8c0ff, 70, [0.0, 1.8, -0.3], [0.15, 0, 2.0], 0.8, 0.9, 7));
-  return { obj: g, cam: { pos: [1.05, 1.1, 3.2], target: [0.1, 1.05, 0], fov: 36 }, update: ups(door) };
+  const g = new THREE.Group(); g.add(doorFloor());
+  const door = frontDoor({ open: 0.22, leak: 0.6, outside: 0x9fb8ff, color: DOORGREEN }); g.add(door);
+  g.add(pointLight(0x9fb8ff, 2.5, 9, [-0.1, 1.4, -0.4])); g.add(pointLight(0xffc890, 9, 8, [-1.4, 1.6, 2.2])); g.add(pointLight(0xffc890, 2, 5, [0.8, 0.6, 1.4]));
+  g.add(spotLight(0xa8c0ff, 4, [0.0, 1.8, -0.3], [0.15, 0, 2.0], 0.8, 0.9, 7));
+  return { obj: g, cam: { pos: [0.5, 1.2, 3.8], target: [0.05, 1.05, 0], fov: 38 }, update: ups(door) };
 });
 reg('people_door_feet', 'Door: feet in the light gap', 'frontDoor({ feet: 1 }) — two dark shapes break the light under the door (someone is standing outside)', NIGHT.interior, PP, () => {
-  const g = new THREE.Group();
-  const floor = new THREE.Mesh(new THREE.PlaneGeometry(8, 6), surface('wood', { period: 1, color: 0x6a4a2c, dark: 0x1f130a, repeat: [3, 2], seed: 9 })); floor.rotation.x = -Math.PI / 2; floor.position.z = 2.4; floor.receiveShadow = true; g.add(floor);
-  const door = frontDoor({ pattern: [], leak: 1, feet: 1, outside: 0xffc070 }); g.add(door);
-  g.add(pointLight(0x7f9cff, 3, 7, [1.6, 2.0, 2.0]));
-  return { obj: g, cam: { pos: [0.35, 0.34, 2.1], target: [0.0, 0.2, 0.0], fov: 40 }, update: ups(door) };
+  const g = new THREE.Group(); g.add(doorFloor());
+  const door = frontDoor({ pattern: [], leak: 1, feet: 1, outside: 0xffc070, color: DOORGREEN }); g.add(door);
+  g.add(pointLight(0x7f9cff, 5, 7, [1.4, 1.6, 2.0])); g.add(pointLight(0xffc890, 3, 5, [-1.0, 1.1, 1.8])); g.add(spotLight(0xffe0b8, 5, [0.5, 1.6, 2.2], [0, 0.4, 0], 0.5, 0.9, 6));
+  return { obj: g, cam: { pos: [0.2, 0.55, 3.0], target: [0.0, 0.7, 0.0], fov: 44 }, update: ups(door) };
 });
 
 // ---------------------------------------------------------------- porch shoes

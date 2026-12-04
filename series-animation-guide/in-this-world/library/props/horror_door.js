@@ -8,14 +8,14 @@ const BRASS = () => surface('brass', { repeat: [1, 1], size: 128, seed: 3 });
 const hash = (n) => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
 
 // A wall slab with a rectangular opening (for the door): front face at z=0, thickness d (toward -z).
-export function wallWithOpening({ w = 4, h = 2.9, ox = -0.61, oy = 0, ow = 1.22, oh = 2.2, d = 0.2, kind = 'plaster', color = 0x8e8676, dark = 0x3d392f, repeat = 3 } = {}) {
+export function wallWithOpening({ w = 4, h = 2.9, ox = -0.61, oy = 0, ow = 1.22, oh = 2.2, d = 0.2, kind = 'plaster', color = 0x8e8676, dark = 0x7a7364, repeat = 3 } = {}) {
   const s = new THREE.Shape(); s.moveTo(-w / 2, 0); s.lineTo(w / 2, 0); s.lineTo(w / 2, h); s.lineTo(-w / 2, h); s.lineTo(-w / 2, 0);
   const hole = new THREE.Path(); hole.moveTo(ox, oy); hole.lineTo(ox, oy + oh); hole.lineTo(ox + ow, oy + oh); hole.lineTo(ox + ow, oy); hole.lineTo(ox, oy); s.holes.push(hole);
   const g = new THREE.ExtrudeGeometry(s, { depth: d, bevelEnabled: false });
   g.translate(0, 0, -d);
   // planar uvs in metres so the texture does not stretch
   const p = g.attributes.position, uv = g.attributes.uv; for (let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i) / 2.0, p.getY(i) / 2.0);
-  const m = new THREE.Mesh(g, surface(kind, { color, dark, repeat: [1, 1], seed: 4 }));
+  const m = new THREE.Mesh(g, surface(kind, { color, dark, stain: shade(color, 0.8), repeat: [1, 1], seed: 4, normal: 0.4 }));
   m.material.map.repeat.set(1, 1);
   m.receiveShadow = m.castShadow = true;
   return m;
@@ -31,8 +31,8 @@ export function frontDoor(o = {}) {
   const { open = 0, leak = 0.8, feet = 0, color = 0x3d5a47, wall = true, chain = true, slot = 0, outside = 0xffb868, pattern = [0.4, 1.2, 1.9], strength = 1, seed = 4 } = o;
   const g = new THREE.Group();
   const LW = 0.95, LH = 2.04, LT = 0.045, HX = -LW / 2;
-  const paint = surface('wood', { period: 1, color, dark: shade(color, 0.28), repeat: [1, 1], seed: 11 });
-  const trimM = surface('wood', { period: 1, color: shade(color, 1.05), dark: shade(color, 0.3), repeat: [1, 1], seed: 12 });
+  const paint = surface('plaster', { period: 1, color, dark: shade(color, 0.86), stain: shade(color, 0.78), repeat: [1, 1], seed: 11, normal: 0.2 });
+  const trimM = surface('plaster', { period: 1, color: shade(color, 1.12), dark: shade(color, 0.95), stain: shade(color, 0.85), repeat: [1, 1], seed: 12, normal: 0.2 });
   const brass = BRASS();
   // wall + frame (jambs, head, casing, threshold)
   if (wall) g.add(wallWithOpening({ ox: HX - 0.03, ow: LW + 0.06, oh: LH + 0.05, d: 0.2 }));
@@ -98,7 +98,7 @@ export function frontDoor(o = {}) {
   // light leaking under the door + shadows of feet on the floor
   const gap = 0.022;
   const under = new THREE.Mesh(new THREE.PlaneGeometry(LW - 0.02, gap), new THREE.MeshBasicMaterial({ color: new THREE.Color(outside).multiplyScalar(1.6), toneMapped: false, transparent: true, opacity: leak })); under.position.set(0, 0.03, -LT - 0.004); g.add(under);
-  const spill = floorSpill(1.5, 1.15, outside, 1.3 * leak); spill.position.set(0, 0.004, 0.0); spill.rotation.z = 0; spill.scale.set(1, 1, 1); g.add(spill);
+  const spill = floorSpill(1.5, 1.15, outside, 0.7 * leak); spill.position.set(0, 0.004, 0.0); spill.rotation.z = 0; spill.scale.set(1, 1, 1); g.add(spill);
   spill.geometry.translate(0, -0.575, 0);      // anchored at the door line, spreading into the room (+z)
   const feetM = [];
   const shadeTex = canvasTex(64, 128, (c, w, h) => { const gr = c.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, 'rgba(0,0,0,0.95)'); gr.addColorStop(0.6, 'rgba(0,0,0,0.4)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = gr; c.fillRect(0, 0, w, h); });

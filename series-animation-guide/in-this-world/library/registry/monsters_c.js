@@ -100,13 +100,15 @@ function cornfield(g, { radius = 26, gap = 2.6, seed = 5, lane = null } = {}) {
   const m = new THREE.MeshStandardMaterial({ color: 0x8a8a52, roughness: 0.9, side: THREE.DoubleSide });
   const spots = []; for (let x = -radius; x <= radius; x += 0.78) for (let z = -radius; z <= radius; z += 0.62) { const px = x + (r() - 0.5) * 0.3, pz = z + (r() - 0.5) * 0.3, d = Math.hypot(px, pz); if (d > radius || d < gap) continue; if (lane) { const [lx, lz] = lane, t = clamp((px * lx + pz * lz) / (lx * lx + lz * lz), 0, 1.05), dd = Math.hypot(px - lx * t, pz - lz * t); if (dd < 2.2 + t * 2.5) continue; } spots.push([px, pz]); }
   const im = new THREE.InstancedMesh(geo, m, spots.length), M4 = new THREE.Matrix4(), q = new THREE.Quaternion(), col = new THREE.Color();
-  spots.forEach(([x, z], i) => { const sc = 0.85 + r() * 0.4; q.setFromEuler(new THREE.Euler((r() - 0.5) * 0.12, r() * 6.28, (r() - 0.5) * 0.12)); M4.compose(new THREE.Vector3(x, 0, z), q, new THREE.Vector3(sc, sc * (0.85 + r() * 0.3), sc)); im.setMatrixAt(i, M4); col.setHSL(0.14 + r() * 0.04, 0.25 + r() * 0.2, 0.28 + r() * 0.16); im.setColorAt(i, col); });
+  spots.forEach(([x, z], i) => { const sc = 0.85 + r() * 0.4; q.setFromEuler(new THREE.Euler((r() - 0.5) * 0.12, r() * 6.28, (r() - 0.5) * 0.12)); M4.compose(new THREE.Vector3(x, 0, z), q, new THREE.Vector3(sc, sc * (0.85 + r() * 0.3), sc)); im.setMatrixAt(i, M4); col.setHSL(0.14 + r() * 0.04, 0.16 + r() * 0.14, 0.17 + r() * 0.1); im.setColorAt(i, col); });
   im.receiveShadow = true; g.add(im);
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(200, 200), surface('asphalt', { repeat: [30, 30], color: 0x2a2418, dark: 0x0e0c08, normalScale: 0.4 })); ground.rotation.x = -Math.PI / 2; ground.position.y = 0.01; ground.receiveShadow = true; g.add(ground);
   const fog = fogCards({ count: 22, area: [60, 50], y: [0.4, 2.2], size: 16, opacity: 0.16, seed: 4, color: 0x8090a8 }); g.add(fog); return { fog };
 }
 const scarecrowScene = (opts = {}, lane = null) => { const g = new THREE.Group(), env = cornfield(g, { lane }), k = makeScarecrow({ seed: 13, ...opts }); g.add(k.root);
-  const pl = new THREE.PointLight(0x7a92c8, 260, 46, 2); pl.position.set(-9, 7, 13); g.add(pl); return { g, k, env }; };
+  const pl = new THREE.PointLight(0x7a92c8, 260, 46, 2); pl.position.set(-9, 7, 13); g.add(pl);
+  const fl = new THREE.PointLight(0x9ab0e0, 150, 24, 2); fl.position.set(-3.5, 7.2, 6.5); g.add(fl);                // cold front fill on the head and chest
+  const bk = new THREE.PointLight(0xa8c0ff, 220, 30, 2); bk.position.set(5, 8, -7); g.add(bk); return { g, k, env }; };    // moon rim from behind: lifts the silhouette off the corn
 const skUpd = (k, env, poseFn) => (t, cam) => { k.pose(poseFn(t)); k.update(t); env.fog.userData.update(t, cam); };
 ITEMS.push({ id: 'monsters_c_scarecrow_hero', cat: 'monsters_c', title: 'The Scarecrow King', note: 'makeScarecrow() ~6.4 m burlap giant, sickle crown and fingers, crows in the chest, loom pose in the cornfield', stage: FIELD, post: POST_F,
   build() { const { g, k, env } = scarecrowScene({}, [-5.2, 12.4]); return { obj: g, cam: { pos: [-5.2, 1.0, 12.4], target: [0, 3.7, 0], fov: 44, keyDist: 14 }, update: skUpd(k, env, SCARECROW_POSES.loom) }; } });

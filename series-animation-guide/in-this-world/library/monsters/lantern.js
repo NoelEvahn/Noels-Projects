@@ -2,7 +2,7 @@
 // light in the month of winter dark. It burns what it looks at. Twist (story 7): after Grandma walks into its eyes, the pupils become her face.
 //
 //   makeLantern(opts) -> { root, parts, pose(p), update(t, cam), heightM }
-//     opts: { detail: 'high'|'low', seed, dim (0 = full blaze .. 1 = banked embers; also settable per pose), face (0..1: round pupils showing Grandma's face), light (eye light gain, default 1) }
+//     opts: { halo (glow sprite gain, default 1; use ~0.3 for close-ups), detail: 'high'|'low', seed, dim (0 = full blaze .. 1 = banked embers; also settable per pose), face (0..1: round pupils showing Grandma's face), light (eye light gain, default 1) }
 //     parts: torso (bob/lean pivot), head (neck pivot), armL, armR (shoulder pivots), elbowL/R, handL/R, fingersL/R[], lidL, lidR, eyeL, eyeR (glow lens), lights[], embers
 //   pose(p) keys (radians / 0..1): bob (m), lean (torso pitch, + forward), twist, hx hy hz (head pitch(+down)/yaw/roll), aLf aLs aLe, aRf aRs aRe (shoulder forward / side / elbow),
 //                 gL gR (finger curl 0..1), lid (0 open .. 1 shut), blink (0..1), dim, face, flare (eye flare 0..1.5)
@@ -40,11 +40,12 @@ function eyeLensTex() {          // hot slit: white core, orange body, ember-red
 }
 
 export function makeLantern(opts = {}) {
-  const o = { detail: 'high', seed: 7, dim: 0, face: 0, light: 1, ...opts }, low = o.detail === 'low', hi = !low, R = rng(o.seed), FK = low ? 0.4 : 1;
+  const o = { detail: 'high', seed: 7, dim: 0, face: 0, light: 1, halo: 1, ...opts }, low = o.detail === 'low', hi = !low, R = rng(o.seed), FK = low ? 0.4 : 1;
   const root = new THREE.Group(); root.name = 'Lantern'; root.userData.heightM = 20;
   const parts = { fingersL: [], fingersR: [], lights: [] }, S = { dim: o.dim, face: o.face, flare: 0 };
   const skinM = mk('fur', { repeat: [1, 1], size: hi ? 512 : 256, color: 0x3a3028, dark: 0x0c0907, seed: 6, rough: 1, tint: 0xc8bcb0 });
   const skinDark = mk('fur', { repeat: [1, 1], size: 256, color: 0x241e1a, dark: 0x060504, seed: 9, rough: 1 });
+  const armM = skinM.clone(); armM.emissive = new THREE.Color(0x24100a); armM.emissiveIntensity = 1;          // arms never go fully black: they smoulder
   const clawM = new THREE.MeshStandardMaterial({ color: 0x8a7e6a, roughness: 0.5 });
   const fur = (geo, parent, cnt, len, wid, extra = {}) => {
     const fm = new THREE.Mesh(geo);
@@ -74,7 +75,7 @@ export function makeLantern(opts = {}) {
   // ---- eyes: dark socket, hot lens (canvas), heavy lid, halo, light
   const lensTex = eyeLensTex(), eyes = [], faceTex = (() => { const p = makeR6(R6_PRESETS.grandma, { face: 'scared' }); return p.parts.face.material.map; })();
   const lensMat = (k) => new THREE.MeshBasicMaterial({ map: lensTex, transparent: true, toneMapped: false, depthWrite: false, color: new THREE.Color(k, k, k), side: THREE.DoubleSide });
-  const faceMatP = new THREE.MeshBasicMaterial({ map: faceTex, transparent: true, opacity: 0, toneMapped: false, depthWrite: false, color: new THREE.Color(1.4, 0.7, 0.35) });
+  const faceMatP = new THREE.MeshBasicMaterial({ map: faceTex, transparent: true, opacity: 0, toneMapped: false, depthWrite: false, color: new THREE.Color(1.05, 0.62, 0.4) });
   for (const s of [-1, 1]) {
     const eg = new THREE.Group(); eg.position.set(s * 1.75, 0.45, 5.7); eg.rotation.y = s * 0.2; eg.rotation.z = -s * 0.2; head.add(eg);
     const socket = new THREE.Mesh(ell(1.75, 0.98, 0.9, 30 + s, 0.05, 1, 'low'), new THREE.MeshStandardMaterial({ color: 0x0a0605, roughness: 1 })); socket.position.z = -0.8; eg.add(socket);
@@ -94,11 +95,11 @@ export function makeLantern(opts = {}) {
   // ---- arms: shoulder -> upper -> elbow -> forearm -> hand with four heavy fingers (curl g)
   const mkArm = (s) => {
     const sh = new THREE.Group(); sh.position.set(s * 7.4, 7.6, 1.6); torso.add(sh);
-    skin(ell(3.0, 3.0, 3.0, 50 + s, 0.4, 0.5, o.detail), sh, skinM);
-    const up = new THREE.Group(); sh.add(up); const um = skin(limb(7.4, 2.5, 2.1, 60 + s, o.detail), up); const ug = new THREE.Group(); up.add(ug); fur(limb(7.4, 2.5, 2.1, 60 + s, o.detail), ug, 420, 1.5, 0.65);
-    const el = new THREE.Group(); el.position.y = -7.4; up.add(el); skin(ell(2.2, 2.2, 2.2, 70 + s, 0.3, 0.6, o.detail), el);
-    const fa = new THREE.Group(); el.add(fa); skin(limb(7.2, 2.1, 1.6, 80 + s, o.detail), fa); const fg = new THREE.Group(); fa.add(fg); fur(limb(7.2, 2.1, 1.6, 80 + s, o.detail), fg, 380, 1.3, 0.6);
-    const hand = new THREE.Group(); hand.position.y = -7.2; fa.add(hand); skin(ell(2.0, 1.1, 2.4, 90 + s, 0.2, 0.7, o.detail), hand, skinM, [0, -0.5, 0.6]);
+    skin(ell(3.0, 3.0, 3.0, 50 + s, 0.4, 0.5, o.detail), sh, armM);
+    const up = new THREE.Group(); sh.add(up); const um = skin(limb(7.4, 2.5, 2.1, 60 + s, o.detail), up, armM); const ug = new THREE.Group(); up.add(ug); fur(limb(7.4, 2.5, 2.1, 60 + s, o.detail), ug, 420, 1.5, 0.65, { tip: 0x7a5238 });
+    const el = new THREE.Group(); el.position.y = -7.4; up.add(el); skin(ell(2.2, 2.2, 2.2, 70 + s, 0.3, 0.6, o.detail), el, armM);
+    const fa = new THREE.Group(); el.add(fa); skin(limb(7.2, 2.1, 1.6, 80 + s, o.detail), fa, armM); const fg = new THREE.Group(); fa.add(fg); fur(limb(7.2, 2.1, 1.6, 80 + s, o.detail), fg, 380, 1.3, 0.6, { tip: 0x7a5238 });
+    const hand = new THREE.Group(); hand.position.y = -7.2; fa.add(hand); skin(ell(2.0, 1.1, 2.4, 90 + s, 0.2, 0.7, o.detail), hand, armM, [0, -0.5, 0.6]);
     const fingers = [];
     for (let i = 0; i < 4; i++) {
       const fp = new THREE.Group(); fp.position.set((i - 1.5) * 1.0 * s * -1, -0.6, 2.7); fp.rotation.y = (i - 1.5) * 0.09 * s * -1; hand.add(fp);
@@ -135,12 +136,12 @@ export function makeLantern(opts = {}) {
     const lidAmt = clamp(Math.max(P.lid, P.blink, dim * 0.55), 0, 1);
     for (const e of eyes) {
       e.lid.rotation.x = -1.15 + lidAmt * 2.6;
-      const k = (0.55 + 3.4 * glow) * flick; e.lens.material.color.setRGB(k, k * lerp(0.82, 0.22, dim), k * lerp(0.7, 0.08, dim));
+      const k = (0.55 + 3.4 * glow) * flick * (1 - 0.8 * face); e.lens.material.color.setRGB(k, k * lerp(0.82, 0.22, dim), k * lerp(0.7, 0.08, dim));
       e.lens.scale.set(1 + 0.04 * face, lerp(0.36, 1.0, face) * (1 - dim * 0.35), 1);
-      e.pface.material.opacity = face * (0.4 + 0.6 * glow); e.hl.material.opacity = clamp(glow * flick, 0, 1); e.hl.scale.setScalar(7 * (0.5 + 0.7 * glow) * (1 + P.flare * 0.3));
+      e.pface.material.opacity = face * (0.4 + 0.6 * glow); e.hl.material.opacity = clamp(glow * flick, 0, 1); e.hl.scale.setScalar(7 * o.halo * (0.5 + 0.7 * glow) * (1 + P.flare * 0.3));
     }
     parts.lights.forEach((L, i) => { L.intensity = (i < 2 ? 20 : i === 2 ? 85 : 60) * o.light * glow * glow * flick; });
-    headHalo.material.opacity = clamp(glow * 0.9, 0, 1); emberMat.uniforms.uT.value = t; emberMat.uniforms.uK.value = 0.25 + glow * 0.9;
+    headHalo.material.opacity = clamp(glow * 0.9, 0, 1) * clamp(o.halo * o.halo, 0, 1); emberMat.uniforms.uT.value = t; emberMat.uniforms.uK.value = 0.25 + glow * 0.9;
   }
   const rig = { root, parts, pose, update, heightM: 20 };
   pose(LANTERN_POSES.idle(0)); update(0);

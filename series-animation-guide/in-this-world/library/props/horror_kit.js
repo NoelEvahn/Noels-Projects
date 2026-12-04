@@ -6,7 +6,7 @@ import { surface, halo, lightCone } from '../shaders.js';
 // A dark room shell: back wall at z=back (facing +z), floor, optional side walls. Textured through surface().
 export function nightRoom({ w = 8, d = 8, h = 3, back = -1, wall = 'plaster', wallColor = 0x7a7466, wallDark = 0x3a362e, floor = 'wood', floorColor = 0x5a4026, floorDark = 0x1c1209, side = false, floorRepeat = 4, wallRepeat = 3, baseboard = true } = {}) {
   const g = new THREE.Group();
-  const wm = surface(wall, { color: wallColor, dark: wallDark, repeat: [wallRepeat, wallRepeat * h / w], seed: 4 });
+  const wm = surface(wall, { color: wallColor, dark: wall === 'plaster' ? shade(wallColor, 0.82) : wallDark, stain: shade(wallColor, 0.68), repeat: [wallRepeat, wallRepeat * h / w], seed: 4, normal: 0.5 });
   const bw = new THREE.Mesh(new THREE.PlaneGeometry(w, h), wm); bw.position.set(0, h / 2, back); bw.receiveShadow = true; g.add(bw);
   const fm = surface(floor, { period: 1, color: floorColor, dark: floorDark, repeat: [floorRepeat, floorRepeat * d / w], seed: 9 });
   const fl = new THREE.Mesh(new THREE.PlaneGeometry(w, d), fm); fl.rotation.x = -Math.PI / 2; fl.position.set(0, 0, back + d / 2); fl.receiveShadow = true; g.add(fl);

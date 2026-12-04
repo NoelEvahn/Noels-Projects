@@ -137,10 +137,10 @@ ITEMS.push({ id: 'monsters_b_eye_beam', cat: 'monsters_b', title: 'The Eye (the 
 // ---------------------------------------------------------------- Lantern (month of winter dark: its eyes are the only light)
 const LANT = { ...NIGHT.moon, keyI: 0.3, hemiI: 0.1, env: 0.08, rimI: 0.9, fillI: 0.12, groundR: 400, fog: [0x0a0c14, 50, 260], shadow: { size: 2048, extent: 45 } };
 const snow = (g) => ground(g, 'plaster', 400, 8, { color: 0xaab4c8, dark: 0x3a4254 });
-const lanternScene = (stage, { dim = 0, face = 0, ext = 45, snowy = true, fogOn = true } = {}) => {
+const lanternScene = (stage, { dim = 0, face = 0, ext = 45, snowy = true, fogOn = true, light = 1, halo = 1 } = {}) => {
   tuneShadow(stage, ext, 220);
   const g = new THREE.Group(); if (snowy) snow(g);
-  const ln = makeLantern({ dim, face }); g.add(ln.root);
+  const ln = makeLantern({ dim, face, light, halo }); g.add(ln.root);
   const fog = fogCards({ count: 26, area: [90, 70], y: [0.5, 5], size: 16, opacity: 0.2, color: dim > 0.5 ? 0x4a5060 : 0x806a60 }); if (fogOn) g.add(fog);
   return { g, ln, fog };
 };
@@ -152,19 +152,21 @@ ITEMS.push({ id: 'monsters_b_lantern_hero', cat: 'monsters_b', title: 'The Lante
 ITEMS.push({ id: 'monsters_b_lantern_scale', cat: 'monsters_b', title: 'The Lantern (scale, with hero)', note: 'hero in the snow, lit by its eyes, throwing a long shadow', stage: LANT, post: { ...GRADE.sodium, bloom: 1.1, vignette: 0.45 },
   build({ stage }) {
     const { g, ln, fog } = lanternScene(stage);
-    withHero(g, 3.2, 27, -1.2, 'frozen', 0, 0, { head: [-0.55, 0, 0] });
-    return { obj: g, cam: { pos: [-2.6, 1.3, 36], target: [1.5, 8, 10], fov: 58, keyDist: 60 }, update: (t, cam) => { ln.pose(LANTERN_POSES.lookDown(t)); ln.update(t, cam); fog.userData.update(t, cam); } };
+    withHero(g, 0.4, 19, Math.PI - 0.8, 'frozen', 0, 0, { head: [-0.5, 0, 0] });
+    const hl = new THREE.PointLight(0xffa060, 9, 40, 1.4); hl.position.set(1.0, 2.2, 14); g.add(hl);      // the creature's light falling on him
+    return { obj: g, cam: { pos: [5.6, 1.5, 26.5], target: [-1.5, 8.5, 6], fov: 60, keyDist: 60 }, update: (t, cam) => { ln.pose(LANTERN_POSES.lookDown(t)); ln.update(t, cam); fog.userData.update(t, cam); } };
   } });
 ITEMS.push({ id: 'monsters_b_lantern_face', cat: 'monsters_b', title: 'The Lantern (face close-up)', note: 'furnace slits under a singed brow, embers rising', stage: LANT, post: { ...GRADE.sodium, bloom: 1.2, vignette: 0.5 },
   build({ stage }) {
-    const { g, ln, fog } = lanternScene(stage, { ext: 20, fogOn: false });
+    const { g, ln, fog } = lanternScene(stage, { ext: 20, fogOn: false, light: 0.3, halo: 0.3 });
     return { obj: g, cam: { pos: [3, 12.6, 22], target: [0, 12.8, 10], fov: 40, keyDist: 30 }, update: (t, cam) => { ln.pose(LANTERN_POSES.blaze(t)); ln.update(t, cam); } };
   } });
 ITEMS.push({ id: 'monsters_b_lantern_reach', cat: 'monsters_b', title: 'The Lantern (reach over the street)', note: 'the hand comes down between the houses', stage: LANT, post: { ...GRADE.sodium, bloom: 1.1, vignette: 0.45 },
   build({ stage }) {
     tuneShadow(stage, 50, 220);
     const g = new THREE.Group(); const st = street({ seed: 11, z0: 30, z1: -80, road: 11, lit: 0.05 }); g.add(st);
-    const ln = makeLantern({}); ln.root.position.set(0, 0, -34); g.add(ln.root);
+    const ln = makeLantern({ light: 0.6 }); ln.root.position.set(0, 0, -34); g.add(ln.root);
+    const hl = new THREE.PointLight(0xff9a58, 120, 70, 1.3); hl.position.set(-5, 12, -14); g.add(hl);        // front light so the reaching hand is not a silhouette
     const fog = fogCards({ count: 22, area: [60, 90], y: [0.5, 4], size: 14, opacity: 0.16, color: 0x806a60 }); fog.position.z = -20; g.add(fog);
     return { obj: g, cam: { pos: [1.5, 1.7, 22], target: [0, 9, -24], fov: 66, keyDist: 60 }, update: (t, cam) => { ln.pose(LANTERN_POSES.reach(t)); ln.update(t, cam); st.userData.update(t); fog.userData.update(t, cam); } };
   } });
@@ -175,6 +177,6 @@ ITEMS.push({ id: 'monsters_b_lantern_dim', cat: 'monsters_b', title: 'The Lanter
   } });
 ITEMS.push({ id: 'monsters_b_lantern_pupils', cat: 'monsters_b', title: "The Lantern (the twist: Grandma's face in its pupils)", note: 'face: 1 -> round pupils showing her face', stage: LANT, post: { ...GRADE.sodium, bloom: 1.1, vignette: 0.5 },
   build({ stage }) {
-    const { g, ln } = lanternScene(stage, { face: 1, ext: 20, fogOn: false });
-    return { obj: g, cam: { pos: [2, 12.8, 20], target: [0, 12.9, 10], fov: 36, keyDist: 30 }, update: (t, cam) => { ln.pose({ ...LANTERN_POSES.idle(t), face: 1, lid: 0 }); ln.update(t, cam); } };
+    const { g, ln } = lanternScene(stage, { face: 1, ext: 20, fogOn: false, light: 0.3, halo: 0.35 });
+    return { obj: g, cam: { pos: [1.5, 12.9, 27], target: [0, 12.9, 10], fov: 36, keyDist: 30 }, update: (t, cam) => { ln.pose({ ...LANTERN_POSES.idle(t), face: 1, lid: 0 }); ln.update(t, cam); } };
   } });
