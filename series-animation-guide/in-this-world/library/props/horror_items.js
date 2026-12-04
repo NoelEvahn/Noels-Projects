@@ -1,7 +1,7 @@
 // Registry items for the props half of the pack: each prop shown in context (dark rooms / porch / graveyard), animated through update(t).
 import * as THREE from 'three';
 import { NIGHT, GRADE, surface, fogCards, lightCone, halo } from '../shaders.js';
-import { mat, add, box, sph, cyl, rbox, cap } from '/lib/util.js';
+import { mat, add, box, sph, cyl, rbox, cap, shade } from '/lib/util.js';
 import { nightRoom, pointLight, spotLight, floorSpill } from './horror_kit.js';
 import { frontDoor, wallWithOpening, doormat, shoePile, shoe, coatHooks, clawScratches } from './horror_door.js';
 import { photoWall, photoFrame, calendar, analogClock, digitalClock, phone, flashlight, candles, mirror, knifeBlock, chefKnife, drippingTap, childDrawing } from './horror_home.js';
@@ -136,7 +136,7 @@ reg('people_lottery', 'Lottery drum + slips', 'lotteryDrum() cage turns, ~110 pa
   const dr = lotteryDrum(); dr.scale.setScalar(0.9); dr.position.set(-0.28, 0.8, -0.05); g.add(dr);
   const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.05, 12, 10), new THREE.MeshBasicMaterial({ color: 0xffe0a0, toneMapped: false })); bulb.position.set(0, 2.5, 0.2); g.add(bulb); g.add(halo(0xffc070, 0.9, 1.2)); g.children[g.children.length - 1].position.copy(bulb.position);
   add(g, cyl(0.004, 0.004, 1.5, 6), mat(0x111111), [0, 3.25, 0.2]);
-  g.add(spotLight(0xffd8a0, 120, [0, 2.5, 0.3], [0, 0.8, 0], 0.6, 0.7, 7)); g.add(pointLight(0x7f9cff, 3, 7, [2.4, 2.4, 2.2]));
+  g.add(spotLight(0xffd8a0, 55, [0, 2.5, 0.3], [0, 0.8, 0], 0.6, 0.7, 7)); g.add(pointLight(0x7f9cff, 3, 7, [2.4, 2.4, 2.2]));
   const cone = lightCone({ length: 2.5, radius: 1.2, color: 0xffd8a0, intensity: 0.35 }); cone.position.set(0, 2.5, 0.2); g.add(cone);
   return { obj: g, cam: { pos: [0.9, 1.55, 2.5], target: [-0.1, 0.95, 0.0], fov: 38 }, update: (t, c) => { dr.userData.update(t); cone.userData.update(t); } };
 });
@@ -149,8 +149,8 @@ reg('people_coffin', 'Coffin', 'coffin({ open: 0..1 }) — stepped lid with bras
   const cf = coffin({ open: 0.45 }); cf.rotation.y = 0.5; g.add(cf);
   const cl = candles({ n: 4, hMax: 0.32, spread: 0.14, light: true, seed: 3 }); cl.position.set(-0.85, 0, -0.9); const cl2 = candles({ n: 3, hMax: 0.3, spread: 0.1, light: false, saucer: false, seed: 4 }); cl2.position.set(0.8, 0, 0.9); g.add(cl, cl2);
   { const stand = add(g, cyl(0.04, 0.07, 0.95, 12), BRASSY(), [-0.85, 0.475, -0.9]); cl.position.y = 0.95; }
-  g.add(pointLight(0x7f9cff, 6, 8, [2.0, 3.0, 2.6])); g.add(pointLight(0xffb070, 3, 6, [-1.2, 1.4, -0.4]));
-  return { obj: g, cam: { pos: [2.1, 1.65, 3.4], target: [0.0, 0.5, 0.0], fov: 36 }, update: ups(cl, cl2) };
+  g.add(pointLight(0x7f9cff, 6, 8, [2.0, 3.0, 2.6])); g.add(pointLight(0xffb070, 4, 6, [-0.9, 1.5, 0.2])); g.add(spotLight(0xffd8b0, 10, [-1.2, 2.8, 1.5], [0, 0.4, 0], 0.5, 0.8, 6));
+  return { obj: g, cam: { pos: [1.7, 1.35, 2.5], target: [0.0, 0.4, 0.0], fov: 38 }, update: ups(cl, cl2) };
 });
 function BRASSY() { return surface('brass', { color: 0xb8923e, repeat: [1, 1], size: 128 }); }
 
@@ -166,20 +166,26 @@ reg('people_graves', 'Gravestones', 'gravestones({ n }) — arch, cross, obelisk
 
 // ---------------------------------------------------------------- smile tape
 reg('people_smile_tape', 'Smile tape', 'smileTape() — a grin and two eyes made of tape strips on plaster, and the roll printed with tiny grins', NIGHT.interior, PP, () => {
-  const g = new THREE.Group(); const st = smileTape(); st.position.set(0, 1.4, 0); st.scale.setScalar(1.6); g.add(st);
-  g.add(pointLight(0xffb070, 5, 5, [-1.1, 1.8, 1.4])); g.add(pointLight(0x8aa0ff, 3, 6, [1.5, 2.0, 1.5]));
-  g.add(spotLight(0xffd8a8, 45, [-1.3, 2.6, 1.4], [0, 1.4, 0], 0.5, 0.8, 6));
-  return { obj: g, cam: { pos: [0.3, 1.5, 2.6], target: [0, 1.4, 0], fov: 36 } };
+  const g = new THREE.Group(); g.add(room(-0.002, { w: 6, h: 4, wallColor: 0x9a917c, wallRepeat: 2 }));
+  const st = smileTape({ wall: false }); st.position.set(0, 1.4, 0); st.scale.setScalar(1.6); g.add(st);
+  g.add(pointLight(0xffb878, 3, 5, [-1.1, 1.8, 1.4])); g.add(pointLight(0x8aa0ff, 2.5, 6, [1.5, 2.0, 1.5]));
+  g.add(spotLight(0xffd8a8, 9, [-1.3, 2.6, 1.4], [0, 1.4, 0], 0.5, 0.8, 6));
+  return { obj: g, cam: { pos: [0.3, 1.5, 2.6], target: [0, 1.3, 0], fov: 36 } };
 });
 
 // ---------------------------------------------------------------- kitchen
-const counter = (g) => { add(g, box(2.0, 0.04, 0.7), surface('concrete', { color: 0x8a867c, dark: 0x3a3834, repeat: [2, 1], seed: 5 }), [0, -0.02, 0]); add(g, box(2.0, 0.86, 0.66), mat(0x2a2620, { rough: 0.8 }), [0, -0.45, 0.0]); };
+const counter = (g) => {
+  add(g, box(2.4, 0.04, 0.7), surface('concrete', { color: 0x9a968c, dark: 0x7a766c, repeat: [2, 1], seed: 5, normal: 0.3 }), [0, -0.02, 0.0]); add(g, box(2.4, 0.86, 0.66), mat(0x3a342c, { rough: 0.8 }), [0, -0.47, 0.0]);
+  const bs = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 0.7), surface('tile', { period: 1, color: 0xd8d4c6, dark: 0xb8b4a6, grout: 0x6a665c, repeat: [1, 1], seed: 3, size: 256, normal: 0.3 })); bs.material.map.repeat.set(5, 1.1); bs.position.set(0, 0.35, -0.351); bs.receiveShadow = true; g.add(bs);
+  const wl = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 1.6), surface('plaster', { color: 0xa0987f, dark: 0x847c68, stain: 0x6a6252, repeat: [1, 1], seed: 4, normal: 0.4 })); wl.position.set(0, 1.5, -0.352); g.add(wl);
+};
 reg('people_knife_block', 'Kitchen knife block (one missing)', 'knifeBlock({ missing:[3] }) + chefKnife() — an empty slot, a knife somewhere else', NIGHT.interior, PP, () => {
-  const g = new THREE.Group(); counter(g); g.add(room(-0.35, { floor: 'tile', floorColor: 0x888070, wallColor: 0xa0987f }));
+  const g = new THREE.Group(); counter(g);
   const kb = knifeBlock(); kb.position.set(-0.1, 0, -0.05); g.add(kb);
-  const kn = chefKnife(); kn.position.set(0.22, 0.003, 0.18); kn.rotation.y = 0.25; g.add(kn);
-  g.add(pointLight(0xffb070, 3.5, 4, [-0.9, 0.9, 0.9])); g.add(pointLight(0x8aa0ff, 2.5, 5, [1.0, 1.2, 1.0]));
-  return { obj: g, cam: { pos: [0.28, 0.42, 0.95], target: [0.02, 0.12, 0.02], fov: 36 } };
+  const kn = chefKnife(); kn.position.set(0.24, 0.003, 0.14); kn.rotation.y = 0.25; g.add(kn);
+  g.add(pointLight(0xffc888, 3.5, 4, [-0.7, 0.8, 0.8])); g.add(pointLight(0x8aa0ff, 2.5, 5, [1.0, 1.0, 1.0]));
+  g.add(spotLight(0xffe0b8, 8, [-0.5, 1.2, 0.9], [-0.02, 0.15, 0.0], 0.45, 0.8, 4));
+  return { obj: g, cam: { pos: [0.32, 0.38, 0.8], target: [0.0, 0.14, 0.02], fov: 38 } };
 });
 reg('people_tap', 'Dripping tap', 'drippingTap({ rate }) — a drop swells, falls and rings the water (update(t) closed form)', NIGHT.interior, PP, () => {
   const g = new THREE.Group(); const tp = drippingTap(); g.add(tp); const cnt = box(2.0, 0.04, 0.7); add(g, cnt, surface('concrete', { color: 0x8a867c, dark: 0x3a3834, repeat: [2, 1], seed: 5 }), [0, -0.062, 0.0]).visible = false;
@@ -190,12 +196,12 @@ reg('people_tap', 'Dripping tap', 'drippingTap({ rate }) — a drop swells, fall
 // ---------------------------------------------------------------- claw scratches
 reg('people_scratches', 'Claw scratches on the door', 'clawScratches({ count, kind }) — blood-free decal: gouges through the paint into raw wood (alpha + bump), offset 6 mm', NIGHT.interior, PP, () => {
   const g = new THREE.Group();
-  const dm = surface('wood', { period: 1, color: 0x3d5a47, dark: 0x12201a, repeat: [1, 1], seed: 11 });
+  const dm = surface('plaster', { period: 1, color: DOORGREEN, dark: shade(DOORGREEN, 0.86), stain: shade(DOORGREEN, 0.78), repeat: [1, 1], seed: 11, normal: 0.2 });
   const slab = add(g, box(1.0, 2.0, 0.05), dm, [0, 1.0, -0.025]);
   for (const [px, py, pw, ph] of [[-0.24, 1.45, 0.34, 0.8], [0.24, 1.45, 0.34, 0.8], [-0.24, 0.55, 0.34, 0.7], [0.24, 0.55, 0.34, 0.7]]) { add(g, rbox(pw, ph, 0.016, 0.006), dm, [px, py, 0.006]); }
   const sc = clawScratches({ w: 0.52, h: 0.9, count: 4, seed: 3 }); sc.position.set(0.0, 1.25, 0.012); g.add(sc);
   const sc2 = clawScratches({ w: 0.36, h: 0.6, count: 3, seed: 8, angle: 0.1 }); sc2.position.set(-0.3, 0.52, 0.024); g.add(sc2);
-  g.add(spotLight(0xffc890, 80, [1.6, 1.3, 1.0], [0, 1.2, 0], 0.7, 0.9, 6)); g.add(pointLight(0x7f9cff, 2.5, 5, [-1.4, 2.0, 1.8]));
+  g.add(spotLight(0xffc890, 22, [1.6, 1.3, 1.0], [0, 1.2, 0], 0.7, 0.9, 6)); g.add(pointLight(0x7f9cff, 3, 5, [-1.4, 2.0, 1.8]));
   return { obj: g, cam: { pos: [0.1, 1.2, 2.2], target: [0, 1.2, 0], fov: 36 } };
 });
 
@@ -203,7 +209,7 @@ reg('people_scratches', 'Claw scratches on the door', 'clawScratches({ count, ki
 reg('people_drawing', 'Child\'s drawing of a tall woman', 'childDrawing() — crayon on folded paper: the family by the house, and THE NICE LADY, far taller than the roof', NIGHT.interior, PP, () => {
   const g = new THREE.Group(); g.add(room(0, { wallColor: 0x9a917c }));
   const d = childDrawing({ w: 0.42 }); d.position.set(0, 1.5, 0.0); d.rotation.z = 0.025; g.add(d);
-  g.add(pointLight(0xffb070, 5, 5, [-1.0, 1.8, 1.3])); g.add(pointLight(0x8aa0ff, 3, 6, [1.5, 2.0, 1.4]));
-  g.add(spotLight(0xffd8a8, 40, [-1.1, 2.6, 1.3], [0, 1.5, 0], 0.5, 0.8, 6));
+  g.add(pointLight(0xffb070, 2, 5, [-1.0, 1.8, 1.3])); g.add(pointLight(0x8aa0ff, 1.5, 6, [1.5, 2.0, 1.4]));
+  g.add(spotLight(0xffd8a8, 5, [-1.1, 2.6, 1.3], [0, 1.5, 0], 0.5, 0.8, 6));
   return { obj: g, cam: { pos: [0.1, 1.5, 1.45], target: [0, 1.5, 0], fov: 36 } };
 });

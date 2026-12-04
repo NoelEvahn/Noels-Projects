@@ -157,9 +157,9 @@ function ribbon(points, width, lift = 0.0015, seed = 1) {
   for (let i = 0; i < N - 1; i++) { const a = i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals(); return g;
 }
-export function smileTape({ w = 0.9, h = 0.7, seed = 3 } = {}) {
+export function smileTape({ w = 0.9, h = 0.7, seed = 3, wall: withWall = true } = {}) {
   const g = new THREE.Group();
-  const wall = new THREE.Mesh(new THREE.PlaneGeometry(w, h), surface('plaster', { color: 0xa89f8a, dark: 0x4a4436, repeat: [1, 1], seed: 12 })); wall.material.map.repeat.set(1, 1); wall.position.z = 0; wall.receiveShadow = true; g.add(wall);
+  const wall = withWall && new THREE.Mesh(new THREE.PlaneGeometry(w, h), surface('plaster', { color: 0xa89f8a, dark: 0x4a4436, repeat: [1, 1], seed: 12 })); if (wall) { wall.material.map.repeat.set(1, 1); wall.position.z = 0; wall.receiveShadow = true; g.add(wall); }
   const [cv, c] = newCanvas(512, 32); c.fillStyle = '#d7ca96'; c.fillRect(0, 0, 512, 32); c.fillStyle = 'rgba(40,30,10,0.55)';
   for (let i = 0; i < 8; i++) { const x = 32 + i * 64; c.beginPath(); c.arc(x, 16, 9, 0, 7); c.stroke(); c.fillRect(x - 4, 11, 2.5, 4); c.fillRect(x + 2, 11, 2.5, 4); c.strokeStyle = 'rgba(40,30,10,0.55)'; c.lineWidth = 1.6; c.beginPath(); c.arc(x, 17, 5, 0.2, Math.PI - 0.2); c.stroke(); }
   const tapeM = new THREE.MeshPhysicalMaterial({ map: ctex(cv), color: 0xffffff, roughness: 0.28, clearcoat: 0.6, transparent: true, opacity: 0.94, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });

@@ -4,6 +4,7 @@ import { NIGHT, GRADE } from '../shaders.js';
 import { buildHouseInterior, buildHouseExterior, STAGE_HOUSE, POST_HOUSE, INTERIOR_CAMS, EXTERIOR_CAMS } from '../sets/house.js';
 import { buildStreet, STAGE_STREET, POST_STREET } from '../sets/nightStreet.js';
 import { buildPlaza, buildClockSquare, STAGE_OPEN, STAGE_PLAZA, STAGE_TOWER, POST_OPEN } from '../sets/locations.js';
+import { buildFxDemo, FX_STAGE, FX_POST, FX_CAMS } from '../fx/demo.js';
 import { buildCemetery, buildForestEdge, buildCornfield, STAGE_CEMETERY, STAGE_FOREST, STAGE_CORN } from '../sets/wilds.js';
 
 export const ITEMS = [];
@@ -52,3 +53,7 @@ addLoc('sets_corn_wall', 'Cornfield: inside the rows', 'looking into the corn fr
 addLoc('sets_corn_post', 'Cornfield: the empty post', 'crossed pole, rags, burlap sack, crows', () => buildCornfield(), 'post');
 addLoc('sets_corn_crows', 'Cornfield: crows over the moon', 'circling flock, big moon', () => buildCornfield(), 'crows');
 addLoc('sets_corn_scale', 'Cornfield: scale (R6 hero)', 'R6 hero on the road', () => buildCornfield({ figures: [{ preset: 'hero', pos: [0.4, 0, 0.4], ry: Math.PI, act: 'frozen' }] }), 'scale');
+
+// ---- FX demo: every effect module in one wet alley (fx/demo.js)
+for (const c of Object.keys(FX_CAMS)) ITEMS.push({ id: 'sets_fx_demo' + (c === 'alley' ? '' : '_' + c), cat: 'sets', title: 'FX demo: ' + c, note: 'rain + ripples, lightning, breath vapour, lamp moths + dust beam, brazier embers, looming shadow on the wall', stage: FX_STAGE, post: FX_POST,
+  build(ctx) { const s = buildFxDemo(); if (s.applyStage && ctx.stage) s.applyStage(ctx.stage); return { obj: s.obj, cam: s.cams[c], update: (t, camera) => s.update(t, camera), post: s.post }; } });
