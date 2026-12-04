@@ -93,8 +93,8 @@ reg('people_phone', 'Phone with glowing screen', 'phone({ lines, time }) — can
   const sheet = new THREE.Mesh(new THREE.PlaneGeometry(4, 4, 40, 40), surface('cloth', { color: 0x9a96b0, dark: 0x5a566e, repeat: [3, 3], dirt: 0.1, seed: 5, normal: 0.6 })); sheet.rotation.x = -Math.PI / 2; { const p = sheet.geometry.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), d = Math.hypot(x - 0.05, y); p.setZ(i, Math.sin(x * 3.1 + 1) * Math.cos(y * 2.3) * 0.02 * Math.min(1, d * 3)); } sheet.geometry.computeVertexNormals(); } sheet.receiveShadow = true; g.add(sheet);
   const ph = phone(); ph.rotation.set(-Math.PI / 2, 0, 0.35); ph.position.set(0.05, 0.007, 0.0); g.add(ph);
   add(g, rbox(0.7, 0.14, 0.4, 0.06), surface('cloth', { color: 0xd0cad8, dark: 0x8a8498, repeat: [1, 1], normal: 0.4 }), [-0.5, 0.075, -0.32], [0, 0.3, 0]);
-  g.add(pointLight(0xffb878, 0.6, 3, [-0.8, 0.9, 0.5])); g.add(pointLight(0x8aa0ff, 0.5, 3, [0.8, 0.9, 0.6]));
-  return { obj: g, cam: { pos: [0.26, 0.46, 0.5], target: [0.05, 0.02, 0.0], fov: 38 }, update: ups(ph) };
+  g.add(pointLight(0xffb878, 0.6, 3, [-0.8, 0.9, 0.5])); g.add(pointLight(0x8aa0ff, 1.2, 3, [0.5, 0.5, 0.6]));
+  return { obj: g, cam: { pos: [0.2, 0.36, 0.36], target: [0.05, 0.015, 0.0], fov: 38 }, update: ups(ph) };
 });
 
 // ---------------------------------------------------------------- flashlight
@@ -104,8 +104,8 @@ reg('people_flashlight', 'Flashlight with beam', 'flashlight({ flicker }) — up
   const fl = flashlight({ flicker: 0.35, length: 3.6, radius: 1.1 }); fl.rotation.x = -Math.PI / 2 + 0.03; piv.add(fl);
   const tw = surface('wood', { period: 1, color: 0x7a5232, dark: 0x4a3220, repeat: [1, 1], normal: 0.2 });
   add(g, box(1.1, 0.05, 0.6), tw, [0.0, 0.585, 1.3]); for (const sx of [-1, 1]) for (const sz of [-1, 1]) add(g, box(0.05, 0.58, 0.05), tw, [sx * 0.5, 0.29, 1.3 + sz * 0.25]);
-  g.add(pointLight(0x7f9cff, 4, 7, [1.8, 2.0, 2.2])); g.add(pointLight(0xffc890, 2.5, 5, [-0.9, 1.0, 2.0]));
-  return { obj: g, cam: { pos: [1.2, 1.0, 2.5], target: [-0.1, 0.62, 0.4], fov: 44 }, update: ups(fl) };
+  g.add(pointLight(0x7f9cff, 5, 7, [1.3, 1.4, 1.5])); g.add(pointLight(0xffc890, 3, 6, [-0.9, 1.2, 1.5]));
+  return { obj: g, cam: { pos: [2.0, 0.95, 1.7], target: [0.0, 0.62, 0.2], fov: 42 }, update: ups(fl) };
 });
 
 // ---------------------------------------------------------------- candles

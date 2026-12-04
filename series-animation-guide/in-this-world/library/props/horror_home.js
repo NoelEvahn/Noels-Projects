@@ -290,7 +290,7 @@ let _fg = null;
 export function candles({ n = 5, seed = 6, light = true, saucer = true, spread = 0.1, hMax = 0.22 } = {}) {
   _fg = _fg || flameGeo();
   const g = new THREE.Group(), r = rng(seed * 5 + 1), brass = BRASS({ color: 0xb8923e }), wax = surface('wax', { color: 0xd8c8a0, dark: 0xb8a478, repeat: [1, 2], size: 128 });
-  if (saucer) { const pts = [[0.0, 0], [0.07, 0], [0.1, 0.008], [0.115, 0.02], [0.105, 0.022], [0.09, 0.012], [0.0, 0.012]].map(([a, b]) => new THREE.Vector2(a, b)); add(g, new THREE.LatheGeometry(pts, 36), brass, [0, 0, 0], [0, 0, 0], [spread / 0.1 * 0.9 + 0.5, 1, spread / 0.1 * 0.9 + 0.5]); add(g, new THREE.CylinderGeometry(0.09 * (spread / 0.1 + 0.2), 0.09 * (spread / 0.1 + 0.2), 0.004, 36), mat(0xe8dcb8, { rough: 0.4 }), [0, 0.011, 0]); }
+  if (saucer) { const pts = [[0.0, 0], [0.07, 0], [0.1, 0.008], [0.115, 0.02], [0.105, 0.022], [0.09, 0.012], [0.0, 0.012]].map(([a, b]) => new THREE.Vector2(a, b)); add(g, new THREE.LatheGeometry(pts, 36), brass, [0, 0, 0], [0, 0, 0], [spread / 0.1 * 0.9 + 0.5, 1, spread / 0.1 * 0.9 + 0.5]); add(g, new THREE.CylinderGeometry(0.09 * (spread / 0.1 + 0.2), 0.09 * (spread / 0.1 + 0.2), 0.004, 36), mat(0x9a8a6a, { rough: 0.5 }), [0, 0.011, 0]); }
   const flames = [], glows = [];
   for (let i = 0; i < n; i++) {
     const a = i / n * Math.PI * 2 + r() * 0.5, rad = n === 1 ? 0 : spread * (0.5 + r() * 0.6), h = hMax * (0.4 + r() * 0.6), cr = 0.017 + r() * 0.008, x = Math.cos(a) * rad, z = Math.sin(a) * rad;
@@ -304,7 +304,7 @@ export function candles({ n = 5, seed = 6, light = true, saucer = true, spread =
     const gl = halo(0xff9a30, 0.12, 0.8); gl.position.set(0, h + 0.03, 0); c.add(gl);
     flames.push({ fl, core, c, ph: r() * 20, h }); glows.push(gl);
   }
-  let pl = null; if (light) { pl = new THREE.PointLight(0xff9a40, 0.55, 4.5, 2); pl.position.set(0, hMax * 0.6 + 0.1, 0); g.add(pl); }
+  let pl = null; if (light) { pl = new THREE.PointLight(0xff9a40, 0.55, 4.5, 2); pl.position.set(0, hMax + 0.06, 0); g.add(pl); }
   const upd = (t) => {
     let sum = 0;
     flames.forEach((f, i) => {
