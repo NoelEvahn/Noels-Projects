@@ -3,26 +3,27 @@
 // correctly over furniture, door frames and corners; the silhouette is never visible itself. Violence is never shown, only its shadow.
 //   const sc = shadowCaster({ light:[x,y,z], target:[x,y,z] (a point on the wall), kind:'looming', dist:1.6, scale:1, color:0xffc890, intensity:60, angle:0.5 });
 //   scene.add(sc.obj);  every frame: sc.update(t)    sc.set({ k: 0..1 approach (shadow grows), reach: 0..1, sway: 0..1, side: -1|1, look })    sc.setKind('reach')
-//   kinds: looming (tall, arms hanging, head tilted), reach (one long arm + clawed hand stretches toward the wall), crouch (hunched at a window sill), peer (head and shoulders rising), hand (one giant hand creeping), drag (leaning, pulling something)
+//   kinds: stalk (very tall, thin, long arm reaching sideways toward another shadow; set side -1|1 for the direction), looming (tall, arms hanging, head tilted), reach (one long arm + clawed hand stretches toward the wall), crouch (hunched at a window sill), peer (head and shoulders rising), hand (one giant hand creeping), drag (leaning, pulling something)
 //   sc.group = the silhouette (invisible) so you can parent it elsewhere; sc.spot = the SpotLight; sc.pose(t) returns the current params.
 import * as THREE from 'three';
 const ghost = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, depthTest: false });   // invisible to the camera, still casts into the shadow map
 function limb(parent, len, w, d = w) { const m = new THREE.Mesh(new THREE.BoxGeometry(w, len, d), ghost); m.castShadow = true; m.position.y = -len / 2; const piv = new THREE.Group(); piv.add(m); parent.add(piv); return piv; }
 function box(parent, w, h, d, x, y, z) { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), ghost); m.castShadow = true; m.position.set(x, y, z); parent.add(m); return m; }
 function figure() {
+  // a tall, thin, wrong figure: long tapering body that rises from below the floor line, narrow shoulders, long neck, small tilted head, very long arms, long jointed fingers
   const root = new THREE.Group(), body = new THREE.Group(); root.add(body);
-  box(body, 0.78, 0.95, 0.4, 0, 1.45, 0);            // torso (block)
-  box(body, 0.28, 0.35, 0.28, 0, 1.98, 0);           // neck
-  const head = new THREE.Group(); head.position.set(0, 2.3, 0); body.add(head); box(head, 0.55, 0.62, 0.5, 0, 0, 0);
-  for (const s of [-1, 1]) box(head, 0.06, 0.34, 0.06, s * 0.2, 0.46, 0).rotation.z = -s * 0.25;   // two horn-like spikes
-  box(body, 0.34, 0.9, 0.3, -0.2, 0.55, 0); box(body, 0.34, 0.9, 0.3, 0.2, 0.55, 0);           // legs
+  const col = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.3, 4.4, 8), ghost); col.castShadow = true; col.position.set(0, 0.0, 0); body.add(col);   // body column (runs far below the floor)
+  box(body, 0.46, 0.8, 0.2, 0, 2.55, 0);              // chest
+  box(body, 0.1, 0.62, 0.1, 0, 3.15, 0);              // neck
+  const head = new THREE.Group(); head.position.set(0, 3.42, 0); body.add(head);
+  const sk = new THREE.Mesh(new THREE.SphereGeometry(0.17, 10, 8), ghost); sk.scale.set(0.82, 1.45, 0.9); sk.castShadow = true; sk.position.y = 0.16; head.add(sk);
   const arms = [];
   for (const s of [-1, 1]) {
-    const sh = new THREE.Group(); sh.position.set(s * 0.52, 1.82, 0); body.add(sh);
-    const up = limb(sh, 0.95, 0.2); const fore = new THREE.Group(); fore.position.y = -0.95; up.add(fore); const lo = limb(fore, 1.05, 0.16);
-    const hand = new THREE.Group(); hand.position.y = -1.05; lo.add(hand); box(hand, 0.2, 0.22, 0.1, 0, -0.1, 0);
-    for (let f = 0; f < 4; f++) { const fp = limb(hand, 0.62, 0.035, 0.035); fp.position.set((f - 1.5) * 0.06, -0.18, 0); fp.rotation.z = (f - 1.5) * 0.14; }
-    const th = limb(hand, 0.34, 0.04, 0.04); th.position.set(s * 0.12, -0.1, 0); th.rotation.z = s * 0.9;
+    const sh = new THREE.Group(); sh.position.set(s * 0.3, 2.9, 0); body.add(sh);
+    const up = limb(sh, 1.3, 0.1); const fore = new THREE.Group(); fore.position.y = -1.3; up.add(fore); const lo = limb(fore, 1.45, 0.075);
+    const hand = new THREE.Group(); hand.position.y = -1.45; lo.add(hand); box(hand, 0.1, 0.18, 0.06, 0, -0.08, 0);
+    for (let f = 0; f < 4; f++) { const fp = limb(hand, 0.34 + 0.06 * (f === 1 || f === 2 ? 1 : 0), 0.022, 0.022); fp.position.set((f - 1.5) * 0.04, -0.15, 0); fp.rotation.z = (f - 1.5) * 0.16; const tip = limb(fp, 0.3, 0.016, 0.016); tip.position.y = -(0.34 + 0.06 * (f === 1 || f === 2 ? 1 : 0)); tip.rotation.z = (f - 1.5) * 0.12 + 0.18 * s; }
+    const th = limb(hand, 0.26, 0.026, 0.026); th.position.set(s * 0.06, -0.08, 0); th.rotation.z = s * 0.9;
     arms.push({ sh, up, fore, lo, hand, s });
   }
   return { root, body, head, arms };
@@ -43,10 +44,10 @@ export function shadowCaster(o = {}) {
     const dd = dist * (1.25 - 0.9 * k);
     const pos = L.clone().addScaledVector(dir, dd); pos.y = Math.min(pos.y, L.y); // stand on / near the light's height reference
     const floorY = o.floorY ?? (T.y - 1.4);
-    holder.position.set(pos.x + st.side * Math.sin(t * 0.37) * 0.25 * sw, floorY, pos.z);
+    holder.position.set(pos.x + st.side * Math.sin(t * 0.37) * 0.25 * sw, floorY + (o.rise ?? 0), pos.z);
     holder.rotation.y = Math.atan2(-dir.x, -dir.z);   // fig +Z faces the light
     holder.rotation.y = Math.atan2(dir.x, dir.z) + Math.PI;
-    const s = scaleBase * (o.height ?? 2.3) / 2.6; fig.root.scale.setScalar(s);
+    const s = scaleBase * (o.height ?? 3.0) / 3.7; fig.root.scale.setScalar(s);
     const br = Math.sin(t * 1.3) * 0.015 * sw;
     fig.body.rotation.set(0, 0, 0); fig.head.rotation.set(0, 0, 0); fig.body.position.set(0, 0, 0);
     const A = fig.arms;
@@ -55,6 +56,11 @@ export function shadowCaster(o = {}) {
       case 'reach': { const r = 0.25 + 0.75 * st.reach; hang(A[0], 0.05 + br, 0.12); A[0].sh.rotation.set(0, 0, 0);
         A[1].sh.rotation.set(0, 0, -1.25 * r - 0.1 + Math.sin(t * 1.9) * 0.05); A[1].fore.rotation.set(0, 0, -0.2 * r - Math.sin(t * 2.4) * 0.06); A[1].hand.rotation.z = -0.1 + Math.sin(t * 3.1) * 0.12;
         fig.body.rotation.z = 0.12 * r; fig.head.rotation.z = -0.25; fig.body.rotation.x = 0.05; break; }
+      case 'stalk': { const r = st.reach, sw2 = Math.sin(t * 0.9);
+        fig.head.rotation.z = 0.5 + Math.sin(t * 0.45) * 0.06 * sw; fig.head.rotation.x = 0.18; fig.body.rotation.z = -0.07 * st.side; fig.body.rotation.x = 0.03 + br;
+        const a1 = A[st.side > 0 ? 1 : 0], a0 = A[st.side > 0 ? 0 : 1], sg = st.side > 0 ? -1 : 1;   // a1 reaches sideways toward the other shadow, a0 hangs
+        a1.sh.rotation.set(0.1, 0, sg * (1.25 + 0.2 * r + sw2 * 0.04)); a1.fore.rotation.set(0, 0, sg * (0.1 + 0.12 * Math.sin(t * 1.3))); a1.hand.rotation.z = sg * (0.2 + 0.15 * Math.sin(t * 2.1));
+        a0.sh.rotation.set(0.04 * sw2, 0, -sg * 0.12); a0.fore.rotation.set(0.08, 0, 0); a0.hand.rotation.z = Math.sin(t * 1.7) * 0.1; break; }
       case 'crouch': { fig.body.position.y = -0.95; fig.body.rotation.x = 0.35; fig.head.rotation.x = 0.35 + Math.sin(t * 0.8) * 0.05; A.forEach((a) => { a.sh.rotation.set(-0.9, 0, a.s * 0.2); a.fore.rotation.set(-0.5, 0, 0); }); break; }
       case 'peer': { fig.body.position.y = -1.3 + 0.55 * Math.min(1, st.reach + 0.3) + Math.sin(t * 0.6) * 0.03; fig.head.rotation.z = Math.sin(t * 0.5 + st.look) * 0.35; fig.head.rotation.y = Math.sin(t * 0.4) * 0.5; A.forEach((a) => hang(a, -0.3, 0.9)); break; }
       case 'hand': { fig.body.position.y = -2.2; A.forEach((a) => { a.sh.rotation.set(0, 0, 0); }); A[1].sh.position.y = 1.82 + 2.2 - 0.0; A[1].sh.rotation.set(Math.PI * 0.5, 0, -0.2 + Math.sin(t * 1.4) * 0.04); A[1].fore.rotation.set(-0.2 + Math.sin(t * 2.0) * 0.1, 0, 0); A[1].hand.rotation.x = Math.sin(t * 3.0) * 0.2; break; }

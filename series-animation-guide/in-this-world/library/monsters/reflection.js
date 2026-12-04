@@ -17,20 +17,28 @@ const [HW, HH, HD] = R6_DIM.head;
 
 // ---- crack textures (alpha canvases): impact cracks, frosted panes, a few dark chipped panes
 const _ct = new Map();
-export function crackTex(seed, hits = 1, w0 = 1.0) {
-  const key = seed + ':' + hits + ':' + w0; if (_ct.has(key)) return _ct.get(key);
-  const R = rng(seed * 977 + 11), W = 256, c = document.createElement('canvas'); c.width = c.height = W; const g = c.getContext('2d');
-  g.fillStyle = 'rgba(176,206,232,0.07)'; g.fillRect(0, 0, W, W);
-  for (let k = 0; k < 7; k++) { g.fillStyle = `rgba(${R() < 0.3 ? '8,14,24' : '190,215,240'},${R() < 0.3 ? 0.28 : 0.12})`; g.beginPath(); const x0 = R() * W, y0 = R() * W; g.moveTo(x0, y0); for (let j = 0; j < 4; j++) g.lineTo(x0 + (R() - 0.5) * 120, y0 + (R() - 0.5) * 120); g.closePath(); g.fill(); }
-  const crack = (x, y, a, len, w, depth) => {
-    const pts = [[x, y]]; let px = x, py = y, aa = a;
-    for (let s = 0; s < len; s += 9 + R() * 8) { aa += (R() - 0.5) * 0.7; px += cos(aa) * (9 + R() * 8); py += sin(aa) * (9 + R() * 8); pts.push([px, py]); if (depth < 2 && R() < 0.15) crack(px, py, aa + (R() < 0.5 ? 1 : -1) * (0.5 + R() * 0.8), len * 0.5, w * 0.7, depth + 1); }
-    for (const [col, ww, off] of [['rgba(4,8,14,0.55)', w + 1.6, 1.2], ['rgba(225,242,255,0.95)', w, 0]]) { g.strokeStyle = col; g.lineWidth = ww; g.lineCap = 'round'; g.beginPath(); pts.forEach(([X, Y], i) => (i ? g.lineTo(X + off, Y + off) : g.moveTo(X + off, Y + off))); g.stroke(); }
-  };
-  for (let h = 0; h < hits; h++) { const ix = (0.2 + R() * 0.6) * W, iy = (0.2 + R() * 0.6) * W, n = 6 + Math.floor(R() * 4);
-    for (let k = 0; k < n; k++) crack(ix, iy, k / n * TAU + R() * 0.4, 60 + R() * 100, 1.5 * w0, 0);
-    g.strokeStyle = 'rgba(225,242,255,0.7)'; g.lineWidth = 1; for (let rr = 14; rr < 60; rr += 20) { g.beginPath(); for (let k = 0; k <= 12; k++) { const a = k / 12 * TAU, q = rr * (0.8 + R() * 0.4); (k ? g.lineTo : g.moveTo).call(g, ix + cos(a) * q, iy + sin(a) * q); } g.stroke(); } }
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; _ct.set(key, t); return t;
+export function crackTex(seed, hits = 1, w0 = 1.0, W = 256) {
+  const key = seed + ':' + hits + ':' + w0 + ':' + W; if (_ct.has(key)) return _ct.get(key);
+  const R = rng(seed * 977 + 11), c = document.createElement('canvas'); c.width = c.height = W; const g = c.getContext('2d'), k = W / 256;
+  g.fillStyle = 'rgba(176,206,232,0.04)'; g.fillRect(0, 0, W, W);
+  const seg = (x0, y0, x1, y1, w, a) => { for (const [col, ww, off] of [[`rgba(2,6,12,${0.35 * a})`, w + 0.9 * k, 0.7 * k], [`rgba(232,244,255,${0.8 * a})`, w, 0]]) { g.strokeStyle = col; g.lineWidth = ww; g.lineCap = 'butt'; g.beginPath(); g.moveTo(x0 + off, y0 + off); g.lineTo(x1 + off, y1 + off); g.stroke(); } };
+  for (let h = 0; h < hits; h++) {
+    const ix = (0.2 + R() * 0.6) * W, iy = (0.2 + R() * 0.6) * W, n = 7 + Math.floor(R() * 4), rays = [];
+    for (let i = 0; i < n; i++) rays.push(i / n * TAU + (R() - 0.5) * 0.5);
+    rays.sort((a, b) => a - b);
+    // straight radiating cracks, a few sharp kinks, short sharp branches
+    const ptsAt = rays.map((a0) => { const pts = [[ix, iy]]; let px = ix, py = iy, a = a0; const len = (80 + R() * 130) * k; let d = 0;
+      while (d < len) { const step = (22 + R() * 34) * k; a += (R() - 0.5) * 0.28; const nx = px + cos(a) * step, ny = py + sin(a) * step; seg(px, py, nx, ny, 1.0 * w0 * k * Math.max(0.5, 1 - d / len), 1); d += step;
+        if (R() < 0.3) { const ba = a + (R() < 0.5 ? 1 : -1) * (0.45 + R() * 0.5), bl = (14 + R() * 30) * k; seg(nx, ny, nx + cos(ba) * bl, ny + sin(ba) * bl, 0.6 * w0 * k, 0.9); }
+        px = nx; py = ny; pts.push([px, py]); }
+      return { a: a0, pts }; });
+    // facets between neighbouring rays: slightly tilted, different reflection
+    for (let i = 0; i < n; i++) { const A = ptsAt[i], B = ptsAt[(i + 1) % n], m = Math.min(A.pts.length, B.pts.length, 3); if (m < 3) continue;
+      g.fillStyle = R() < 0.35 ? `rgba(0,6,14,${0.1 + R() * 0.12})` : `rgba(196,222,248,${0.04 + R() * 0.09})`; g.beginPath(); g.moveTo(...A.pts[1]); g.lineTo(...A.pts[m - 1]); g.lineTo(...B.pts[m - 1]); g.lineTo(...B.pts[1]); g.closePath(); g.fill(); }
+    // ring breaks: straight chords joining the rays at a few radii
+    for (const ri of [1, 2]) for (let i = 0; i < n; i++) { const A = ptsAt[i].pts[ri], B = ptsAt[(i + 1) % n].pts[ri]; if (A && B && R() < 0.85) seg(A[0], A[1], B[0], B[1], 0.7 * w0 * k, 0.85); }
+  }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; _ct.set(key, t); return t;
 }
 // the face: black glossy eyes are real meshes; this decal holds the too-wide smile and the cracks through it
 function smileTex() {
@@ -42,9 +50,9 @@ function smileTex() {
   g.save(); g.clip(); g.fillStyle = '#d8e2e6'; g.beginPath(); g.moveTo(W * 0.04, H * 0.46); g.quadraticCurveTo(W * 0.5, H * 0.82, W * 0.96, H * 0.46); g.quadraticCurveTo(W * 0.5, H * 0.76, W * 0.04, H * 0.46); g.fill();
   g.strokeStyle = '#1a2026'; g.lineWidth = 2; for (let x = W * 0.06; x < W * 0.96; x += 13) { g.beginPath(); g.moveTo(x, H * 0.4); g.lineTo(x, H * 0.9); g.stroke(); } g.restore();
   g.strokeStyle = '#05070a'; g.lineWidth = 5; g.lineCap = 'round'; for (const s of [0, 1]) { g.beginPath(); g.moveTo(s ? W * 0.98 : W * 0.02, H * 0.44); g.lineTo(s ? W * 0.995 : W * 0.005, H * 0.33); g.stroke(); }
-  // a crack running from the left eye through the mouth
-  const pts = [[W * 0.18, H * 0.02]]; for (let k = 1; k < 9; k++) pts.push([W * (0.18 + k * 0.045) + (R() - 0.5) * 26, H * (0.02 + k * 0.12) + (R() - 0.5) * 10]);
-  for (const [col, ww, off] of [['rgba(4,8,14,0.6)', 3.4, 1.5], ['rgba(225,242,255,0.95)', 1.8, 0]]) { g.strokeStyle = col; g.lineWidth = ww; g.beginPath(); pts.forEach(([X, Y], i) => (i ? g.lineTo(X + off, Y + off) : g.moveTo(X + off, Y + off))); g.stroke(); }
+  // a hairline crack running from above the left eye down through the mouth (straight segments)
+  const pts = [[W * 0.2, 0], [W * 0.26, H * 0.2], [W * 0.31, H * 0.34], [W * 0.38, H * 0.56], [W * 0.43, H * 0.8], [W * 0.5, H]];
+  for (const [col, ww, off] of [['rgba(2,6,12,0.4)', 2.2, 1], ['rgba(232,244,255,0.85)', 1.2, 0]]) { g.strokeStyle = col; g.lineWidth = ww; g.beginPath(); pts.forEach(([X, Y], i) => (i ? g.lineTo(X + off, Y + off) : g.moveTo(X + off, Y + off))); g.stroke(); }
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; _ct.set('smile', t); return t;
 }
 
@@ -69,12 +77,12 @@ export function makeReflection(opts = {}) {
   mouth.position.set(0, HH * 0.22, HD / 2 + 0.007); mouth.renderOrder = 3; P.head.add(mouth);
   // ---- glass shells with cracks over every box, and shards standing off the body
   const glass = [], shards = [];
-  const shellMats = [0, 1, 2, 3].map((k) => new THREE.MeshPhysicalMaterial({ map: crackTex(o.seed + k, 1, 0.8), transparent: true, depthWrite: false, roughness: 0.06, metalness: 0.2, clearcoat: 1, clearcoatRoughness: 0.03, polygonOffset: true, polygonOffsetFactor: -1 }));
+  const shellMats = [0, 1, 2, 3].map((k) => new THREE.MeshPhysicalMaterial({ map: crackTex(o.seed + k, 1, 0.8, 512), transparent: true, depthWrite: false, roughness: 0.06, metalness: 0.2, clearcoat: 1, clearcoatRoughness: 0.03, polygonOffset: true, polygonOffsetFactor: -1 }));
   const shardM = new THREE.MeshPhysicalMaterial({ color: 0xc8dcf0, roughness: 0.05, metalness: 0.3, clearcoat: 1, flatShading: true, transparent: true, opacity: 0.62, emissive: 0x16243a, emissiveIntensity: 0.7 });
   const boxes = [[P.headMesh, R6_DIM.head], [P.torsoMesh, R6_DIM.torso], [P.armL.children[0], R6_DIM.limb], [P.armR.children[0], R6_DIM.limb], [P.legL.children[0], R6_DIM.limb], [P.legR.children[0], R6_DIM.limb]];
   const shardG = (() => { const g = new THREE.ConeGeometry(0.5, 1, 3); g.translate(0, 0.5, 0); g.scale(1, 1, 0.28); return g; })();
   boxes.forEach(([mesh, d], bi) => {
-    const sh = new THREE.Mesh(new THREE.BoxGeometry(d[0] * 1.03, d[1] * 1.03, d[2] * 1.03), [0, 1, 2, 3, 4, 5].map((f) => shellMats[(bi + f) % 4]));
+    const sh = new THREE.Mesh(new THREE.BoxGeometry(d[0] * 1.015, d[1] * 1.015, d[2] * 1.015), [0, 1, 2, 3, 4, 5].map((f) => shellMats[(bi + f) % 4]));
     sh.position.copy(mesh.position); mesh.parent.add(sh); glass.push(sh);
     // shards stand out of the box surface at random points
     const n = (hi ? (bi === 0 ? 7 : 8) : 3), im = new THREE.InstancedMesh(shardG, shardM, n), dm = new THREE.Object3D();

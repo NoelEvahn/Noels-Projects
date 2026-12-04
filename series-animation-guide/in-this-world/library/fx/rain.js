@@ -11,7 +11,8 @@ export function rain(o = {}) {
   geo.setAttribute('position', new THREE.Float32BufferAttribute([-0.5, -0.5, 0, 0.5, -0.5, 0, 0.5, 0.5, 0, -0.5, 0.5, 0], 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 1, 0, 1, 1, 0, 1], 2)); geo.setIndex([0, 1, 2, 0, 2, 3]);
   const sd = new Float32Array(count * 4); for (let i = 0; i < count; i++) { sd[i * 4] = r(); sd[i * 4 + 1] = r(); sd[i * 4 + 2] = r(); sd[i * 4 + 3] = r(); }
   geo.setAttribute('aSeed', new THREE.InstancedBufferAttribute(sd, 4)); geo.instanceCount = count;
-  const U = { uT: { value: 0 }, uCam: { value: new THREE.Vector3() }, uArea: { value: new THREE.Vector2(...area) }, uH: { value: height }, uSpeed: { value: speed }, uWind: { value: new THREE.Vector2(...wind) }, uLen: { value: length }, uW: { value: width }, uColor: { value: new THREE.Color(color) }, uOp: { value: opacity }, uInt: { value: intensity }, uBase: { value: o.ground ?? 0 } };
+  const U = { uT: { value: 0 }, uCam: { value: new THREE.Vector3() }, uArea: { value: new THREE.Vector2(...area) }, uH: { value: height }, uSpeed: { value: speed }, uWind: { value: new THREE.Vector2(...wind) }, uLen: { value: length }, uW: { value: width }, uColor: { value: new THREE.Color(color) }, uOp: { value: opacity }, uInt: { value: intensity }, uBase: { value: o.ground ?? 0 },
+    uLP: { value: (o.lamps ?? []).slice(0, 2).map((l) => new THREE.Vector3(...l.pos)).concat([new THREE.Vector3(0, -99, 0), new THREE.Vector3(0, -99, 0)]).slice(0, 2) }, uLC: { value: new THREE.Color(o.lamps?.[0]?.color ?? 0xffc890) }, uLR: { value: o.lamps?.[0]?.radius ?? 3.2 } };
   const m = new THREE.ShaderMaterial({ uniforms: U, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, side: THREE.DoubleSide,
     vertexShader: `attribute vec4 aSeed; uniform float uT, uH, uSpeed, uLen, uW, uInt, uBase; uniform vec3 uCam; uniform vec2 uArea, uWind; varying float vA; varying float vY;
       void main(){ float sp = uSpeed * (0.85 + 0.3 * aSeed.w); float y = mod(aSeed.y * uH - uT * sp, uH);
@@ -20,7 +21,7 @@ export function rain(o = {}) {
         vec3 v = normalize(cameraPosition - c); vec3 rt = normalize(cross(d, v)); float L = uLen * (0.7 + 0.6 * aSeed.w);
         vec3 p = c + d * (position.y * L) + rt * (position.x * uW * (0.7 + 0.6 * aSeed.z));
         float dist = length(cameraPosition - c); float show = step(aSeed.x * 0.999, uInt);
-        vA = (1.0 - smoothstep(10.0, uArea.x * 0.5, dist)) * smoothstep(0.6, 2.0, dist) * show * smoothstep(0.0, 0.1, y / uH) * (0.5 + 0.5 * aSeed.z); vY = uv.y;
+        vN = clamp(smoothstep(uLR, 0.0, length(c - uLP[0])) + smoothstep(uLR, 0.0, length(c - uLP[1])), 0.0, 1.0); vA = (1.0 - smoothstep(10.0, uArea.x * 0.5, dist)) * smoothstep(0.6, 2.0, dist) * show * smoothstep(0.0, 0.1, y / uH) * (0.5 + 0.5 * aSeed.z); vY = uv.y;
         gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0); }`,
     fragmentShader: `uniform vec3 uColor; uniform float uOp; varying float vA; varying float vY; void main(){ float a = vA * uOp * smoothstep(0.0, 0.5, vY) * (1.0 - 0.2 * vY); gl_FragColor = vec4(uColor * a, a); }` });
   const streaks = new THREE.Mesh(geo, m); streaks.frustumCulled = false; streaks.renderOrder = 6; g.add(streaks);
