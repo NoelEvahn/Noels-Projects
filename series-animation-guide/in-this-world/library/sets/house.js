@@ -222,7 +222,7 @@ export const INTERIOR_CAMS = {
   kitchen_fridge: { pos: [2.0, 1.5, -2.5], target: [4.3, 1.0, -5.4], fov: 68, keyDist: 18 },
   kitchen_sink: { pos: [3.3, 1.5, -5.9], target: [3.3, 1.2, 0], fov: 62, keyDist: 18 },
   living_window: { pos: [-3.3, 1.5, -6.0], target: [-3.2, 1.3, 0], fov: 62, keyDist: 18 },
-  living_tv: { pos: [-4.35, 1.5, -1.2], target: [-2.9, 0.95, -6.0], fov: 66, keyDist: 18 },
+  living_tv: { pos: [-3.0, 1.8, -2.05], target: [-3.1, 0.95, -6.1], fov: 72, keyDist: 18 },
   living_sofa: { pos: [-3.2, 1.15, -5.9], target: [-3.0, 0.9, -0.4], fov: 64, keyDist: 18 },
   bedroom: { pos: [-1.7, 4.5, -5.9], target: [-3.8, 3.6, -1.8], fov: 74, keyDist: 18 },
   bedroom_door: { pos: [-1.55, 4.55, -5.7], target: [-3.9, 3.5, -2.6], fov: 66, keyDist: 18 },
@@ -336,11 +336,11 @@ function furnish(h, o) {
   h.fills = [];
   const fill = (c, k, d, x, y, z, dec = 1.5, fl = null) => { const l = new THREE.PointLight(c, 0, d, dec); l.position.set(x, y, z); g.add(l); h.fills.push({ l, k, fl }); return l; };
   const cool = 0x7a92d0, moon = 0x8aa4e0;
-  fill(cool, 3.2, 6.5, 0.45, 1.5, -3.6); fill(cool, 2.4, 6.5, -0.2, 1.5, -7.3); fill(0x8a6a58, 1.8, 4.0, 0.2, 0.7, -5.0); fill(0x8a6a50, 4.2, 4.2, 0.5, 0.55, -1.6); fill(0x7a6458, 2.6, 4.2, 0.1, 0.5, -3.0);       // hall: blue wash, plus a faint warm bounce off the runner
+  fill(cool, 3.2, 6.5, 0.45, 1.5, -3.6); fill(cool, 2.4, 6.5, -0.2, 1.5, -7.3); fill(0x8a6a58, 4.0, 4.5, 0.2, 0.8, -5.0); fill(0x8a6a50, 12, 4.6, 0.5, 0.9, -1.7); fill(0x7a6458, 8, 4.6, 0.1, 0.9, -3.3);       // hall: blue wash, plus a faint warm bounce off the runner
   fill(0x7a8ab8, 2.2, 5, 0.2, F2 + 0.6, -5.0); fill(cool, 3.6, 6.5, -0.2, F2 + 1.5, -2.4); fill(cool, 2.6, 6.5, 0.5, F2 + 1.5, -6.3);                                       // up hall
   fill(moon, 5.5, 8.5, -2.5, 1.7, -2.2); fill(0x5a4a7a, 2.4, 5.5, -3.2, 0.6, -5.2);                                          // living: moon through the window + a violet low fill
   fill(0x9ab0cf, 4.2, 8, 3.4, 1.7, -2.0, 1.5); fill(0x7a6a50, 1.4, 4.5, 3.1, 0.7, -4.4);                                      // kitchen
-  fill(0xa8b8d8, 8, 9, -2.9, F2 + 1.7, -2.4); fill(0x6a5a80, 3.5, 6, -3.1, F2 + 0.8, -4.6); fill(0xa0aac8, 3, 5, -2.1, F2 + 1.4, -5.5);   // bedroom
+  fill(0xa8b8d8, 8, 9, -2.9, F2 + 1.7, -2.4); fill(0x6a5a80, 9, 6, -3.1, F2 + 0.8, -4.6); fill(0xa0aac8, 3, 5, -2.1, F2 + 1.4, -5.5); fill(0xff9a50, 7, 4.2, -4.2, F2 + 0.9, -2.2); fill(0x8a98c8, 6, 5, -2.4, F2 + 0.5, -4.4);   // bedroom
   // =========================== moonbeams, dust ===========================
   const md = new THREE.Vector3(...MOON_DIR).normalize(), v = md.clone().negate(), q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, -1, 0), v);
   const beam = (x, y, z, w, hh, len, k = 0.22) => { const c = lightCone({ length: len, radius: 0.5, apex: 0.5, color: 0xa4bcff, intensity: k, dust: 0.9 }); c.scale.set(w / 1.0, 1, hh / 1.0); const gr = new THREE.Group(); gr.position.set(x, y, z); gr.quaternion.copy(q); gr.add(c); g.add(gr); ups.push((t) => c.userData.update(t)); return gr; };
@@ -367,7 +367,7 @@ function buildLiving(h, K) {
   const cu2 = D(curtains(1.0, 1.4, 0x6a4a40, { sway: 0.03, tied: true }), { dark: 0.5 }); cu2.position.set(-4.7, 2.2, -3.8); cu2.rotation.y = Math.PI / 2; g.add(cu2);
   [[-1.46, 1.6, -2.6, -Math.PI / 2, 0.4, 0.5, 2], [-1.46, 1.5, -3.2, -Math.PI / 2, 0.3, 0.4, 0], [-1.46, 1.65, -4.5, -Math.PI / 2, 0.55, 0.4, 3], [-4.73, 1.6, -4.2, Math.PI / 2, 0.4, 0.5, 1]].forEach(([x, y, z, ry, w, hh, k]) => { const f = frame(w, hh, k); f.position.set(x, y, z); f.rotation.y = ry; g.add(f); });
   const wc = D(wallClock(0.2, { h0: 3, m0: 0 })); wc.position.set(-4.72, 2.0, -5.6); wc.rotation.y = Math.PI / 2; g.add(wc);
-  const pend = ceilingLamp(g, m, -3.1, FH, -3.0, { seed: 7, shade: 0xaa9a78 });
+  const pend = ceilingLamp(g, m, -3.0, FH, -4.5, { seed: 7, shade: 0xaa9a78 });
   // thrown shoes and a sock, a scatter cushion on the floor
   for (let i = 0; i < 2; i++) { const sh = new THREE.Group(); sh.position.set(-2.1 + i * 0.3, 0.05, -2.2 - i * 0.15); sh.rotation.y = 1.0 + i * 2.1; g.add(sh); B(sh, [0.11, 0.1, 0.27], [0, 0, 0], blk(i ? 0x2a2a30 : 0xcfcabd, 0.8), { tile: 1 }); }
   B(g, [0.4, 0.12, 0.4], [-4.2, 0.07, -3.6], cloth(0x6a5a3a, 0.5), { tile: 0.5 }).rotation.y = 0.5;

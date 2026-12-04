@@ -116,12 +116,12 @@ ITEMS.push({ id: 'monsters_c_scarecrow_scale', cat: 'monsters_c', title: 'The Sc
   build() { const { g, k, env } = scarecrowScene({}, [-7, 11.5]); const h = hero(1.6, 6.2, Math.PI - 0.5, 'frozen'); g.add(h.root);
     return { obj: g, cam: { pos: [-7, 1.1, 11.5], target: [0.6, 3.1, 2], fov: 50, keyDist: 14 }, update: skUpd(k, env, SCARECROW_POSES.idle) }; } });
 ITEMS.push({ id: 'monsters_c_scarecrow_face', cat: 'monsters_c', title: 'The Scarecrow King, face', note: 'burlap head, ember eyes, torn stitched mouth, crown of sickles', stage: FIELD, post: POST_F,
-  build() { const { g, k, env } = scarecrowScene(); return { obj: g, cam: { pos: [1.8, 5.2, 5.6], target: [0, 5.2, 0.4], fov: 32, keyDist: 6 }, update: skUpd(k, env, (t) => ({ ...SCARECROW_POSES.loom(t), lean: 0.22, hx: 0.05, jaw: 0.42 })) }; } });
+  build() { const { g, k, env } = scarecrowScene(); const lo = new THREE.PointLight(0x90a8d8, 28, 9, 2); lo.position.set(1.2, 3.6, 4.2); g.add(lo); return { obj: g, cam: { pos: [1.8, 5.2, 5.6], target: [0, 5.2, 0.4], fov: 32, keyDist: 6 }, update: skUpd(k, env, (t) => ({ ...SCARECROW_POSES.loom(t), lean: 0.22, hx: 0.05, jaw: 0.55 })) }; } });
 ITEMS.push({ id: 'monsters_c_scarecrow_reach', cat: 'monsters_c', title: 'The Scarecrow King, reach', note: 'sickle fingers reaching down at someone cowering in the corn', stage: FIELD, post: POST_F,
   build() { const { g, k, env } = scarecrowScene({}, [-5.5, 11]); const v = hero(-1.0, 3.9, Math.PI - 0.3, 'cower'); g.add(v.root);
     return { obj: g, cam: { pos: [-5.5, 1.4, 9.5], target: [-0.8, 2.4, 2.6], fov: 52, keyDist: 14 }, update: skUpd(k, env, SCARECROW_POSES.reach) }; } });
 ITEMS.push({ id: 'monsters_c_scarecrow_crows', cat: 'monsters_c', title: 'The Scarecrow King, crows', note: 'rise pose: the mouth tears open and the crows burst out of the chest', stage: FIELD, post: POST_F,
-  build() { const { g, k, env } = scarecrowScene({}, [-5, 17]); return { obj: g, cam: { pos: [-5, 1.6, 17], target: [0, 5.2, 0], fov: 50, keyDist: 14 }, update: skUpd(k, env, SCARECROW_POSES.rise) }; } });
+  build() { const { g, k, env } = scarecrowScene({}, [-5, 17]); return { obj: g, cam: { pos: [-6, 1.2, 15], target: [0, 7.5, 0], fov: 62, keyDist: 14 }, update: skUpd(k, env, (t) => SCARECROW_POSES.rise(t + 4.6)) }; } });
 ITEMS.push({ id: 'monsters_c_scarecrow_chest', cat: 'monsters_c', title: 'The Scarecrow King, chest', note: 'close on the ripped chest and the crows living in it', stage: FIELD, post: POST_F,
   build() { const { g, k, env } = scarecrowScene(); return { obj: g, cam: { pos: [1.4, 3.3, 4.2], target: [0, 3.5, 0.2], fov: 34, keyDist: 6 }, update: skUpd(k, env, (t) => ({ ...SCARECROW_POSES.idle(t), peek: 1 })) }; } });
 

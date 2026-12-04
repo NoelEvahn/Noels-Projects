@@ -39,6 +39,27 @@ function eyeLensTex() {          // hot slit: white core, orange body, ember-red
   });
 }
 
+// Grandma caught inside the pupil: a dark round pupil, a small pale desaturated face stretched tall by the lens, hollow eyes, mouth hanging open, ghosted (blurred) so it reads as seen through heat and glass.
+function pupilFaceTex() {
+  const W = 256, H = 308;
+  return canvasTex(W, H, (g) => {
+    g.clearRect(0, 0, W, H);
+    const cx = W / 2, cy = H / 2;
+    let rg = g.createRadialGradient(cx, cy, 10, cx, cy, W * 0.5); rg.addColorStop(0, 'rgba(6,2,1,0.97)'); rg.addColorStop(0.8, 'rgba(10,4,2,0.93)'); rg.addColorStop(1, 'rgba(10,4,2,0)');
+    g.fillStyle = rg; g.beginPath(); g.ellipse(cx, cy, W * 0.5, H * 0.5, 0, 0, TAU); g.fill();       // dark round pupil
+    g.save(); g.filter = 'blur(2.2px)'; g.shadowColor = 'rgba(190,180,170,0.6)'; g.shadowBlur = 12;
+    const fg = g.createLinearGradient(0, 40, 0, H - 30); fg.addColorStop(0, 'rgba(165,160,154,0.58)'); fg.addColorStop(1, 'rgba(120,114,110,0.3)');
+    g.fillStyle = fg; g.beginPath(); g.ellipse(cx, cy + 6, 62, 108, 0, 0, TAU); g.fill();                                // long pale face, chin stretched
+    g.shadowBlur = 0; g.fillStyle = 'rgba(14,8,8,0.92)';
+    g.beginPath(); g.ellipse(cx - 27, cy - 34, 14, 24, 0.1, 0, TAU); g.fill();                                           // hollow eyes
+    g.beginPath(); g.ellipse(cx + 27, cy - 34, 14, 24, -0.1, 0, TAU); g.fill();
+    g.fillStyle = 'rgba(2,0,0,0.97)'; g.beginPath(); g.ellipse(cx, cy + 64, 24, 48, 0, 0, TAU); g.fill();                  // mouth, hanging open
+    g.fillStyle = 'rgba(30,18,16,0.5)'; g.beginPath(); g.ellipse(cx, cy + 12, 5, 9, 0, 0, TAU); g.fill();                  // nose shadow
+    g.strokeStyle = 'rgba(40,30,28,0.55)'; g.lineWidth = 3; g.beginPath(); g.moveTo(cx - 44, cy - 66); g.quadraticCurveTo(cx - 28, cy - 76, cx - 12, cy - 66); g.moveTo(cx + 12, cy - 66); g.quadraticCurveTo(cx + 28, cy - 76, cx + 44, cy - 66); g.stroke();
+    g.restore();
+  });
+}
+
 export function makeLantern(opts = {}) {
   const o = { detail: 'high', seed: 7, dim: 0, face: 0, light: 1, halo: 1, ...opts }, low = o.detail === 'low', hi = !low, R = rng(o.seed), FK = low ? 0.4 : 1;
   const root = new THREE.Group(); root.name = 'Lantern'; root.userData.heightM = 20;
@@ -73,14 +94,14 @@ export function makeLantern(opts = {}) {
   furred(ell(2.6, 1.3, 2.0, 19, 0.2, 0.9, o.detail), head, [0, -1.9, 3.1], 160, 1.1, 0.5, { tip: 0x7a4a2c });                                     // under-jaw beard
 
   // ---- eyes: dark socket, hot lens (canvas), heavy lid, halo, light
-  const lensTex = eyeLensTex(), eyes = [], faceTex = (() => { const p = makeR6(R6_PRESETS.grandma, { face: 'scared' }); return p.parts.face.material.map; })();
+  const lensTex = eyeLensTex(), eyes = [], faceTex = pupilFaceTex();
   const lensMat = (k) => new THREE.MeshBasicMaterial({ map: lensTex, transparent: true, toneMapped: false, depthWrite: false, color: new THREE.Color(k, k, k), side: THREE.DoubleSide });
-  const faceMatP = new THREE.MeshBasicMaterial({ map: faceTex, transparent: true, opacity: 0, toneMapped: false, depthWrite: false, color: new THREE.Color(1.05, 0.62, 0.4) });
+  const faceMatP = new THREE.MeshBasicMaterial({ map: faceTex, transparent: true, opacity: 0, toneMapped: false, depthWrite: false, color: new THREE.Color(0.8, 0.75, 0.72) });
   for (const s of [-1, 1]) {
     const eg = new THREE.Group(); eg.position.set(s * 1.75, 0.45, 5.7); eg.rotation.y = s * 0.2; eg.rotation.z = -s * 0.2; head.add(eg);
     const socket = new THREE.Mesh(ell(1.75, 0.98, 0.9, 30 + s, 0.05, 1, 'low'), new THREE.MeshStandardMaterial({ color: 0x0a0605, roughness: 1 })); socket.position.z = -0.8; eg.add(socket);
     const lens = new THREE.Mesh(new THREE.PlaneGeometry(3.0, 1.5), lensMat(3)); lens.position.z = 0.3; lens.renderOrder = 5; eg.add(lens);
-    const pface = new THREE.Mesh(new THREE.PlaneGeometry(1.7, 1.7), faceMatP); pface.position.z = 0.36; pface.renderOrder = 6; eg.add(pface);
+    const pface = new THREE.Mesh(new THREE.PlaneGeometry(1.25, 1.5), faceMatP); pface.position.z = 0.36; pface.renderOrder = 6; eg.add(pface);
     const hl = halo(0xff8a3a, 7, 0.5); hl.position.z = 1.2; eg.add(hl);
     const lid = new THREE.Group(); eg.add(lid); const lm = skin(ell(1.8, 0.8, 0.7, 40 + s, 0.12, 1.2, 'low'), lid, skinDark, [0, 0.95, 0.15]); lid.position.z = 0.3;
     const lf = new THREE.Group(); lf.position.set(0, 0.95, 0.15); lid.add(lf); fur(ell(1.8, 0.8, 0.7, 40 + s, 0.12, 1.2, 'low'), lf, 70, 0.7, 0.3, { tip: 0xa8602a });

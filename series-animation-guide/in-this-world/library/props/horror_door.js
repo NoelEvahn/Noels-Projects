@@ -233,7 +233,7 @@ export function shoePile(kind = 'family', { seed = 3 } = {}) {
 // userData.update(t): the coat sways in a draft (closed form), userData.sway = amplitude (rad).
 export function coatHooks({ n = 5, w = 1.5, sway = 1 } = {}) {
   const g = new THREE.Group(), brass = BRASS();
-  const board = add(g, rbox(w, 0.16, 0.03, 0.01), surface('wood', { period: 1, color: 0x6a4a30, dark: 0x25170c, repeat: [1, 1], seed: 21 }), [0, 1.78, 0.015]);
+  const board = add(g, rbox(w, 0.16, 0.03, 0.01), surface('wood', { period: 1, color: 0x6a4a30, dark: 0x4a3220, repeat: [1, 1], seed: 21, normal: 0.2 }), [0, 1.78, 0.015]);
   add(g, box(w + 0.04, 0.025, 0.045), surface('wood', { period: 1, color: 0x5a3f28, dark: 0x201408, repeat: [1, 1] }), [0, 1.87, 0.02]);
   const hx = (i) => -w / 2 + 0.2 + i * ((w - 0.4) / (n - 1));
   const hooks = [];
@@ -259,8 +259,8 @@ export function coatHooks({ n = 5, w = 1.5, sway = 1 } = {}) {
   add(coat, rbox(0.22, 0.04, 0.02, 0.01), mat(0x2a3220, { rough: 1 }), [0, -0.98, 0.095]);
   // scarf on hook 3 and a cap on hook 0, keys on hook 4
   const sc = new THREE.Group(); sc.position.set(hx(3), 1.77, 0.1); g.add(sc);
-  add(sc, tor(0.05, 0.03, 8, 14), mat(0x8a2a2a, { rough: 1 }), [0, 0, 0], [0, Math.PI / 2, 0]); add(sc, cap(0.04, 0.5, 4, 10), mat(0x8a2a2a, { rough: 1 }), [0.0, -0.3, 0.02], [0.08, 0, 0], [1, 1, 0.45]); add(sc, cap(0.04, 0.38, 4, 10), mat(0x7a2020, { rough: 1 }), [0.05, -0.24, -0.02], [-0.06, 0, 0.08], [1, 1, 0.45]);
-  for (let i = 0; i < 5; i++) add(sc, rbox(0.075, 0.015, 0.02, 0.005), mat(0xe8dcc0, { rough: 1 }), [0.005, -0.12 - i * 0.1, 0.05], [0.08, 0, 0.0]);
+  add(sc, tor(0.05, 0.03, 8, 14), mat(0x6a2024, { rough: 1 }), [0, 0, 0], [0, Math.PI / 2, 0]); add(sc, cap(0.04, 0.5, 4, 10), mat(0x6a2024, { rough: 1 }), [0.0, -0.3, 0.02], [0.08, 0, 0], [1, 1, 0.45]); add(sc, cap(0.04, 0.38, 4, 10), mat(0x5a181c, { rough: 1 }), [0.05, -0.24, -0.02], [-0.06, 0, 0.08], [1, 1, 0.45]);
+  for (let i = 0; i < 5; i++) add(sc, rbox(0.075, 0.015, 0.02, 0.005), mat(0xa89c84, { rough: 1 }), [0.005, -0.12 - i * 0.1, 0.05], [0.08, 0, 0.0]);
   const cp = new THREE.Group(); cp.position.set(hx(0), 1.77, 0.09); g.add(cp);
   add(cp, sph(0.1, 20, 12, 0, Math.PI * 2, 0, Math.PI * 0.55), mat(0x3a4a6a, { rough: 1 }), [0, -0.12, 0.0], [0.3, 0, 0], [1, 0.9, 1]); add(cp, cyl(0.07, 0.07, 0.012, 16, 1, false, 0, Math.PI), mat(0x2a3a5a, { rough: 0.8 }), [0, -0.095, 0.1], [0.2, 0, 0], [1, 1, 0.8]);
   const kyG = new THREE.Group(); kyG.position.set(hx(4), 1.77, 0.1); g.add(kyG);

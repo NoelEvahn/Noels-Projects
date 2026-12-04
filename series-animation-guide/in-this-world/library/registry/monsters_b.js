@@ -152,7 +152,7 @@ ITEMS.push({ id: 'monsters_b_lantern_hero', cat: 'monsters_b', title: 'The Lante
 ITEMS.push({ id: 'monsters_b_lantern_scale', cat: 'monsters_b', title: 'The Lantern (scale, with hero)', note: 'hero in the snow, lit by its eyes, throwing a long shadow', stage: LANT, post: { ...GRADE.sodium, bloom: 1.1, vignette: 0.45 },
   build({ stage }) {
     const { g, ln, fog } = lanternScene(stage);
-    withHero(g, 0.4, 19, Math.PI - 0.8, 'frozen', 0, 0, { head: [-0.5, 0, 0] });
+    withHero(g, 1.5, 19, Math.PI - 0.8, 'frozen', 0, 0, { head: [-0.5, 0, 0] });
     const hl = new THREE.PointLight(0xffa060, 9, 40, 1.4); hl.position.set(1.0, 2.2, 14); g.add(hl);      // the creature's light falling on him
     return { obj: g, cam: { pos: [5.6, 1.5, 26.5], target: [-1.5, 8.5, 6], fov: 60, keyDist: 60 }, update: (t, cam) => { ln.pose(LANTERN_POSES.lookDown(t)); ln.update(t, cam); fog.userData.update(t, cam); } };
   } });

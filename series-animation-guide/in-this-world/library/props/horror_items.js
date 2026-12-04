@@ -16,26 +16,26 @@ const ups = (...list) => (t, cam) => list.forEach((o) => o?.userData?.update?.(t
 const room = (back = 0, o = {}) => nightRoom({ w: 8, d: 7, h: 3, back, floor: 'wood', floorColor: 0x6a4a2c, floorDark: 0x1f130a, floorRepeat: 7, wallColor: 0x9a917c, ...o });
 
 // ---------------------------------------------------------------- front door
-const DOORGREEN = 0x3c6a4e;
+const DOORGREEN = 0x4c8262;
 const doorFloor = () => { const floor = new THREE.Mesh(new THREE.PlaneGeometry(8, 6), surface('wood', { period: 1, color: 0x6a4a2c, dark: 0x3a2814, repeat: [3, 2], seed: 9, normal: 0.3 })); floor.rotation.x = -Math.PI / 2; floor.position.z = 2.4; floor.receiveShadow = true; return floor; };
 reg('people_door_knock', 'Front door: knock', 'frontDoor({ pattern, leak }) — knock(t) closed form: leaf shudder, chain rattle, lintel dust; light leaks under the door', NIGHT.interior, PP, () => {
   const g = new THREE.Group(); g.add(doorFloor());
   const door = frontDoor({ pattern: [0.4, 1.1, 1.7], leak: 0.9, feet: 0.8, color: DOORGREEN }); g.add(door);
-  g.add(pointLight(0xa8bcff, 6, 9, [1.8, 2.2, 2.4])); g.add(pointLight(0xffc890, 3, 7, [-1.6, 1.4, 1.4])); g.add(pointLight(0xffc890, 1.2, 4, [0.0, 0.4, 0.9]));
-  g.add(spotLight(0xffd8a8, 14, [-1.7, 1.7, 1.6], [0.1, 1.2, 0], 0.7, 0.9, 7));
+  g.add(pointLight(0xa8bcff, 8, 9, [1.8, 2.2, 2.4])); g.add(pointLight(0xffc890, 6, 7, [-1.6, 1.4, 1.4])); g.add(pointLight(0xffc890, 1.5, 4, [0.0, 0.4, 0.9]));
+  g.add(spotLight(0xffd8a8, 22, [-1.7, 1.7, 1.6], [0.1, 1.2, 0], 0.7, 0.9, 7));
   return { obj: g, cam: { pos: [0.4, 1.35, 3.6], target: [0.0, 1.2, 0], fov: 38 }, update: ups(door) };
 });
 reg('people_door_open', 'Front door: open a crack', 'frontDoor({ open: 0.22 }) — outside light fans across the floor, chain off; setOpen(a) animates', NIGHT.interior, PP, () => {
   const g = new THREE.Group(); g.add(doorFloor());
-  const door = frontDoor({ open: 0.22, leak: 0.6, outside: 0x9fb8ff, color: DOORGREEN }); g.add(door);
-  g.add(pointLight(0x9fb8ff, 2.5, 9, [-0.1, 1.4, -0.4])); g.add(pointLight(0xffc890, 9, 8, [-1.4, 1.6, 2.2])); g.add(pointLight(0xffc890, 2, 5, [0.8, 0.6, 1.4]));
+  const door = frontDoor({ open: 0.22, leak: 0.6, outside: 0x7088c0, color: DOORGREEN }); g.add(door);
+  g.add(pointLight(0x9fb8ff, 2.5, 9, [-0.1, 1.4, -0.4])); g.add(pointLight(0xffc890, 14, 8, [-1.4, 1.6, 2.2])); g.add(pointLight(0xffc890, 3, 5, [0.8, 0.6, 1.4]));
   g.add(spotLight(0xa8c0ff, 4, [0.0, 1.8, -0.3], [0.15, 0, 2.0], 0.8, 0.9, 7));
   return { obj: g, cam: { pos: [0.5, 1.2, 3.8], target: [0.05, 1.05, 0], fov: 38 }, update: ups(door) };
 });
 reg('people_door_feet', 'Door: feet in the light gap', 'frontDoor({ feet: 1 }) — two dark shapes break the light under the door (someone is standing outside)', NIGHT.interior, PP, () => {
   const g = new THREE.Group(); g.add(doorFloor());
   const door = frontDoor({ pattern: [], leak: 1, feet: 1, outside: 0xffc070, color: DOORGREEN }); g.add(door);
-  g.add(pointLight(0x7f9cff, 5, 7, [1.4, 1.6, 2.0])); g.add(pointLight(0xffc890, 3, 5, [-1.0, 1.1, 1.8])); g.add(spotLight(0xffe0b8, 5, [0.5, 1.6, 2.2], [0, 0.4, 0], 0.5, 0.9, 6));
+  g.add(pointLight(0x7f9cff, 8, 7, [1.4, 1.6, 2.0])); g.add(pointLight(0xffc890, 8, 5, [-1.0, 1.1, 1.8])); g.add(spotLight(0xffe0b8, 10, [0.5, 1.6, 2.2], [0, 0.4, 0], 0.5, 0.9, 6));
   return { obj: g, cam: { pos: [0.2, 0.55, 3.0], target: [0.0, 0.7, 0.0], fov: 44 }, update: ups(door) };
 });
 
@@ -60,8 +60,8 @@ porch('child', 'Porch: a child\'s shoe', 'shoePile("child") — a small red snea
 reg('people_coat_hooks', 'Coat hooks: dad\'s coat still hanging', 'coatHooks() — userData.update(t): the parka, scarf, keys sway in a draft', NIGHT.interior, PP, () => {
   const g = new THREE.Group(); g.add(room(0, { wallColor: 0x8a8068 }));
   const ch = coatHooks(); ch.position.set(0, 0, 0.0); g.add(ch);
-  g.add(pointLight(0xffb070, 9, 6, [-1.6, 1.7, 1.6])); g.add(pointLight(0x7f9cff, 4, 6, [1.9, 2.2, 1.2]));
-  g.add(spotLight(0xffd8a0, 55, [-0.7, 2.7, 1.4], [0, 1.1, 0.1], 0.55, 0.8, 6));
+  g.add(pointLight(0xffc080, 3.5, 6, [-1.6, 1.7, 1.6])); g.add(pointLight(0x7f9cff, 3, 6, [1.9, 2.2, 1.2]));
+  g.add(spotLight(0xffd8a0, 12, [-0.9, 2.7, 1.8], [0, 1.1, 0.1], 0.55, 0.8, 6));
   return { obj: g, cam: { pos: [0.3, 1.2, 3.1], target: [0, 1.05, 0.1], fov: 38 }, update: ups(ch) };
 });
 
@@ -69,8 +69,8 @@ reg('people_coat_hooks', 'Coat hooks: dad\'s coat still hanging', 'coatHooks() �
 reg('people_photo_wall', 'Family photos on the wall', 'photoWall() / photoFrame({kind: family|dadHero|wedding|portrait|noDad, scratched, cracked}) — canvas-painted family; a ghost mark where one hung', NIGHT.interior, PP, () => {
   const g = new THREE.Group(); g.add(room(0, { wall: 'plaster', wallColor: 0x9c9078 }));
   const pw = photoWall(); pw.position.set(0, 1.55, 0); pw.scale.setScalar(1.9); g.add(pw);
-  g.add(pointLight(0xffb070, 8, 6, [-1.2, 2.2, 1.3])); g.add(pointLight(0x8aa0ff, 3, 6, [1.8, 1.6, 1.8]));
-  g.add(spotLight(0xffd8a8, 60, [-1.4, 2.8, 1.8], [0, 1.5, 0], 0.5, 0.8, 7));
+  g.add(pointLight(0xffb878, 2.5, 6, [-1.2, 2.2, 1.3])); g.add(pointLight(0x8aa0ff, 2, 6, [1.8, 1.6, 1.8]));
+  g.add(spotLight(0xffd8a8, 10, [-1.6, 2.9, 1.8], [0, 1.5, 0], 0.5, 0.8, 7));
   return { obj: g, cam: { pos: [0.1, 1.5, 3.0], target: [0, 1.5, 0], fov: 34 } };
 });
 
@@ -82,8 +82,8 @@ reg('people_calendar_clock', 'Calendar, 3:00 clocks', 'calendar({crossed, circle
   const tab = add(g, rbox(1.1, 0.05, 0.5, 0.01), surface('wood', { period: 1, color: 0x5a3a20, dark: 0x1c1008, repeat: [1, 1] }), [0.05, 0.82, 0.3]); for (const sx of [-1, 1]) for (const sz of [-1, 1]) add(g, box(0.05, 0.8, 0.05), surface('wood', { period: 1, color: 0x4a3018, dark: 0x1a0e06, repeat: [1, 1] }), [0.05 + sx * 0.5, 0.4, 0.3 + sz * 0.2]);
   const dc = digitalClock({ size: 1.3 }); dc.position.set(0.0, 0.845, 0.33); g.add(dc);
   add(g, cyl(0.04, 0.034, 0.1, 18), new THREE.MeshPhysicalMaterial({ color: 0xbfd0d8, roughness: 0.05, transparent: true, opacity: 0.35, clearcoat: 1 }), [0.36, 0.9, 0.3]);
-  g.add(pointLight(0xffb070, 3, 5, [-1.4, 2.3, 1.3])); g.add(pointLight(0x7f9cff, 3, 6, [1.8, 2.4, 1.6]));
-  g.add(spotLight(0xffd0a0, 28, [-1.4, 2.8, 1.5], [0, 1.9, 0], 0.55, 0.8, 6));
+  g.add(pointLight(0xffb878, 2.5, 5, [-1.4, 2.3, 1.3])); g.add(pointLight(0x7f9cff, 2.5, 6, [1.8, 2.4, 1.6]));
+  g.add(spotLight(0xffd0a0, 7, [-1.4, 2.8, 1.5], [0, 1.9, 0], 0.55, 0.8, 6));
   return { obj: g, cam: { pos: [0.1, 1.45, 3.15], target: [0.0, 1.35, 0.1], fov: 38 }, update: ups(ac, dc) };
 });
 

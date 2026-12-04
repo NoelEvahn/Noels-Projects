@@ -44,8 +44,8 @@ function burlapMat({ size = 512, N = 36, color = 0x9a7c52, dark = 0x2a2012, seed
     const top = Math.max(hw, hf), thr = hw >= hf ? 0.75 + 0.45 * hsh(c, 1, seed + 2) : 0.75 + 0.45 * hsh(2, rr, seed + 3);
     const nx = x / size * 4, ny = y / size * 4, big = fbm(nx, ny, seed, 4, 4), st = Math.max(0, Math.min(1, (fbm(nx * 0.7 + 3, ny * 0.7, seed + 9, 4, 4) - 0.5) * 3.2)) * stain;
     const slub = 0.85 + 0.3 * hsh(Math.floor(u * 2), Math.floor(v * 2), seed + 11);
-    const k = (0.5 + 0.5 * top) * thr * slub * (0.55 + 0.7 * big) * (1 - st * 0.6), i = (y * size + x) * 4;
-    H[y * size + x] = top * 0.8;
+    const k = (0.62 + 0.38 * top) * thr * slub * (0.55 + 0.7 * big) * (1 - st * 0.6), i = (y * size + x) * 4;
+    H[y * size + x] = top * 0.45;
     ic.data[i] = (cd.r + (cc.r - cd.r) * k) * 255; ic.data[i + 1] = (cd.g + (cc.g - cd.g) * k) * 255; ic.data[i + 2] = (cd.b + (cc.b - cd.b) * k) * 255; ic.data[i + 3] = 255;
     const rv = 235 + 15 * top; ir.data[i] = ir.data[i + 1] = ir.data[i + 2] = rv; ir.data[i + 3] = 255;
   }
@@ -70,29 +70,29 @@ function tornStrip(w, L, seed) {
 // ---------------------------------------------------------------- crows
 // slim, long-necked and long-beaked; body is a ruffled dark feather surface, the eyes are small pale pinpoints (they read as a flock of staring eyes in the ember light)
 let _crowBody = null, _crowBeak = null, _wingGeo = null;
-const crowMats = () => { if (!_crowBody) { _crowBody = surface('fur', { size: 128, repeat: [3, 2], color: 0x2a2a34, dark: 0x050508, normal: 1.4, physical: { sheen: 0.6, sheenRoughness: 0.5, sheenColor: new THREE.Color(0x30405a) } }); _crowBeak = mat(0x0a0a0c, { rough: 0.35 }); } return [_crowBody, _crowBeak]; };
+const crowMats = () => { if (!_crowBody) { _crowBody = surface('fur', { size: 128, repeat: [6, 4], color: 0x1e1e22, dark: 0x040406, normal: 0.5, physical: { sheen: 0.5, sheenRoughness: 0.5, sheenColor: new THREE.Color(0x24283a) } }); _crowBeak = mat(0x0a0a0c, { rough: 0.35 }); } return [_crowBody, _crowBeak]; };
 function wingGeo() {
   if (_wingGeo) return _wingGeo;
   const s = new THREE.Shape(); s.moveTo(0, 0.05); s.lineTo(0.35, 0.07); s.lineTo(0.72, 0.0);
   [[0.7, -0.12], [0.62, -0.08], [0.58, -0.22], [0.5, -0.17], [0.46, -0.31], [0.36, -0.24], [0.28, -0.33], [0.16, -0.22], [0.0, -0.2]].forEach(([x, y]) => s.lineTo(x, y)); s.closePath();
   _wingGeo = new THREE.ExtrudeGeometry(s, { depth: 0.012, bevelEnabled: true, bevelThickness: 0.006, bevelSize: 0.006, bevelSegments: 1 }); _wingGeo.translate(0, 0, -0.006); return _wingGeo;
 }
-export function makeCrow(sc = 1, eyeCol = 0xfff0cc) {
+export function makeCrow(sc = 1, eyeCol = 0xffe2a8) {
   const [crowBody, crowBeak] = crowMats();
   const g = new THREE.Group(), add = (geo, m, x = 0, y = 0, z = 0, p = g) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.castShadow = true; p.add(o); return o; };
-  const body = add(new THREE.SphereGeometry(1, 16, 12), crowBody, 0, 0, 0); body.scale.set(0.095, 0.1, 0.27); body.rotation.x = -0.12;     // slim torso, chest up
-  const folded = [];                                                                                                                         // folded wings lying along the flanks, a long primary tail behind
-  for (const sx of [-1, 1]) { const f = add(new THREE.SphereGeometry(1, 12, 8), crowBody, sx * 0.085, 0.015, -0.06); f.scale.set(0.035, 0.07, 0.3); f.rotation.set(0.05, sx * -0.05, sx * 0.12); folded.push(f); }
-  const tail = add(new THREE.ConeGeometry(0.1, 0.42, 8), crowBody, 0, -0.02, -0.4); tail.rotation.x = -PI / 2 - 0.05; tail.scale.set(1, 1, 0.22);
-  const neck = new THREE.Group(); neck.position.set(0, 0.07, 0.2); g.add(neck);                                                          // neck pivot at the shoulders
-  const nk = add(new THREE.CylinderGeometry(0.035, 0.065, 0.3, 8), crowBody, 0, 0.14, 0.05, neck); nk.rotation.x = -0.35;                  // long neck going up and forward
-  const head = new THREE.Group(); head.position.set(0, 0.28, 0.1); neck.add(head);
-  add(new THREE.SphereGeometry(0.055, 14, 10), crowBody, 0, 0, 0.0, head).scale.set(0.9, 0.95, 1.2);
-  const beakU = new THREE.Group(), beakL = new THREE.Group(); beakU.position.set(0, -0.004, 0.06); beakL.position.set(0, -0.022, 0.055); head.add(beakU, beakL);
-  const bu = add(new THREE.ConeGeometry(0.036, 0.26, 8), crowBeak, 0, 0, 0.13, beakU); bu.rotation.x = PI / 2; bu.scale.set(0.95, 1, 0.75);
-  const bl = add(new THREE.ConeGeometry(0.026, 0.2, 8), crowBeak, 0, 0, 0.1, beakL); bl.rotation.x = PI / 2; bl.scale.set(1, 1, 0.55);
-  const em = eyeMat(eyeCol, 3.0);
-  for (const sx of [-1, 1]) add(new THREE.SphereGeometry(0.016, 8, 6), em, sx * 0.043, 0.014, 0.03, head);
+  const body = add(new THREE.SphereGeometry(1, 20, 14), crowBody, 0, 0, 0); body.scale.set(0.1, 0.105, 0.27); body.rotation.x = -0.1;      // slim torso, chest forward and up
+  const folded = [];                                                                                                                         // folded wings along the flanks, tail of long primaries behind
+  for (const sx of [-1, 1]) { const f = add(new THREE.SphereGeometry(1, 14, 8), crowBody, sx * 0.075, 0.025, -0.07); f.scale.set(0.03, 0.075, 0.3); f.rotation.set(0.04, sx * -0.04, sx * 0.1); folded.push(f); }
+  const tail = add(new THREE.ConeGeometry(0.095, 0.44, 8), crowBody, 0, -0.02, -0.4); tail.rotation.x = -PI / 2 - 0.05; tail.scale.set(1, 1, 0.2);
+  const neck = new THREE.Group(); neck.position.set(0, 0.085, 0.21); g.add(neck);                                                          // neck pivot at the shoulders
+  for (let i = 0; i <= 7; i++) { const u = i / 7; add(new THREE.SphereGeometry(0.088 - 0.024 * u, 14, 10), crowBody, 0, 0.012 + 0.08 * u + 0.02 * Math.sin(u * PI), 0.11 * u * u + 0.02 * u, neck); }   // short thick neck as a smooth chain of overlapping spheres
+  const head = new THREE.Group(); head.position.set(0, 0.105, 0.135); neck.add(head);
+  add(new THREE.SphereGeometry(0.068, 16, 12), crowBody, 0, 0, 0.0, head).scale.set(0.9, 0.95, 1.25);
+  const beakU = new THREE.Group(), beakL = new THREE.Group(); beakU.position.set(0, 0.0, 0.07); beakL.position.set(0, -0.026, 0.065); head.add(beakU, beakL);
+  const bu = add(new THREE.ConeGeometry(0.05, 0.3, 8), crowBeak, 0, 0, 0.15, beakU); bu.rotation.x = PI / 2; bu.scale.set(0.9, 1, 0.8);
+  const bl = add(new THREE.ConeGeometry(0.034, 0.22, 8), crowBeak, 0, 0, 0.1, beakL); bl.rotation.x = PI / 2; bl.scale.set(1, 1, 0.55);
+  const em = eyeMat(eyeCol, 2.0);
+  for (const sx of [-1, 1]) add(new THREE.SphereGeometry(0.011, 8, 6), em, sx * 0.056, 0.02, 0.04, head);
   const wings = [];
   for (const sx of [1, -1]) { const piv = new THREE.Group(); piv.position.set(sx * 0.1, 0.07, 0.08); g.add(piv); const w = add(wingGeo(), mat(0x0a0a0f, { rough: 0.5, metal: 0.05, side: THREE.DoubleSide }), 0, 0, 0, piv); w.scale.set(sx, 1, 1); wings.push(piv); }
   g.scale.setScalar(sc);
@@ -112,7 +112,7 @@ export function makeScarecrow(opts = {}) {
   const put = (parent, geo, m, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) => { const mm = new THREE.Mesh(geo, m); mm.position.set(x, y, z); mm.rotation.set(rx, ry, rz); mm.castShadow = mm.receiveShadow = true; parent.add(mm); return mm; };
   const sack = burlapMat({ size: 512, N: 56, repeat: [2, 2], color: 0x8e7650, dark: 0x1e170c, seed: 3 });
   const sackDark = burlapMat({ size: 512, N: 56, repeat: [2, 2], color: 0x7a6040, dark: 0x1a1309, seed: 4, stain: 0.7 });
-  const sackFace = burlapMat({ size: 512, N: 64, repeat: [1, 1], color: 0x8a7048, dark: 0x1a130a, seed: 2, stain: 0.75, normal: 0.6 });
+  const sackFace = burlapMat({ size: 512, N: 90, repeat: [1, 1], color: 0x8a7048, dark: 0x1a130a, seed: 2, stain: 0.75, normal: 0.6 });
   const sackFlap = burlapMat({ size: 256, N: 24, repeat: [1, 1], color: 0x7a6040, dark: 0x1a1309, seed: 6, stain: 0.8, side: THREE.DoubleSide });
   const wood = surface('rottenWood', { size: 256, repeat: [1, 2], color: 0x5a4a3a, dark: 0x1e1712 });
   const rust = surface('rust', { size: 256, repeat: [1, 2] });
@@ -133,7 +133,7 @@ export function makeScarecrow(opts = {}) {
     put(shin, limbDown(0.22, 0.15, L_SHIN * 0.85, 12), sackDark);
     for (let i = 0; i < 3; i++) put(shin, new THREE.TorusGeometry(0.22 - i * 0.02, 0.014, 5, 18), thread, 0, -0.18 - i * 0.2, 0, PI / 2);
     put(shin, new THREE.CylinderGeometry(0.06, 0.06, L_SHIN, 8), wood, 0, -L_SHIN / 2, 0);
-    const cuff = put(shin, new THREE.TorusGeometry(0.14, 0.05, 6, 14), sack, 0, -L_SHIN * 0.85, 0, PI / 2); straw(cuff, 28, 0.3, { gravity: 0.9 });
+    const cuff = put(shin, new THREE.TorusGeometry(0.14, 0.05, 6, 14), sack, 0, -L_SHIN * 0.85, 0, PI / 2); straw(cuff, 28, 0.3, { gravity: 0.9, jitter: 0.3 });
     // boot
     put(foot, new THREE.CylinderGeometry(0.16, 0.19, 0.4, 12), leather, 0, 0.05, 0);
     put(foot, new THREE.SphereGeometry(1, 16, 12), leather, 0, -0.08, 0.22).scale.set(0.2, 0.15, 0.46);
@@ -169,7 +169,7 @@ export function makeScarecrow(opts = {}) {
   [[-0.12, 0.3, -1.2, 0.0, 0.0], [0.15, 0.12, 1.1, 0.1, 0.4], [-0.02, -0.1, 0.3, -0.1, 0.9], [0.12, -0.3, 1.4, 0.15, 1.5], [-0.17, -0.26, -1.0, 0.1, 2.1], [0.02, 0.42, 0.7, -0.15, 2.8], [-0.24, 0.04, -1.5, 0.0, 3.4]].slice(0, low ? 4 : 7).forEach(([x, y, yaw, pitch, ph], i) => {
     const c = makeCrow(1.0 - i * 0.02); c.g.position.set(x, CY + y, CZ + 0.1 + (i % 3) * 0.04); c.g.rotation.set(pitch, yaw, 0); c.base = c.g.position.clone(); c.ph = ph; c.yaw = yaw; torso.add(c.g); chestCrows.push(c); });
   // ragged hem of sacking round the waist
-  for (let i = 0; i < 16; i++) { const a = i / 16 * PI * 2, rr = 0.5 + 0.05 * r(), st = put(torso, tornStrip(0.2 + r() * 0.14, 0.5 + r() * 0.8, 300 + i), sackFlap, sin(a) * rr, 0.34, cos(a) * rr * 0.78, 0, a, 0); st.castShadow = false; rags.push({ m: st, ph: r() * 6, a: 0.1 + r() * 0.1 }); }
+  for (let i = 0; i < 16; i++) { const a = i / 16 * PI * 2, rr = 0.5 + 0.05 * r(), st = put(torso, tornStrip(0.2 + r() * 0.14, 0.5 + r() * 0.8, 300 + i), sackFlap, sin(a) * rr, 0.34, cos(a) * rr * 0.78, 0, a, 0); st.castShadow = false; rags.push({ m: st, par: torso, ph: r() * 6, a: 0.1 + r() * 0.1, yaw: a }); }
   // shoulders
   const shoulders = {};
   for (const s of [1, -1]) { const sh = put(torso, new THREE.SphereGeometry(0.28, 14, 10), sack, s * 0.78, 1.66, 0); sh.scale.set(1.15, 0.85, 1.0); shoulders[s] = sh; }
@@ -208,7 +208,7 @@ export function makeScarecrow(opts = {}) {
   // nose: a sagging cone of sacking
   { const [x, y, z] = ep(0, -0.08, 0.0), n = put(head, new THREE.ConeGeometry(0.08, 0.26, 10), sack, x, y - 0.02, z + 0.06, PI / 2 + 0.5, 0, 0); n.scale.set(1, 1, 0.8); }
   straw(cran, 26, 0.24, { gravity: 0.8 });
-  { const neckTie = put(head, new THREE.TorusGeometry(0.2, 0.04, 6, 18), mat(0x2a2016, { rough: 0.95 }), 0, 0.02, 0, PI / 2); const nk = put(head, new THREE.TorusGeometry(0.22, 0.07, 6, 14), sack, 0, 0.06, 0, PI / 2); straw(nk, 40, 0.3, { gravity: 0.9 }); }
+  { const neckTie = put(head, new THREE.TorusGeometry(0.2, 0.04, 6, 18), mat(0x2a2016, { rough: 0.95 }), 0, 0.02, 0, PI / 2); const nk = put(head, new THREE.TorusGeometry(0.22, 0.07, 6, 14), sack, 0, 0.06, 0, PI / 2); straw(nk, 40, 0.3, { gravity: 0.95, jitter: 0.3, width: 0.1 }); }
   // the crown: a band of rust with sickles standing up around it, tips hooked inward or out
   { const bandY = HC[1] + 0.34, bandR = 0.5; const band = put(head, new THREE.TorusGeometry(bandR, 0.045, 8, 36), rust, 0, bandY, 0, PI / 2); band.scale.set(1.0, 1.05, 1); band.rotation.z = 0;
     const nS = 11; for (let i = 0; i < nS; i++) { const a = i / nS * PI * 2 + 0.2, tall = i % 2 === 0, out = (i % 3) === 2;
@@ -224,15 +224,15 @@ export function makeScarecrow(opts = {}) {
     const elb = put(fore, new THREE.SphereGeometry(0.15, 10, 8), sackDark, 0, 0, 0); elb.scale.set(1, 0.9, 1);
     put(fore, limbDown(0.14, 0.1, L_FORE * 0.62, 12), sackDark); put(fore, new THREE.CylinderGeometry(0.055, 0.045, L_FORE, 8), wood, 0, -L_FORE / 2, 0);
     for (let i = 0; i < 3; i++) put(fore, new THREE.TorusGeometry(0.13 - i * 0.01, 0.012, 5, 16), thread, 0, -0.2 - i * 0.18, 0, PI / 2);
-    const cuff = put(arm, new THREE.TorusGeometry(0.16, 0.06, 6, 14), sack, 0, -L_UP * 0.92, 0, PI / 2); straw(cuff, 36, 0.3, { gravity: 0.9 });
-    const wrist = put(fore, new THREE.TorusGeometry(0.1, 0.05, 6, 14), sack, 0, -L_FORE * 0.64, 0, PI / 2); straw(wrist, 50, 0.4, { gravity: 0.9 });
+    const cuff = put(arm, new THREE.TorusGeometry(0.16, 0.06, 6, 14), sack, 0, -L_UP * 0.92, 0, PI / 2); straw(cuff, 36, 0.3, { gravity: 0.9, jitter: 0.3 });
+    const wrist = put(fore, new THREE.TorusGeometry(0.1, 0.05, 6, 14), sack, 0, -L_FORE * 0.64, 0, PI / 2); straw(wrist, 40, 0.32, { gravity: 0.95, jitter: 0.3, width: 0.1 });
     put(hand, new RoundedBoxGeometry(0.2, 0.24, 0.1, 2, 0.02), wood, 0, -0.05, 0);
     for (let i = 0; i < 4; i++) put(hand, new THREE.CylinderGeometry(0.008, 0.008, 0.03, 5), mat(0x5a5e62, { rough: 0.4, metal: 0.7 }), (i - 1.5) * 0.045, -0.02, 0.055, PI / 2);
     const fing = [];
     [[-0.075, 0.86, 0.1], [-0.025, 1.0, 0.0], [0.025, 0.95, 0.0], [0.075, 0.76, -0.1]].forEach(([x, L, sp], i) => {
       const pv = grp(hand, s * x, -0.17, 0); pv.rotation.z = sp * s; const R = L * 0.65, arc = 1.3; const bl = put(pv, fingerBlade(R, 0.07, arc), rust); bl.scale.set(1, 1, 1); fing.push([pv, i]); });
     { const pv = grp(hand, -s * 0.11, -0.06, 0.02); pv.rotation.z = s * 0.9; put(pv, fingerBlade(0.34, 0.06, 1.25), rust); fing.push([pv, 4]); }
-    for (let i = 0; i < 6; i++) { const L = 0.5 + r() * 0.7, st = put(fore, tornStrip(0.15 + r() * 0.1, L, 100 + i + (s > 0 ? 0 : 20)), sackFlap, Math.cos(i * 1.05) * 0.1, -0.2 - i * 0.2, Math.sin(i * 1.05) * 0.1, 0, i * 1.05 + 1.2, 0); st.castShadow = false; rags.push({ m: st, ph: r() * 6, a: 0.12 + r() * 0.1 }); }
+    for (let i = 0; i < 6; i++) { const L = 0.5 + r() * 0.7, st = put(fore, tornStrip(0.15 + r() * 0.1, L, 100 + i + (s > 0 ? 0 : 20)), sackFlap, Math.cos(i * 1.05) * 0.1, -0.2 - i * 0.2, Math.sin(i * 1.05) * 0.1, 0, i * 1.05 + 1.2, 0); st.castShadow = false; rags.push({ m: st, par: fore, ph: r() * 6, a: 0.12 + r() * 0.1, yaw: r() * 6.28 }); }
     A[k] = { arm, fore, hand, fing, s };
   }
 
@@ -245,7 +245,7 @@ export function makeScarecrow(opts = {}) {
 
   // ---------------- API
   const P = { root, hips, torso, neck, head, jaw, armL: A.L.arm, armR: A.R.arm, foreL: A.L.fore, foreR: A.R.fore, handL: A.L.hand, handR: A.R.hand, legL: legs.L.leg, legR: legs.R.leg, shinL: legs.L.shin, shinR: legs.R.shin, footL: legs.L.foot, footR: legs.R.foot, eyes, chestCrows, flock };
-  const state = { p: {} }, V = new THREE.Vector3(), CHEST = new THREE.Vector3(0, CY, CZ);
+  const QP = new THREE.Quaternion(), QW = new THREE.Quaternion(), EU = new THREE.Euler(), state = { p: {} }, V = new THREE.Vector3(), CHEST = new THREE.Vector3(0, CY, CZ);
   function pose(p = {}) {
     state.p = p; const g = (k) => p[k] ?? 0;
     torso.rotation.set(g('lean'), g('twist'), g('roll')); neck.rotation.set(g('hx'), g('hy'), g('hz')); jaw.rotation.x = g('jaw');
@@ -264,7 +264,7 @@ export function makeScarecrow(opts = {}) {
     for (const e of eyes) { const u = e.userData; u.em.material.emissiveIntensity = 3.0 * (0.8 + 0.2 * sin(t * 3.1 + u.ph) + 0.1 * sin(t * 11 + u.ph * 3)); u.hl.material.opacity = 0.85 + 0.15 * sin(t * 2.3 + u.ph); u.el.intensity = 0.9 * (0.8 + 0.2 * sin(t * 3.1 + u.ph)); }
     chestLight.intensity = 3.2 * (0.8 + 0.2 * sin(t * 2.7) + 0.1 * sin(t * 8.3));
     for (const s of winds) s.userData.update(t);
-    for (const g of rags) { g.m.rotation.x = g.a * sin(t * 1.3 + g.ph) + 0.05; g.m.rotation.z = g.a * 0.6 * sin(t * 0.9 + g.ph * 2); }
+    for (const g of rags) { g.par.getWorldQuaternion(QP).invert(); QW.setFromEuler(EU.set(g.a * sin(t * 1.3 + g.ph) + 0.05, g.yaw, g.a * 0.6 * sin(t * 0.9 + g.ph * 2))); g.m.quaternion.copy(QP).multiply(QW); }   // strips hang straight down in the world, whatever the limb does
     chestCrows.forEach((c, i) => { c.g.visible = fly < 0.05 || i > 2 ? true : fly < 0.15; const k = peek, b = c.base; c.g.position.set(b.x, b.y, b.z + 0.12 * k * (0.5 + 0.5 * sin(t * 0.9 + c.ph)) - (1 - k) * 0.2);
       c.set({ fold: 1, turn: -c.yaw * 0.55 + 0.7 * sin(t * 0.8 + c.ph) + 0.3 * sin(t * 2.1 + c.ph * 2), nod: 0.25 * sin(t * 1.3 + c.ph * 3) - 0.1, tilt: 0.3 * sin(t * 0.6 + c.ph), open: Math.max(0, sin(t * 2.2 + c.ph * 5)) * 0.8 * (0.4 + 0.6 * k) }); });
     perched.forEach((c) => c.set({ fold: 1, turn: 0.8 * sin(t * 0.7 + c.ph), nod: 0.2 * sin(t * 1.9 + c.ph) }));

@@ -125,8 +125,8 @@ const monScene = (make, posefn, { camera, victim, extra, lampX = -2.4, fogK = 0.
 {
   const cs = (posefn, o = {}) => monScene(makeChoir, posefn, { key: 0xffd8c8, keyK: 190, keyPos: [-3.5, 3.0, 6.5], keyTarget: [0, 1.8, 0], rimK: 170, ...o });
   const mk = (id, title, note, posefn, o = {}) => ITEMS.push({ id, cat: 'monsters_a', title, note, ...cs(posefn, o) });
-  mk('monsters_a_choir_hero', 'The Choir: hero shot', 'idle; every mouth murmuring, night street', (t) => CHOIR_POSES.idle(t + 0.4), { camera: { pos: [1.4, 1.3, 9.2], target: [0, 1.8, 0], fov: 40 } });
-  mk('monsters_a_choir_face', 'The Choir: the top mouth', 'call(t): the big mouth wide open, all the others calling', (t) => CHOIR_POSES.call(t + 1.2), { camera: { pos: [0.8, 3.6, 4.2], target: [0, 3.5, 0.2], fov: 32 }, keyPos: [-2.0, 4.2, 5.0], keyTarget: [0, 3.4, 0.2], keyK: 110 });
+  mk('monsters_a_choir_hero', 'The Choir: hero shot', 'idle; every mouth murmuring, night street', (t) => CHOIR_POSES.idle(t + 0.4), { camera: { pos: [1.4, 1.4, 9.6], target: [0, 2.0, 0], fov: 40 } });
+  mk('monsters_a_choir_face', 'The Choir: the top mouth', 'call(t): the big mouth wide open, all the others calling', (t) => CHOIR_POSES.call(t + 1.2), { camera: { pos: [0.7, 3.7, 4.4], target: [0, 3.75, 0.3], fov: 32 }, keyPos: [-2.0, 4.8, 5.0], keyTarget: [0, 3.7, 0.3], keyK: 110 });
   mk('monsters_a_choir_call', 'The Choir: call', 'call(t): the signature, all mouths open in rolling waves', (t) => CHOIR_POSES.call(t + 0.6), { camera: { pos: [1.8, 1.8, 8.0], target: [0, 1.9, 0], fov: 42 } });
   mk('monsters_a_choir_reach', 'The Choir: tendril reach', 'reach(t): right tendril stretches toward the viewer', (t) => CHOIR_POSES.reach(1.5 + 0.1 * Math.sin(t)), { camera: { pos: [2.2, 1.4, 6.8], target: [-0.3, 1.6, 0.8], fov: 44 } });
   mk('monsters_a_choir_loom', 'The Choir: loom', 'loom(t): bends down over the viewer, top mouth open', (t) => CHOIR_POSES.loom(t), { camera: { pos: [0.8, 1.2, 7.0], target: [0, 2.0, 0.6], fov: 44 } });
