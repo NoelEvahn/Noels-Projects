@@ -1,0 +1,466 @@
+// Household horror props: photo frames, calendar, clocks, phone, flashlight, candles, mirror, knife block, dripping tap, child's drawing.
+// Every item returns a Group; animated ones carry userData.update(t) (closed form). Textures via surface() / canvas.
+import * as THREE from 'three';
+import { mat, add, box, sph, cyl, cap, tor, rbox, cone, rng, canvasTex, shade, clamp, lerp, smooth } from '/lib/util.js';
+import { surface, halo, lightCone, displace } from '../shaders.js';
+import { wobble, paper } from './horror_kit.js';
+
+const BRASS = (o = {}) => surface('brass', { repeat: [1, 1], size: 128, seed: 3, ...o });
+const hash = (n) => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
+const css = (hex) => '#' + new THREE.Color(hex).getHexString();
+const ctex = (cv) => { const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; };
+const newCanvas = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return [c, c.getContext('2d')]; };
+
+// ============================================================================================== photo frames
+const SKINS = { peach: '#f2b98f', tan: '#d99a6c', pale: '#f8d5b8', brown: '#9b6338' };
+const PEOPLE = {
+  hero: { skin: SKINS.peach, hair: '#4a2f1c', shirt: '#e53935', pants: '#2f6fd6', h: 1, style: 'curly', band: '#ffd23f' },
+  mum: { skin: SKINS.tan, hair: '#2d1b14', shirt: '#8a52c9', pants: '#3a3f66', h: 0.98, style: 'bun' },
+  dad: { skin: SKINS.peach, hair: '#22170f', shirt: '#2fa66a', pants: '#4a4a52', h: 1.08, style: 'short', beard: '#4a3426', w: 1.12 },
+  kid: { skin: SKINS.peach, hair: '#7a4a22', shirt: '#ffb300', pants: '#4aa0e0', h: 0.58, style: 'spiky', hm: 1.2 },
+  grandma: { skin: SKINS.pale, hair: '#dcdcdc', shirt: '#6aa86a', pants: '#7a5a8a', h: 0.9, style: 'fluffy', glasses: true },
+};
+function drawPerson(c, who, x, base, S, o = {}) {
+  const p = PEOPLE[who], h = S * p.h, w = (p.w ?? 1), hm = p.hm ?? 1, hr = h * 0.17 * hm;
+  const bodyH = h * 0.5, ty = base - h * 0.34 - bodyH * 0.0;
+  c.save(); c.translate(x, 0); c.lineJoin = 'round';
+  // legs
+  c.fillStyle = p.pants; c.fillRect(-h * 0.1 * w, base - h * 0.34, h * 0.09 * w, h * 0.34); c.fillRect(h * 0.01 * w, base - h * 0.34, h * 0.09 * w, h * 0.34);
+  c.fillStyle = '#eee'; c.fillRect(-h * 0.11 * w, base - h * 0.04, h * 0.11 * w, h * 0.04); c.fillRect(h * 0.0, base - h * 0.04, h * 0.11 * w, h * 0.04);
+  // torso
+  c.fillStyle = p.shirt; c.beginPath(); c.roundRect(-h * 0.17 * w, base - h * 0.34 - bodyH * 0.8, h * 0.34 * w, bodyH * 0.9, h * 0.07); c.fill();
+  // arms (one raised when waving / hugging)
+  const sy = base - h * 0.34 - bodyH * 0.7;
+  c.strokeStyle = p.shirt; c.lineWidth = h * 0.07; c.lineCap = 'round';
+  const wave = o.wave, around = o.around;
+  c.beginPath(); c.moveTo(-h * 0.17 * w, sy); c.lineTo(-h * 0.24 * w, sy + bodyH * 0.55); c.stroke();
+  c.beginPath(); c.moveTo(h * 0.17 * w, sy); if (wave) c.lineTo(h * 0.3 * w, sy - bodyH * 0.35); else c.lineTo(h * (around ? 0.34 : 0.24) * w, sy + bodyH * (around ? 0.25 : 0.55)); c.stroke();
+  c.fillStyle = p.skin; for (const [ax, ay] of [[-h * 0.24 * w, sy + bodyH * 0.58], wave ? [h * 0.3 * w, sy - bodyH * 0.4] : [h * (around ? 0.34 : 0.24) * w, sy + bodyH * (around ? 0.28 : 0.58)]]) { c.beginPath(); c.arc(ax, ay, h * 0.04, 0, 7); c.fill(); }
+  // head
+  const hy = sy - hr * 0.9;
+  c.fillStyle = p.skin; c.beginPath(); c.arc(0, hy, hr, 0, 7); c.fill();
+  c.fillStyle = p.hair;
+  if (p.style === 'curly') for (let i = 0; i < 9; i++) { const a = Math.PI + i / 8 * Math.PI; c.beginPath(); c.arc(Math.cos(a) * hr * 0.92, hy + Math.sin(a) * hr * 0.9, hr * 0.28, 0, 7); c.fill(); }
+  else if (p.style === 'bun') { c.beginPath(); c.arc(0, hy - hr * 0.2, hr * 1.02, Math.PI, 0); c.fill(); c.beginPath(); c.arc(0, hy - hr * 1.12, hr * 0.32, 0, 7); c.fill(); }
+  else if (p.style === 'spiky') for (let i = 0; i < 7; i++) { const a = Math.PI + i / 6 * Math.PI; c.beginPath(); c.moveTo(Math.cos(a) * hr * 0.8, hy + Math.sin(a) * hr * 0.8); c.lineTo(Math.cos(a) * hr * 1.35, hy + Math.sin(a) * hr * 1.35); c.lineTo(Math.cos(a + 0.35) * hr * 0.85, hy + Math.sin(a + 0.35) * hr * 0.85); c.fill(); }
+  else if (p.style === 'fluffy') for (let i = 0; i < 10; i++) { const a = Math.PI * 0.9 + i / 9 * Math.PI * 1.25; c.beginPath(); c.arc(Math.cos(a) * hr * 0.98, hy + Math.sin(a) * hr * 0.95, hr * 0.3, 0, 7); c.fill(); }
+  else { c.beginPath(); c.arc(0, hy - hr * 0.15, hr * 1.03, Math.PI * 1.02, Math.PI * 1.98); c.fill(); }
+  if (p.band) { c.strokeStyle = p.band; c.lineWidth = hr * 0.22; c.beginPath(); c.arc(0, hy, hr * 0.98, Math.PI * 1.08, Math.PI * 1.92); c.stroke(); }
+  if (p.beard) { c.fillStyle = p.beard; c.beginPath(); c.arc(0, hy + hr * 0.05, hr * 1.0, 0.15, Math.PI - 0.15); c.fill(); c.fillStyle = p.skin; c.beginPath(); c.arc(0, hy + hr * 0.18, hr * 0.46, 0, 7); c.fill(); }
+  // face: big white eyes with dots (the rig's look), tiny smile
+  for (const s of [-1, 1]) { c.fillStyle = '#fff'; c.beginPath(); c.ellipse(s * hr * 0.34, hy - hr * 0.08, hr * 0.27, hr * 0.31, 0, 0, 7); c.fill(); c.fillStyle = '#111'; c.beginPath(); c.arc(s * hr * 0.34, hy - hr * 0.04, hr * 0.1, 0, 7); c.fill(); }
+  c.strokeStyle = '#4a1a1a'; c.lineWidth = Math.max(1.5, hr * 0.07); c.beginPath(); c.arc(0, hy + hr * 0.3, hr * 0.2, 0.15, Math.PI - 0.15); c.stroke();
+  if (p.glasses) { c.strokeStyle = '#5a3a2a'; c.lineWidth = hr * 0.06; for (const s of [-1, 1]) { c.beginPath(); c.arc(s * hr * 0.34, hy - hr * 0.08, hr * 0.33, 0, 7); c.stroke(); } }
+  c.restore();
+  return { x, y: hy, r: hr };
+}
+// photo kinds: 'family' (all five, a sunny afternoon), 'dadHero' (dad's arm round the hero), 'wedding' (mum + dad), 'portrait' (hero school photo), 'noDad' (the family, a gap where dad stood)
+export function drawPhoto(kind = 'family', { W = 320, H = 240, scratched = false, seed = 3, faded = 0.5 } = {}) {
+  const [cv, c] = newCanvas(W, H), r = rng(seed * 7 + 2);
+  const sky = c.createLinearGradient(0, 0, 0, H * 0.62); sky.addColorStop(0, '#9fd0f0'); sky.addColorStop(1, '#d8ecf6'); c.fillStyle = kind === 'portrait' ? '#6a8fc0' : kind === 'wedding' ? '#c8b8d8' : sky; c.fillRect(0, 0, W, H);
+  if (kind !== 'portrait' && kind !== 'wedding') { c.fillStyle = '#6cae58'; c.fillRect(0, H * 0.62, W, H * 0.4); c.fillStyle = '#5a9a4a'; for (let i = 0; i < 60; i++) c.fillRect(r() * W, H * 0.62 + r() * H * 0.4, 2, 5 + r() * 5); c.fillStyle = '#fff'; for (let i = 0; i < 3; i++) { const x = r() * W, y = H * (0.1 + r() * 0.2); c.beginPath(); c.ellipse(x, y, 34, 12, 0, 0, 7); c.fill(); c.beginPath(); c.ellipse(x + 20, y - 7, 24, 11, 0, 0, 7); c.fill(); }
+    c.fillStyle = '#c8302b'; c.fillRect(W * 0.78, H * 0.33, 70, 54); c.fillStyle = '#7a3020'; c.beginPath(); c.moveTo(W * 0.78 - 8, H * 0.33); c.lineTo(W * 0.78 + 35, H * 0.33 - 26); c.lineTo(W * 0.78 + 78, H * 0.33); c.fill(); }
+  const base = H * 0.93, S = H * 0.86;
+  let faces = [];
+  if (kind === 'family') { for (const [who, x, o] of [['grandma', W * 0.12, {}], ['mum', W * 0.3, {}], ['dad', W * 0.5, { around: true }], ['hero', W * 0.69, {}], ['kid', W * 0.86, { wave: true }]]) faces.push([who, drawPerson(c, who, x, base, S, o)]); }
+  else if (kind === 'noDad') { for (const [who, x, o] of [['grandma', W * 0.16, {}], ['mum', W * 0.36, {}], ['hero', W * 0.66, {}], ['kid', W * 0.84, { wave: true }]]) faces.push([who, drawPerson(c, who, x, base, S, o)]); }
+  else if (kind === 'dadHero') { faces.push(['dad', drawPerson(c, 'dad', W * 0.4, base, S * 1.12, { around: true })]); faces.push(['hero', drawPerson(c, 'hero', W * 0.62, base, S * 1.0, {})]); }
+  else if (kind === 'wedding') { faces.push(['mum', drawPerson(c, 'mum', W * 0.4, base, S * 1.05, {})]); faces.push(['dad', drawPerson(c, 'dad', W * 0.62, base, S * 1.08, { around: true })]); c.fillStyle = '#fff'; c.beginPath(); c.arc(W * 0.4, H * 0.52, 22, 0, 7); c.fill(); }
+  else if (kind === 'portrait') { c.fillStyle = '#6a8fc0'; c.fillRect(0, 0, W, H); const p = drawPerson(c, 'hero', W * 0.5, H * 1.4, H * 1.7, {}); faces.push(['hero', p]); }
+  if (scratched) { const f = faces.find((a) => a[0] === scratched); if (f) { const p = f[1]; c.strokeStyle = 'rgba(15,12,10,0.95)'; c.lineWidth = 2.4; for (let i = 0; i < 26; i++) { c.beginPath(); c.moveTo(p.x - p.r * 1.1 + r() * 4, p.y - p.r * 1.1 + r() * p.r * 2.2); c.lineTo(p.x + p.r * 1.1 - r() * 4, p.y - p.r * 1.1 + r() * p.r * 2.2); c.stroke(); } c.lineWidth = 1.2; c.strokeStyle = 'rgba(255,255,255,0.35)'; for (let i = 0; i < 5; i++) { c.beginPath(); c.moveTo(p.x - p.r * (1 - r() * 0.3), p.y - p.r + r() * p.r * 2); c.lineTo(p.x + p.r, p.y - p.r + r() * p.r * 2); c.stroke(); } } }
+  // old print: fade to sepia, soften, vignette, creases, dust
+  c.fillStyle = `rgba(150,110,60,${0.18 + faded * 0.3})`; c.globalCompositeOperation = 'multiply'; c.fillRect(0, 0, W, H); c.globalCompositeOperation = 'source-over';
+  c.fillStyle = `rgba(255,248,230,${0.1 + faded * 0.2})`; c.fillRect(0, 0, W, H);
+  const vg = c.createRadialGradient(W / 2, H / 2, H * 0.3, W / 2, H / 2, H * 0.85); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(40,24,10,0.5)'); c.fillStyle = vg; c.fillRect(0, 0, W, H);
+  c.strokeStyle = 'rgba(255,255,255,0.28)'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(r() * W, 0); c.lineTo(r() * W, H); c.stroke(); c.beginPath(); c.moveTo(0, r() * H); c.lineTo(W, r() * H); c.stroke();
+  for (let i = 0; i < 90; i++) { c.fillStyle = r() < 0.5 ? 'rgba(255,255,255,0.35)' : 'rgba(40,30,20,0.3)'; c.fillRect(r() * W, r() * H, 1 + r(), 1 + r() * 2); }
+  return cv;
+}
+// photoFrame({ kind, w, h (frame outer), wood: 0xhex, brass: bool, cracked: 0..1, scratched: 'dad', dust })
+export function photoFrame(o = {}) {
+  const { kind = 'family', w = 0.34, h = 0.26, wood = 0x4a3220, scratched = false, seed = 3, metal = false, cracked = 0, fallen = 0 } = o;
+  const g = new THREE.Group(), fm = metal ? BRASS({ color: 0xb89850 }) : surface('wood', { color: wood, dark: shade(wood, 0.3), repeat: [1, 1], seed: seed + 20 });
+  const fw = 0.028, d = 0.022;
+  add(g, rbox(w, h, d, 0.006), fm, [0, 0, 0]);                                                                 // frame body
+  const inner = new THREE.Mesh(new THREE.BoxGeometry(w - fw * 2 - 0.02, h - fw * 2 - 0.02, 0.004), mat(0xe8e0cc, { rough: 1 })); inner.position.z = d / 2 - 0.0005; g.add(inner);   // card mount
+  const cv = drawPhoto(kind, { scratched, seed });
+  const pw = w - fw * 2 - 0.045, ph = h - fw * 2 - 0.045;
+  const photo = new THREE.Mesh(new THREE.PlaneGeometry(pw, ph), new THREE.MeshStandardMaterial({ map: ctex(cv), roughness: 0.5, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 })); photo.position.z = d / 2 + 0.0025; g.add(photo);
+  // frame lips (bevel look)
+  for (const [px, py, pw2, ph2] of [[0, h / 2 - fw / 2, w, fw], [0, -h / 2 + fw / 2, w, fw], [-w / 2 + fw / 2, 0, fw, h], [w / 2 - fw / 2, 0, fw, h]]) add(g, rbox(pw2, ph2, 0.008, 0.003), fm, [px, py, d / 2 + 0.002]);
+  // glass with optional crack
+  const gcv = newCanvas(256, 192), gc = gcv[1]; gc.clearRect(0, 0, 256, 192);
+  gc.fillStyle = 'rgba(255,255,255,0.05)'; gc.beginPath(); gc.moveTo(0, 0); gc.lineTo(130, 0); gc.lineTo(40, 192); gc.lineTo(0, 192); gc.fill();
+  if (cracked > 0) { const rr = rng(seed + 9); const cx = 256 * 0.7, cy = 192 * 0.3; gc.strokeStyle = 'rgba(255,255,255,0.8)'; gc.lineWidth = 1.2; for (let i = 0; i < 6 + cracked * 6; i++) { let x = cx, y = cy, a = rr() * 6.28; gc.beginPath(); gc.moveTo(x, y); for (let k = 0; k < 8; k++) { a += (rr() - 0.5) * 0.7; const L = 12 + rr() * 22 * cracked; x += Math.cos(a) * L; y += Math.sin(a) * L; gc.lineTo(x, y); } gc.stroke(); } }
+  const glass = new THREE.Mesh(new THREE.PlaneGeometry(pw, ph), new THREE.MeshPhysicalMaterial({ map: ctex(gcv[0]), transparent: true, roughness: 0.05, metalness: 0, clearcoat: 1, opacity: 0.9, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })); glass.position.z = d / 2 + 0.0045; g.add(glass);
+  add(g, box(0.004, 0.035, 0.012), mat(0x111111), [0, h / 2 + 0.012, -d / 2 - 0.004]);        // hanger
+  g.userData = { photo };
+  return g;
+}
+// A wall of frames, with the pale ghost of one that was taken down. Returns Group, origin at the wall plane (z=0), centre of the cluster.
+export function photoWall({ seed = 2 } = {}) {
+  const g = new THREE.Group();
+  const spec = [
+    { kind: 'family', w: 0.52, h: 0.4, x: -0.3, y: 0.2, rz: 0.01 },
+    { kind: 'dadHero', w: 0.3, h: 0.24, x: 0.15, y: 0.34, rz: -0.025, metal: true },
+    { kind: 'wedding', w: 0.26, h: 0.34, x: 0.2, y: -0.0, rz: 0.012, wood: 0x2a2a2e },
+    { kind: 'portrait', w: 0.2, h: 0.26, x: -0.45, y: -0.18, rz: -0.01, wood: 0x6a5238 },
+    { kind: 'noDad', w: 0.36, h: 0.27, x: -0.05, y: -0.24, rz: 0.02, wood: 0x3a2a1c, scratched: false },
+  ];
+  // the missing frame's ghost (cleaner, brighter rectangle on the faded paper)
+  const ghost = new THREE.Mesh(new THREE.PlaneGeometry(0.3, 0.38), new THREE.MeshBasicMaterial({ color: 0xcfc3a8, transparent: true, opacity: 0.22, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 })); ghost.position.set(0.52, 0.12, 0.002); g.add(ghost);
+  add(g, box(0.004, 0.03, 0.004), mat(0x222222), [0.52, 0.3, 0.004]);                                      // the orphan nail
+  spec.forEach((s, i) => { const f = photoFrame({ ...s, seed: seed + i }); f.position.set(s.x, s.y, 0.012); f.rotation.z = s.rz; g.add(f); });
+  return g;
+}
+
+// ============================================================================================== calendar
+// Wall calendar with the days crossed out in red marker up to `crossed`, today circled, and a scrawl on the date. Origin: top centre nail.
+export function calendar({ month = 'NOVEMBER', crossed = 17, circle = 18, startDay = 5, days = 30, seed = 4, note = '?' } = {}) {
+  const [cv, c] = newCanvas(512, 740), r = rng(seed * 11 + 3), W = 512, H = 740;
+  paper(c, W, H, '#ece4d0', seed, 0.09);
+  // picture on top: an autumn house (cheerful, ironic)
+  const g1 = c.createLinearGradient(0, 0, 0, 280); g1.addColorStop(0, '#e9b86a'); g1.addColorStop(1, '#f2d9a0'); c.fillStyle = g1; c.fillRect(24, 24, W - 48, 268);
+  c.fillStyle = '#7a4a2a'; c.fillRect(24, 230, W - 48, 62); c.fillStyle = '#b8503a'; c.fillRect(170, 128, 170, 110); c.fillStyle = '#6a2a20'; c.beginPath(); c.moveTo(150, 130); c.lineTo(255, 64); c.lineTo(360, 130); c.fill(); c.fillStyle = '#ffe9a8'; c.fillRect(205, 160, 40, 40); c.fillRect(270, 160, 40, 40); c.fillStyle = '#3a2418'; c.fillRect(246, 190, 28, 48);
+  for (let i = 0; i < 5; i++) { const x = 60 + i * 95, y = 160 + r() * 30; c.fillStyle = ['#c8602a', '#d89030', '#a83a20'][i % 3]; c.beginPath(); c.arc(x, y, 34 + r() * 8, 0, 7); c.fill(); c.fillStyle = '#4a2a14'; c.fillRect(x - 4, y + 20, 8, 70); }
+  c.fillStyle = 'rgba(0,0,0,0.12)'; c.fillRect(24, 24, W - 48, 268);
+  c.fillStyle = '#2a2018'; c.font = '800 44px Inter, sans-serif'; c.textAlign = 'center'; c.fillText(month, W / 2, 352);
+  c.font = '700 22px Inter, sans-serif'; c.fillStyle = '#5a4a3a'; ['S', 'M', 'T', 'W', 'T', 'F', 'S'].forEach((d, i) => c.fillText(d, 44 + i * 70.5 + 35, 396));
+  const cell = (d) => { const i = d - 1 + startDay, col = i % 7, row = Math.floor(i / 7); return [44 + col * 70.5 + 35, 440 + row * 58]; };
+  c.font = '600 26px Inter, sans-serif';
+  for (let d = 1; d <= days; d++) { const [x, y] = cell(d); c.fillStyle = (d - 1 + startDay) % 7 === 0 ? '#a83a30' : '#2a2018'; c.fillText(String(d), x, y); }
+  c.strokeStyle = 'rgba(60,50,40,0.5)'; c.lineWidth = 1.2; for (let i = 0; i <= 5; i++) { c.beginPath(); c.moveTo(44, 410 + i * 58); c.lineTo(W - 44, 410 + i * 58); c.stroke(); }
+  // red marker X's: thick, quick, each one a little different
+  for (let d = 1; d <= crossed; d++) { const [x, y] = cell(d), j = (k) => (r() - 0.5) * k;
+    c.strokeStyle = `rgba(190,30,30,${0.85 + r() * 0.15})`; c.lineWidth = 4.5 + r() * 2.5; c.lineCap = 'round';
+    c.beginPath(); c.moveTo(x - 27 + j(6), y - 30 + j(6)); c.lineTo(x + 27 + j(8), y + 12 + j(6)); c.stroke(); c.beginPath(); c.moveTo(x + 27 + j(6), y - 30 + j(6)); c.lineTo(x - 26 + j(8), y + 12 + j(6)); c.stroke(); }
+  if (circle) { const [x, y] = cell(circle); c.strokeStyle = '#b01818'; c.lineWidth = 6; for (let k = 0; k < 2; k++) { c.beginPath(); c.ellipse(x + (r() - 0.5) * 4, y - 9 + (r() - 0.5) * 4, 36 + k * 4, 31 + k * 3, r() * 0.3, 0.2, 6.9 + k * 0.3); c.stroke(); } c.fillStyle = '#b01818'; c.font = '800 34px Inter, sans-serif'; c.fillText(note, x + 52, y - 28); }
+  const tex = ctex(cv);
+  const g = new THREE.Group(), pw = 0.3, ph = pw * H / W;
+  const geo = new THREE.PlaneGeometry(pw, ph, 12, 18); const p = geo.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i); const curl = Math.max(0, (-y / ph - 0.3)) * Math.max(0, (x / pw + 0.1)); p.setZ(i, curl * curl * 0.06 + Math.sin(y * 20) * 0.0015); } geo.computeVertexNormals();
+  const page = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: tex, roughness: 0.85, side: THREE.DoubleSide })); page.position.set(0, -ph / 2 - 0.012, 0.012); page.castShadow = true; g.add(page);
+  add(g, box(pw, 0.012, 0.012), mat(0x2a2a2a, { metal: 0.5 }), [0, -0.006, 0.008]); add(g, box(pw, ph * 0.02, 0.008), mat(0xd0c8b4), [0, -ph - 0.012, 0.006]);
+  add(g, cyl(0.004, 0.004, 0.02, 8), mat(0x111111), [0, 0.01, 0.0], [Math.PI / 2, 0, 0]); add(g, box(0.003, 0.05, 0.002), mat(0x111111), [-0.01, 0.0, 0.004], [0, 0, 0.6]);
+  return g;
+}
+
+// ============================================================================================== clocks
+// analogClock({ r, glow }) – hands at 3:00; the second hand ticks (closed form) and the face glows faintly.
+export function analogClock({ r = 0.17, glow = true, hour = 3, minute = 0, tick = true } = {}) {
+  const g = new THREE.Group(), brass = BRASS({ color: 0x8a6a30 });
+  const S = 512, [cv, c] = newCanvas(S, S);
+  c.fillStyle = '#e6dcc0'; c.beginPath(); c.arc(S / 2, S / 2, S / 2, 0, 7); c.fill();
+  const rr = rng(8); for (let i = 0; i < 1500; i++) { c.fillStyle = `rgba(90,70,40,${rr() * 0.07})`; c.fillRect(rr() * S, rr() * S, 2 + rr() * 3, 2); }
+  const gr = c.createRadialGradient(S / 2, S / 2, S * 0.3, S / 2, S / 2, S / 2); gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(60,40,10,0.45)'); c.fillStyle = gr; c.beginPath(); c.arc(S / 2, S / 2, S / 2, 0, 7); c.fill();
+  c.fillStyle = '#1c1812'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = '800 54px Inter, sans-serif';
+  for (let i = 1; i <= 12; i++) { const a = i / 12 * Math.PI * 2; c.fillText(String(i), S / 2 + Math.sin(a) * S * 0.37, S / 2 - Math.cos(a) * S * 0.37); }
+  for (let i = 0; i < 60; i++) { const a = i / 60 * Math.PI * 2, L = i % 5 ? 10 : 20; c.strokeStyle = '#1c1812'; c.lineWidth = i % 5 ? 2 : 4; c.beginPath(); c.moveTo(S / 2 + Math.sin(a) * (S * 0.47 - L), S / 2 - Math.cos(a) * (S * 0.47 - L)); c.lineTo(S / 2 + Math.sin(a) * S * 0.47, S / 2 - Math.cos(a) * S * 0.47); c.stroke(); }
+  const face = new THREE.Mesh(new THREE.CircleGeometry(r, 48), new THREE.MeshStandardMaterial({ map: ctex(cv), roughness: 0.6, emissive: glow ? 0xc8d8a0 : 0x000000, emissiveMap: ctex(cv), emissiveIntensity: glow ? 0.12 : 0 })); face.position.z = 0.012; g.add(face);
+  add(g, tor(r + 0.006, 0.016, 12, 48), brass, [0, 0, 0.02]); add(g, cyl(r + 0.014, r + 0.014, 0.03, 48), mat(0x20180e, { rough: 0.6 }), [0, 0, 0.0], [Math.PI / 2, 0, 0]);
+  const glass = new THREE.Mesh(new THREE.CircleGeometry(r, 40), new THREE.MeshPhysicalMaterial({ transparent: true, opacity: 0.1, roughness: 0.02, clearcoat: 1, depthWrite: false })); glass.position.z = 0.04; g.add(glass);
+  const mkHand = (len, wd, z, color, em) => { const h = new THREE.Group(); h.position.z = z; g.add(h); const m = new THREE.MeshStandardMaterial({ color, roughness: 0.5, emissive: em ?? 0x000000, emissiveIntensity: em ? 0.5 : 0 });
+    const s = new THREE.Shape(); s.moveTo(-wd / 2, -len * 0.18); s.lineTo(wd / 2, -len * 0.18); s.lineTo(wd * 0.28, len * 0.96); s.lineTo(0, len); s.lineTo(-wd * 0.28, len * 0.96); s.closePath(); const mesh = new THREE.Mesh(new THREE.ExtrudeGeometry(s, { depth: 0.002, bevelEnabled: false }), m); mesh.castShadow = false; h.add(mesh); return h; };
+  const hh = mkHand(r * 0.52, 0.016, 0.022, 0x14110c, glow ? 0x9ab07a : null), mh = mkHand(r * 0.8, 0.011, 0.026, 0x14110c, glow ? 0x9ab07a : null), sh = mkHand(r * 0.88, 0.004, 0.03, 0xb02020);
+  add(g, cyl(0.009, 0.009, 0.012, 14), brass, [0, 0, 0.032], [Math.PI / 2, 0, 0]);
+  const upd = (t) => {
+    const sec = tick ? Math.floor(t) + smooth(clamp((t % 1) * 7)) * 0 + (1 - Math.exp(-((t % 1)) * 30)) * (1 + Math.sin(((t % 1)) * 40) * 0.0) : t;   // tick with a tiny snap
+    const wob = tick ? Math.exp(-(t % 1) * 14) * Math.sin((t % 1) * 60) * 0.03 : 0;
+    sh.rotation.z = -((Math.floor(t) + (1 - Math.exp(-(t % 1) * 38))) / 60) * Math.PI * 2 + wob;
+    mh.rotation.z = -(minute / 60) * Math.PI * 2; hh.rotation.z = -((hour % 12) / 12 + minute / 720) * Math.PI * 2;
+  };
+  upd(0); g.userData = { update: upd, r };
+  return g;
+}
+// digitalClock({ h:3, m:0 }) bedside LED alarm clock: red 7-segment digits glow, colon blinks, halo + a little red light.
+function seg7(c, x, y, w, h, d, col, off) {
+  const S = { 0: 'abcdef', 1: 'bc', 2: 'abdeg', 3: 'abcdg', 4: 'bcfg', 5: 'acdfg', 6: 'acdefg', 7: 'abc', 8: 'abcdefg', 9: 'abcdfg' }[d] ?? '';
+  const t = w * 0.16, hz = (px, py) => { c.beginPath(); c.moveTo(px + t * 0.6, py); c.lineTo(px + w - t * 0.6, py); c.lineTo(px + w - t * 1.6, py + t * 0.9); c.lineTo(px + t * 1.6, py + t * 0.9); c.closePath(); c.fill(); };
+  const vt = (px, py) => { c.beginPath(); c.moveTo(px, py + t * 0.6); c.lineTo(px + t * 0.9, py + t * 1.6); c.lineTo(px + t * 0.9, py + h / 2 - t * 0.7); c.lineTo(px, py + h / 2 - t * 0.2 + t * 0.2); c.closePath(); c.fill(); };
+  const seg = { a: () => hz(x, y), g: () => hz(x, y + h / 2 - t * 0.45), d: () => hz(x, y + h - t * 0.9), f: () => vt(x, y), b: () => vt(x + w - t * 0.9, y), e: () => vt(x, y + h / 2), c: () => vt(x + w - t * 0.9, y + h / 2) };
+  for (const k of 'abcdefg') { c.fillStyle = S.includes(k) ? col : off; seg[k](); }
+}
+export function digitalClock({ h = 3, m = 0, color = '#ff2a1a', size = 1 } = {}) {
+  const g = new THREE.Group(), body = mat(0x16161a, { rough: 0.45 });
+  add(g, rbox(0.24 * size, 0.1 * size, 0.09 * size, 0.012), body, [0, 0.05 * size, 0]);
+  add(g, box(0.2 * size, 0.012, 0.07 * size), mat(0x0a0a0c), [0, 0.1 * size + 0.002, 0]);
+  const CW = 512, CH = 200, [cv, c] = newCanvas(CW, CH), [ev, e] = newCanvas(CW, CH);
+  const draw = (blink) => {
+    c.fillStyle = '#120204'; c.fillRect(0, 0, CW, CH); e.fillStyle = '#000'; e.fillRect(0, 0, CW, CH);
+    const dg = [Math.floor(h / 10) || -1, h % 10, Math.floor(m / 10), m % 10], xs = [40, 150, 290, 400];
+    dg.forEach((d, i) => { if (d >= 0) { seg7(c, xs[i], 36, 76, 128, d, color, '#2a0608'); seg7(e, xs[i], 36, 76, 128, d, color, '#000'); } });
+    if (blink) for (const yy of [74, 128]) { c.fillStyle = color; e.fillStyle = color; c.fillRect(250, yy, 14, 14); e.fillRect(250, yy, 14, 14); }
+    c.fillStyle = color; c.font = '700 22px Inter, sans-serif'; c.fillText('AM', 456, 60); e.fillStyle = color; e.font = '700 22px Inter, sans-serif'; e.fillText('AM', 456, 60);
+  };
+  draw(true); const tm = ctex(cv), te = ctex(ev);
+  const sm = new THREE.MeshStandardMaterial({ map: tm, emissive: 0xffffff, emissiveMap: te, emissiveIntensity: 2.2, roughness: 0.3, toneMapped: false });
+  const scr = new THREE.Mesh(new THREE.PlaneGeometry(0.2 * size, 0.2 * size * CH / CW), sm); scr.position.set(0, 0.05 * size, 0.0456 * size); g.add(scr);
+  add(g, box(0.206 * size, 0.088 * size, 0.003), mat(0x050506, { rough: 0.2 }), [0, 0.05 * size, 0.0444 * size]);
+  for (let i = 0; i < 3; i++) add(g, cyl(0.007, 0.007, 0.012, 10), mat(0x2a2a30), [(i - 1) * 0.045 * size, 0.1 * size + 0.01, 0.025 * size]);
+  const hl = halo(0xff3020, 0.9 * size, 0.9); hl.position.set(0, 0.05 * size, 0.1 * size); g.add(hl);
+  const pl = new THREE.PointLight(0xff2a1a, 0.6, 3.5, 2); pl.position.set(0, 0.08 * size, 0.2 * size); g.add(pl);
+  let last = true;
+  const upd = (t) => { const b = (t % 1) < 0.6; if (b !== last) { draw(b); tm.needsUpdate = true; te.needsUpdate = true; last = b; } pl.intensity = 0.55 + 0.05 * Math.sin(t * 100); };
+  g.userData = { update: upd, light: pl };
+  return g;
+}
+
+// ============================================================================================== phone
+// phone({ lines: [[who, text],...], time: '3:00', typing: true }) glowing lock screen (canvas), blue spill light. Lies flat or stands: origin = centre of the body.
+export function phone({ lines = [['MUM', '7 missed calls'], ['Unknown', "don't go outside"], ['MUM', 'where are you??']], time = '3:00', date = 'Tuesday 18 November', typing = true, light = true } = {}) {
+  const g = new THREE.Group();
+  const PW = 0.072, PH = 0.152, PD = 0.0085;
+  add(g, rbox(PW, PH, PD, 0.011), mat(0x0e0e12, { rough: 0.3, metal: 0.6 }), [0, 0, 0]);
+  const CW = 288, CH = 608, [cv, c] = newCanvas(CW, CH);
+  const draw = (t) => {
+    const gr = c.createLinearGradient(0, 0, 0, CH); gr.addColorStop(0, '#0b1a33'); gr.addColorStop(1, '#14284a'); c.fillStyle = gr; c.fillRect(0, 0, CW, CH);
+    c.fillStyle = '#c8d8f0'; c.textAlign = 'center'; c.font = '600 18px Inter, sans-serif'; c.fillText(date, CW / 2, 92);
+    c.font = '800 96px Inter, sans-serif'; c.fillStyle = '#f2f6ff'; c.fillText(time, CW / 2, 182);
+    c.font = '600 14px Inter, sans-serif'; c.fillStyle = '#8fa8d0'; c.textAlign = 'left'; c.fillText('LTE', 22, 30); c.textAlign = 'right'; c.fillText('4%', CW - 22, 30);
+    c.fillStyle = '#d04040'; c.fillRect(CW - 62, 20, 14, 8);
+    lines.forEach(([who, txt], i) => { const y = 240 + i * 92; c.fillStyle = 'rgba(255,255,255,0.14)'; c.beginPath(); c.roundRect(16, y, CW - 32, 80, 16); c.fill(); c.fillStyle = who === 'Unknown' ? '#ff8a7a' : '#9ec8ff'; c.font = '700 15px Inter, sans-serif'; c.textAlign = 'left'; c.fillText(who, 32, y + 28); c.fillStyle = '#eef3ff'; c.font = '500 19px Inter, sans-serif'; c.fillText(txt, 32, y + 56); });
+    if (typing) { const y = 240 + lines.length * 92; c.fillStyle = 'rgba(255,255,255,0.14)'; c.beginPath(); c.roundRect(16, y, 118, 56, 28); c.fill(); for (let k = 0; k < 3; k++) { const ph = Math.max(0, Math.sin(t * 6 - k * 0.8)); c.fillStyle = `rgba(230,240,255,${0.35 + 0.6 * ph})`; c.beginPath(); c.arc(46 + k * 26, y + 28 - ph * 4, 7, 0, 7); c.fill(); } }
+    c.fillStyle = 'rgba(255,255,255,0.8)'; c.beginPath(); c.roundRect(CW / 2 - 52, CH - 20, 104, 5, 3); c.fill();
+  };
+  draw(0); const tex = ctex(cv);
+  const scr = new THREE.Mesh(new THREE.PlaneGeometry(PW - 0.006, PH - 0.01), new THREE.MeshStandardMaterial({ map: tex, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 1.5, roughness: 0.15, toneMapped: false })); scr.position.z = PD / 2 + 0.0004; g.add(scr);
+  add(g, cyl(0.0035, 0.0035, 0.002, 10), mat(0x050505), [0, PH / 2 - 0.007, PD / 2 + 0.0008], [Math.PI / 2, 0, 0]);
+  add(g, rbox(0.03, 0.03, 0.002, 0.008), mat(0x1a1a22, { rough: 0.3 }), [-PW / 2 + 0.0, PH / 2 - 0.02, -PD / 2 - 0.0008]);
+  const pl = new THREE.PointLight(0x7aa8ff, light ? 0.5 : 0, 1.6, 2); pl.position.set(0, 0, 0.12); g.add(pl);
+  const hl = halo(0x6a98ff, 0.28, 0.6); hl.position.z = 0.02; g.add(hl);
+  let lastK = -1;
+  const upd = (t) => { const k = Math.floor(t * 8); if (typing && k !== lastK) { draw(t); tex.needsUpdate = true; lastK = k; } pl.intensity = light ? 0.45 + 0.04 * Math.sin(t * 3) : 0; };
+  g.userData = { update: upd, light: pl };
+  return g;
+}
+
+// ============================================================================================== flashlight
+// flashlight({ beam, intensity, flicker, length, radius }) authored UPRIGHT (+y), grip point at the origin (use with ch.hold + POSES.holdR / holdFlashlight).
+// Beam = additive lightCone + a SpotLight along +y. flicker 0..1: dying battery (closed form).
+export function flashlight({ beam = true, intensity = 1, flicker = 0, length = 5.5, radius = 1.3, color = 0xfff0cc, spot = true } = {}) {
+  const g = new THREE.Group(), metal = surface('wetMetal', { color: 0x4a4e56, repeat: [1, 1], size: 128 }), rubber = mat(0x141416, { rough: 0.8 });
+  add(g, cyl(0.0255, 0.0255, 0.17, 24), metal, [0, 0.0, 0]);
+  add(g, cyl(0.027, 0.027, 0.1, 24), rubber, [0, -0.02, 0]);
+  for (let i = 0; i < 6; i++) add(g, tor(0.0275, 0.0025, 6, 24), mat(0x0a0a0c, { rough: 0.9 }), [0, -0.062 + i * 0.0165, 0], [Math.PI / 2, 0, 0]);
+  add(g, cyl(0.0255, 0.027, 0.012, 24), mat(0x222226, { metal: 0.6, rough: 0.4 }), [0, -0.09, 0]);
+  add(g, cyl(0.026, 0.044, 0.05, 28, 1, true), metal, [0, 0.11, 0]);
+  add(g, tor(0.044, 0.004, 8, 28), mat(0x303236, { metal: 0.7, rough: 0.3 }), [0, 0.136, 0], [Math.PI / 2, 0, 0]);
+  add(g, cyl(0.04, 0.026, 0.045, 28, 1, true), mat(0xbfc4cc, { metal: 1, rough: 0.2, side: THREE.BackSide }), [0, 0.112, 0]);
+  const lens = add(g, cyl(0.04, 0.04, 0.004, 28), new THREE.MeshStandardMaterial({ color: 0x000000, emissive: color, emissiveIntensity: 4 * intensity, toneMapped: false }), [0, 0.1345, 0]);
+  add(g, sph(0.0095, 10, 8), mat(0xaa2222, { rough: 0.5 }), [0.0, 0.045, 0.026], [0, 0, 0], [1, 1.5, 0.5]);
+  const hl = halo(color, 0.5, 1.4 * intensity); hl.position.set(0, 0.15, 0); g.add(hl);
+  let cone = null, sp = null;
+  if (beam) {
+    cone = lightCone({ length, radius, color, intensity: 0.4 * intensity, dust: 0.7 }); cone.rotation.x = Math.PI; cone.position.y = 0.137; g.add(cone);   // apex at the lens, opens toward +y
+    if (spot) { sp = new THREE.SpotLight(color, 24 * intensity, length * 1.6, Math.atan(radius / length) * 1.1, 0.7, 1.6); sp.position.set(0, 0.14, 0); sp.target.position.set(0, 3, 0); g.add(sp, sp.target); }
+  }
+  const upd = (t) => {
+    const f = flicker > 0 ? (hash(Math.floor(t * 17)) < flicker * 0.45 ? 0.15 + 0.3 * hash(Math.floor(t * 41)) : 1 - flicker * 0.18 * hash(Math.floor(t * 9))) : 1;
+    if (cone) { cone.userData.update(t); cone.material.uniforms.uK.value = 0.4 * intensity * f; }
+    if (sp) sp.intensity = 24 * intensity * f; lens.material.emissiveIntensity = 4 * intensity * f; hl.material.color.set(color).multiplyScalar(1.4 * intensity * f);
+  };
+  upd(0);
+  g.userData = { update: upd, grip: { upright: true, hand: 'grip' }, beam: cone, spot: sp };
+  return g;
+}
+
+// ============================================================================================== candles
+function flameGeo() { const pts = []; const prof = [[0, 0], [0.5, 0.03], [0.8, 0.18], [0.78, 0.38], [0.5, 0.62], [0.2, 0.86], [0.0, 1.0]]; for (const [r, y] of prof) pts.push(new THREE.Vector2(r, y)); return new THREE.LatheGeometry(pts, 14); }
+let _fg = null;
+// candle cluster: candles({ n, seed, light, saucer })  – flames flicker, halos pulse, one warm PointLight flickers. Origin: base of the saucer.
+export function candles({ n = 5, seed = 6, light = true, saucer = true, spread = 0.1, hMax = 0.22 } = {}) {
+  _fg = _fg || flameGeo();
+  const g = new THREE.Group(), r = rng(seed * 5 + 1), brass = BRASS({ color: 0xb8923e }), wax = surface('wax', { color: 0xeee2c0, dark: 0xcdb98a, repeat: [1, 2], size: 128 });
+  if (saucer) { const pts = [[0.0, 0], [0.07, 0], [0.1, 0.008], [0.115, 0.02], [0.105, 0.022], [0.09, 0.012], [0.0, 0.012]].map(([a, b]) => new THREE.Vector2(a, b)); add(g, new THREE.LatheGeometry(pts, 36), brass, [0, 0, 0], [0, 0, 0], [spread / 0.1 * 0.9 + 0.5, 1, spread / 0.1 * 0.9 + 0.5]); add(g, new THREE.CylinderGeometry(0.09 * (spread / 0.1 + 0.2), 0.09 * (spread / 0.1 + 0.2), 0.004, 36), mat(0xe8dcb8, { rough: 0.4 }), [0, 0.011, 0]); }
+  const flames = [], glows = [];
+  for (let i = 0; i < n; i++) {
+    const a = i / n * Math.PI * 2 + r() * 0.5, rad = n === 1 ? 0 : spread * (0.5 + r() * 0.6), h = hMax * (0.4 + r() * 0.6), cr = 0.017 + r() * 0.008, x = Math.cos(a) * rad, z = Math.sin(a) * rad;
+    const c = new THREE.Group(); c.position.set(x, 0.012, z); g.add(c);
+    const body = add(c, cyl(cr, cr * 1.04, h, 24), wax, [0, h / 2, 0]);
+    add(c, cyl(cr * 0.82, cr * 0.9, 0.006, 20), mat(0xb89c68, { rough: 0.5 }), [0, h - 0.002, 0]);              // burn crater
+    for (let k = 0; k < 3; k++) { const ang = r() * 6.28, dl = h * (0.2 + r() * 0.45); add(c, cap(0.0045, dl, 4, 8), wax, [Math.cos(ang) * cr * 1.0, h - dl / 2 - 0.004, Math.sin(ang) * cr * 1.0]); add(c, sph(0.0058, 8, 6), wax, [Math.cos(ang) * cr * 1.0, h - dl - 0.006, Math.sin(ang) * cr * 1.0]); }   // drips
+    add(c, cyl(0.0013, 0.0013, 0.016, 6), mat(0x0a0a0a), [0, h + 0.006, 0]);
+    const fl = new THREE.Mesh(_fg, new THREE.MeshBasicMaterial({ color: 0xffa838, toneMapped: false })); fl.position.set(0, h + 0.013, 0); fl.scale.set(0.0085, 0.032, 0.0085); c.add(fl);
+    const core = new THREE.Mesh(_fg, new THREE.MeshBasicMaterial({ color: 0xfff4c0, toneMapped: false })); core.scale.set(0.0045, 0.018, 0.0045); core.position.set(0, h + 0.013, 0); c.add(core);
+    const gl = halo(0xff9a30, 0.2, 1.0); gl.position.set(0, h + 0.03, 0); c.add(gl);
+    flames.push({ fl, core, c, ph: r() * 20, h }); glows.push(gl);
+  }
+  let pl = null; if (light) { pl = new THREE.PointLight(0xff9a40, 1.2, 4.5, 2); pl.position.set(0, hMax * 0.6 + 0.1, 0); g.add(pl); }
+  const upd = (t) => {
+    let sum = 0;
+    flames.forEach((f, i) => {
+      const w = Math.sin(t * 9.1 + f.ph) * 0.5 + Math.sin(t * 17.3 + f.ph * 1.7) * 0.3 + Math.sin(t * 31 + f.ph * 0.4) * 0.2, q = 0.85 + 0.2 * Math.sin(t * 6.2 + f.ph * 2);
+      f.fl.scale.set(0.0085 * (1 + w * 0.06), 0.032 * (q + w * 0.08), 0.0085 * (1 - w * 0.05)); f.fl.rotation.z = w * 0.14; f.fl.rotation.x = Math.sin(t * 7 + f.ph) * 0.09;
+      f.core.scale.set(0.0045, 0.018 * q, 0.0045); f.core.rotation.z = f.fl.rotation.z * 0.8;
+      glows[i].material.color.set(0xff9a30).multiplyScalar(0.9 + 0.25 * w + 0.1 * q); sum += w;
+    });
+    if (pl) pl.intensity = 1.1 + 0.18 * (sum / flames.length) + 0.08 * Math.sin(t * 23);
+  };
+  upd(0); g.userData = { update: upd, light: pl };
+  return g;
+}
+
+// ============================================================================================== mirror
+// mirror({ crack: 0..1, figure: 0..1 (tall dark shape standing behind the reflection), w, h })  – setCrack(k) re-paints. Origin: centre, glass faces +z.
+export function mirror({ crack = 0.6, figure = 0.0, w = 0.62, h = 0.98, seed = 5, oval = true } = {}) {
+  const g = new THREE.Group(), PX = 384, PY = Math.round(384 * h / w);
+  const [cv, c] = newCanvas(PX, PY);
+  const paint = (k, fig) => {
+    const r = rng(seed * 19 + 7);
+    // dim reflection of a dark room: wall, door frame, window glint, floor
+    const gr = c.createLinearGradient(0, 0, 0, PY); gr.addColorStop(0, '#22262e'); gr.addColorStop(0.55, '#1a1a1f'); gr.addColorStop(1, '#0c0b0c'); c.fillStyle = gr; c.fillRect(0, 0, PX, PY);
+    c.fillStyle = '#2b3a52'; c.fillRect(PX * 0.12, PY * 0.1, PX * 0.2, PY * 0.28); c.fillStyle = '#10141c'; c.fillRect(PX * 0.215, PY * 0.1, 5, PY * 0.28); c.fillRect(PX * 0.12, PY * 0.235, PX * 0.2, 5);
+    c.fillStyle = 'rgba(10,8,8,0.9)'; c.fillRect(PX * 0.62, PY * 0.18, PX * 0.26, PY * 0.8); c.fillStyle = 'rgba(70,60,40,0.4)'; c.fillRect(PX * 0.62, PY * 0.6, PX * 0.26, 4);
+    if (fig > 0) { c.fillStyle = `rgba(2,2,4,${0.95 * fig})`; const fx = PX * 0.48, base = PY * 0.9;
+      c.beginPath(); c.ellipse(fx, PY * 0.1, PX * 0.045, PY * 0.045, 0, 0, 7); c.fill();                      // head
+      c.fillRect(fx - 4, PY * 0.14, 8, PY * 0.09);                                                            // neck, too long
+      c.beginPath(); c.moveTo(fx - PX * 0.07, PY * 0.23); c.lineTo(fx + PX * 0.07, PY * 0.23); c.lineTo(fx + PX * 0.05, base); c.lineTo(fx - PX * 0.05, base); c.fill();
+      c.lineWidth = 7; c.strokeStyle = `rgba(2,2,4,${0.95 * fig})`; c.beginPath(); c.moveTo(fx - PX * 0.06, PY * 0.25); c.lineTo(fx - PX * 0.15, PY * 0.62); c.lineTo(fx - PX * 0.14, PY * 0.98); c.stroke(); c.beginPath(); c.moveTo(fx + PX * 0.06, PY * 0.25); c.lineTo(fx + PX * 0.15, PY * 0.62); c.lineTo(fx + PX * 0.14, PY * 0.98); c.stroke(); }
+    // foxing (silver loss) near the edges
+    for (let i = 0; i < 260; i++) { const a = r() * 6.28, d = 0.78 + r() * 0.3, x = PX / 2 + Math.cos(a) * PX * 0.5 * d, y = PY / 2 + Math.sin(a) * PY * 0.5 * d, s = 2 + r() * 14; c.fillStyle = `rgba(190,185,170,${0.05 + r() * 0.16})`; c.beginPath(); c.arc(x, y, s, 0, 7); c.fill(); }
+    // a smear of dust
+    c.fillStyle = 'rgba(180,176,166,0.07)'; for (let i = 0; i < 5; i++) { c.beginPath(); c.ellipse(r() * PX, r() * PY, 30 + r() * 70, 8 + r() * 12, r() * 3, 0, 7); c.fill(); }
+    if (k > 0) {
+      const ix = PX * 0.58, iy = PY * 0.4, nR = 7 + Math.round(k * 9), rays = [];
+      for (let i = 0; i < nR; i++) { const a = i / nR * 6.28 + (r() - 0.5) * 0.35, len = (0.22 + 0.9 * k) * PX * (0.45 + r() * 0.7); rays.push({ a, len, pts: (() => { const p = [[ix, iy]]; let x = ix, y = iy, aa = a; const n = 9; for (let s = 1; s <= n; s++) { aa += (r() - 0.5) * 0.28; x += Math.cos(aa) * len / n; y += Math.sin(aa) * len / n; p.push([x, y]); } return p; })() }); }
+      // tinted shards between neighbouring rays
+      for (let i = 0; i < nR; i++) { const A = rays[i], B = rays[(i + 1) % nR]; for (let s = 1; s < 8; s += 2) { const ra = A.pts[s], rb = B.pts[s], ra2 = A.pts[s + 1] ?? A.pts[s], rb2 = B.pts[s + 1] ?? B.pts[s]; if (s > 8 * Math.min(1, k * 1.6)) continue; c.fillStyle = r() < 0.5 ? `rgba(255,255,255,${0.03 + r() * 0.08})` : `rgba(0,0,0,${0.08 + r() * 0.2})`; c.beginPath(); c.moveTo(...ra); c.lineTo(...ra2); c.lineTo(...rb2); c.lineTo(...rb); c.closePath(); c.fill(); } }
+      const stroke = (pts, wd, col) => { c.strokeStyle = col; c.lineWidth = wd; c.lineJoin = 'miter'; c.beginPath(); pts.forEach((p, i) => (i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1]))); c.stroke(); };
+      for (const R of rays) { stroke(R.pts.map((p) => [p[0] + 1.4, p[1] + 1.4]), 1.6, 'rgba(255,255,255,0.55)'); stroke(R.pts, 2.2, 'rgba(4,4,6,0.95)');
+        const b = R.pts[5 + (r() * 2 | 0)], ba = R.a + (r() - 0.5) * 1.4, bl = R.len * 0.3 * (0.5 + r() * 0.6); const bp = [b, [b[0] + Math.cos(ba) * bl * 0.5, b[1] + Math.sin(ba) * bl * 0.5], [b[0] + Math.cos(ba + 0.2) * bl, b[1] + Math.sin(ba + 0.2) * bl]]; stroke(bp, 1.4, 'rgba(4,4,6,0.9)'); }
+      // concentric web
+      if (k > 0.3) for (let ring = 2; ring < 2 + Math.round(k * 5); ring++) for (let i = 0; i < nR; i++) { const A = rays[i], B = rays[(i + 1) % nR]; if (r() < 0.25) continue; const a = A.pts[ring], b2 = B.pts[ring], mid = [(a[0] + b2[0]) / 2 + (r() - 0.5) * 7, (a[1] + b2[1]) / 2 + (r() - 0.5) * 7]; stroke([[a[0] + 1, a[1] + 1], [mid[0] + 1, mid[1] + 1], [b2[0] + 1, b2[1] + 1]], 1.2, 'rgba(255,255,255,0.45)'); stroke([a, mid, b2], 1.6, 'rgba(4,4,6,0.9)'); }
+      // impact crush
+      const gi = c.createRadialGradient(ix, iy, 0, ix, iy, 26); gi.addColorStop(0, 'rgba(0,0,0,0.95)'); gi.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = gi; c.fillRect(ix - 30, iy - 30, 60, 60);
+    }
+  };
+  paint(crack, figure); const tex = ctex(cv);
+  const shape = new THREE.Shape(); const rr = (rx, ry) => { const s = new THREE.Shape(); if (oval) s.absellipse(0, 0, rx, ry, 0, Math.PI * 2, false, 0); else { s.moveTo(-rx, -ry); s.lineTo(rx, -ry); s.lineTo(rx, ry); s.lineTo(-rx, ry); s.closePath(); } return s; };
+  const outer = rr(w / 2 + 0.05, h / 2 + 0.05), hole = new THREE.Path(); if (oval) hole.absellipse(0, 0, w / 2, h / 2, 0, Math.PI * 2, true, 0); else { hole.moveTo(-w / 2, -h / 2); hole.lineTo(-w / 2, h / 2); hole.lineTo(w / 2, h / 2); hole.lineTo(w / 2, -h / 2); hole.closePath(); }
+  outer.holes.push(hole);
+  const fr = new THREE.Mesh(new THREE.ExtrudeGeometry(outer, { depth: 0.03, bevelEnabled: true, bevelThickness: 0.012, bevelSize: 0.012, bevelSegments: 3, curveSegments: 48 }), BRASS({ color: 0x8a6a30, repeat: [1, 1] })); fr.castShadow = true; fr.receiveShadow = true; g.add(fr);
+  const gs = new THREE.Shape(); if (oval) gs.absellipse(0, 0, w / 2 + 0.004, h / 2 + 0.004, 0, Math.PI * 2, false, 0); else gs.moveTo(-w / 2, -h / 2), gs.lineTo(w / 2, -h / 2), gs.lineTo(w / 2, h / 2), gs.lineTo(-w / 2, h / 2), gs.closePath();
+  const gg = new THREE.ShapeGeometry(gs, 48); { const p = gg.attributes.position, uv = gg.attributes.uv; for (let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i) / w + 0.5, p.getY(i) / h + 0.5); }
+  const glass = new THREE.Mesh(gg, new THREE.MeshStandardMaterial({ map: tex, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 0.55, roughness: 0.08, metalness: 0.4 })); glass.position.z = 0.012; g.add(glass);
+  // backboard + a hook ring
+  add(g, tor(0.02, 0.005, 6, 14), BRASS(), [0, h / 2 + 0.07, 0.01], [0, 0, 0]);
+  g.userData = { setCrack: (k, f = figure) => { c.clearRect(0, 0, PX, PY); paint(k, f); tex.needsUpdate = true; }, glass };
+  return g;
+}
+
+// ============================================================================================== kitchen knife block
+// knifeBlock({ missing: [slot indices] }) – block of beech with 5 knives; the missing ones leave dark empty slots. Origin: block centre on the counter.
+export function knifeBlock({ missing = [3], seed = 3 } = {}) {
+  const g = new THREE.Group(), wood = surface('wood', { color: 0xb88a56, dark: 0x5a3a1c, repeat: [1, 1], seed: 15 });
+  const sh = new THREE.Shape(); sh.moveTo(-0.07, 0); sh.lineTo(0.07, 0); sh.lineTo(0.07, 0.17); sh.lineTo(-0.07, 0.25); sh.closePath();
+  const bg = new THREE.ExtrudeGeometry(sh, { depth: 0.17, bevelEnabled: true, bevelThickness: 0.004, bevelSize: 0.004, bevelSegments: 2 }); bg.rotateY(-Math.PI / 2); bg.translate(0.085, 0, 0);
+  const blk = new THREE.Mesh(bg, wood); blk.castShadow = blk.receiveShadow = true; g.add(blk);
+  const steel = mat(0xc8ccd2, { metal: 1, rough: 0.22 }), dark = mat(0x16161a, { rough: 0.5 }), slope = Math.atan2(0.08, 0.14);
+  const tops = [-0.065, -0.032, 0.0, 0.032, 0.065], lens = [0.2, 0.15, 0.11, 0.17, 0.09];
+  tops.forEach((x, i) => {
+    const zt = 0.0 + (i % 2 ? 0.0 : 0.0), y = 0.17 + (0.07 - zt) * 0.5715; // height of the top plane at z
+    const yy = 0.2085 - (zt + 0.07) * 0.5715 + 0.0;
+    // slot (dark inset) on the slanted top
+    const slot = add(g, box(i === 2 ? 0.028 : 0.022, 0.003, 0.05 + (i === 2 ? 0.02 : 0)), mat(0x000000), [x, 0.2085 - (zt + 0.07) * 0.5715 + 0.0021 - 0.005 + 0.005, zt], [-slope, 0, 0]);
+    slot.position.y = 0.17 + (0.07 - zt) * (0.08 / 0.14) + 0.0;
+    if (missing.includes(i)) return;
+    const k = new THREE.Group(); k.position.set(x, 0.17 + (0.07 - zt) * (0.08 / 0.14) + 0.004, zt); k.rotation.x = -0.2; g.add(k);
+    const hl = 0.115; add(k, rbox(0.019, hl, 0.014, 0.006), dark, [0, hl / 2 + 0.008, 0]); for (let q = 0; q < 3; q++) add(k, sph(0.0035, 8, 6), BRASS(), [0, 0.03 + q * 0.035, 0.0072]);
+    add(k, box(0.018, 0.02, 0.012), steel, [0, 0.0, 0.0]); add(k, cyl(0.007, 0.007, 0.018, 10), steel, [0, 0.018, 0]);
+  });
+  // the knife that is out: on the counter beside the block, blade toward the door
+  g.userData = { slots: tops };
+  return g;
+}
+// a loose chef knife lying on the counter (steel, blood-free)
+export function chefKnife({ len = 0.2 } = {}) {
+  const g = new THREE.Group(), steel = mat(0xc8ccd2, { metal: 1, rough: 0.2 });
+  const s = new THREE.Shape(); s.moveTo(0, 0); s.lineTo(len, 0.004); s.quadraticCurveTo(len * 1.02, 0.02, len * 0.96, 0.036); s.lineTo(0, 0.036); s.closePath();
+  const bl = new THREE.Mesh(new THREE.ExtrudeGeometry(s, { depth: 0.0018, bevelEnabled: false }), steel); bl.rotation.x = -Math.PI / 2; bl.position.set(0, 0.004, -0.018); bl.castShadow = true; g.add(bl);
+  add(g, rbox(0.115, 0.016, 0.022, 0.007), mat(0x16161a, { rough: 0.5 }), [-0.062, 0.01, 0.0]); for (let q = 0; q < 3; q++) add(g, sph(0.0035, 8, 6), BRASS(), [-0.1 + q * 0.035, 0.0192, 0.0]);
+  return g;
+}
+
+// ============================================================================================== dripping tap
+// drippingTap({ rate }) sink + chrome tap, one heavy drop swells, falls, rings the water. update(t) closed form. Origin: sink centre at counter height y=0.
+export function drippingTap({ rate = 0.72, wall = true } = {}) {
+  const g = new THREE.Group(), por = surface('porcelain', { color: 0xe8e4da, dark: 0xb8b2a4, crackAmount: 0.99, repeat: [1, 1], size: 128 }), chrome = mat(0xd8dde4, { metal: 1, rough: 0.12 });
+  const outer = new THREE.Shape(); outer.moveTo(-0.3, -0.22); outer.lineTo(0.3, -0.22); outer.lineTo(0.3, 0.22); outer.lineTo(-0.3, 0.22); outer.closePath();
+  const hole = new THREE.Path(); hole.moveTo(-0.24, -0.16); hole.lineTo(-0.24, 0.16); hole.lineTo(0.24, 0.16); hole.lineTo(0.24, -0.16); hole.closePath(); outer.holes.push(hole);
+  const rim = new THREE.Mesh(new THREE.ExtrudeGeometry(outer, { depth: 0.04, bevelEnabled: true, bevelThickness: 0.012, bevelSize: 0.012, bevelSegments: 3 }), por); rim.rotation.x = -Math.PI / 2; rim.position.y = -0.04; rim.castShadow = rim.receiveShadow = true; g.add(rim);
+  add(g, box(0.5, 0.03, 0.34), por, [0, -0.125, 0]); add(g, box(0.5, 0.12, 0.014), por, [0, -0.08, 0.173]); add(g, box(0.5, 0.12, 0.014), por, [0, -0.08, -0.173]); add(g, box(0.014, 0.12, 0.34), por, [0.243, -0.08, 0]); add(g, box(0.014, 0.12, 0.34), por, [-0.243, -0.08, 0]);
+  add(g, cyl(0.026, 0.026, 0.004, 24), mat(0x808890, { metal: 0.9, rough: 0.3 }), [0.0, -0.108, 0.02]);        // drain
+  const WATER_Y = -0.11;
+  const water = new THREE.Mesh(new THREE.CircleGeometry(0.05, 28), new THREE.MeshStandardMaterial({ color: 0x1c2630, roughness: 0.04, metalness: 0.6, transparent: true, opacity: 0.85 })); water.rotation.x = -Math.PI / 2; water.position.set(0, WATER_Y, 0.02); g.add(water);
+  // rust/limescale runs under the spout
+  const run = new THREE.Mesh(new THREE.PlaneGeometry(0.03, 0.12), new THREE.MeshBasicMaterial({ color: 0x8a5a30, transparent: true, opacity: 0.35, depthWrite: false })); run.rotation.x = -Math.PI / 2; run.position.set(0, -0.1075, 0.02 - 0.02); g.add(run);
+  // tap: base, neck, curved spout (tube), two crosshead handles
+  const tz = -0.15;
+  add(g, cyl(0.035, 0.045, 0.03, 24), chrome, [0, 0.0, tz]); add(g, cyl(0.022, 0.022, 0.18, 20), chrome, [0, 0.105, tz]);
+  const curve = new THREE.CatmullRomCurve3([new THREE.Vector3(0, 0.19, tz), new THREE.Vector3(0, 0.215, tz + 0.04), new THREE.Vector3(0, 0.2, tz + 0.1), new THREE.Vector3(0, 0.15, tz + 0.15), new THREE.Vector3(0, 0.13, tz + 0.152)]);
+  add(g, new THREE.TubeGeometry(curve, 26, 0.0155, 14), chrome, [0, 0, 0]);
+  add(g, cyl(0.017, 0.012, 0.01, 14), chrome, [0, 0.128, tz + 0.152]);
+  for (const s of [-1, 1]) { add(g, cyl(0.014, 0.014, 0.06, 14), chrome, [s * 0.09, 0.035, tz + 0.01], [0, 0, Math.PI / 2 - 0.0]); add(g, cyl(0.022, 0.02, 0.04, 20), mat(s < 0 ? 0x2a60c0 : 0xc03030, { rough: 0.3 }), [s * 0.14, 0.035, tz + 0.01], [0, 0, Math.PI / 2]); add(g, box(0.05, 0.008, 0.008), chrome, [s * 0.14, 0.035, tz + 0.01]); }
+  if (wall) { const w = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 0.9), surface('tile', { color: 0xd8d4c6, dark: 0x9a9688, grout: 0x4a4840, repeat: [1, 1], seed: 3, size: 256 })); w.material.map.repeat.set(1, 1); w.position.set(0, 0.35, tz - 0.06); w.receiveShadow = true; g.add(w); }
+  // water drop
+  const dropM = new THREE.MeshPhysicalMaterial({ color: 0xcfe4ff, roughness: 0.03, transmission: 0, transparent: true, opacity: 0.85, clearcoat: 1, emissive: 0x4a6a90, emissiveIntensity: 0.35 });
+  const drop = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 12), dropM); g.add(drop);
+  const ring = new THREE.Mesh(new THREE.RingGeometry(0.9, 1, 32), new THREE.MeshBasicMaterial({ color: 0xcfe0f4, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide })); ring.rotation.x = -Math.PI / 2; ring.position.set(0, WATER_Y + 0.002, 0.02); g.add(ring);
+  const ring2 = ring.clone(); ring2.material = ring.material.clone(); g.add(ring2);
+  const sprays = []; for (let i = 0; i < 4; i++) { const s = new THREE.Mesh(new THREE.SphereGeometry(0.0022, 8, 6), dropM); g.add(s); sprays.push(s); }
+  const spoutY = 0.118, tipZ = tz + 0.152;
+  const upd = (t) => {
+    const P = 1 / rate, ph = ((t * rate) % 1 + 1) % 1;
+    const swell = 0.7, fall = 0.18;
+    ring.material.opacity = 0; ring2.material.opacity = 0; sprays.forEach((s) => (s.visible = false));
+    if (ph < swell) { const k = ph / swell, rad = 0.0035 + 0.0075 * k * k; drop.position.set(0, spoutY - rad * (1 + k * 0.6) * 0.9, tipZ); drop.scale.set(rad, rad * (1 + 0.9 * k * k * k), rad); }
+    else if (ph < swell + fall) { const k = (ph - swell) / fall, dist = spoutY - WATER_Y - 0.01; drop.position.set(0, spoutY - 0.014 - dist * k * k, tipZ); drop.scale.set(0.0068, 0.0092, 0.0068); }
+    else { drop.scale.set(0, 0, 0); }
+    // landing + ripple (the water sits under the spout)
+    const hit = swell + fall; if (ph >= hit) { const k = (ph - hit) / (1 - hit); ring.position.set(0, WATER_Y + 0.002, tipZ); ring2.position.copy(ring.position);
+      ring.scale.setScalar(0.004 + 0.045 * Math.sqrt(k)); ring.material.opacity = 0.7 * (1 - k); const k2 = Math.max(0, k - 0.2) / 0.8; ring2.scale.setScalar(0.004 + 0.04 * Math.sqrt(k2)); ring2.material.opacity = k2 > 0 ? 0.45 * (1 - k2) : 0;
+      sprays.forEach((s, i) => { const a = i / 4 * 6.28 + 0.5, v = 0.12, tt = k * 0.25; s.visible = k < 0.5; s.position.set(Math.cos(a) * 0.012 * k * 3, WATER_Y + v * tt - 4 * tt * tt * 0.5, tipZ + Math.sin(a) * 0.012 * k * 3); }); }
+  };
+  upd(0); g.userData = { update: upd };
+  return g;
+}
+
+// ============================================================================================== child's drawing of a tall woman
+// childDrawing({ w }) – crayon on paper, folded in four, pinned with two tacks (origin: paper centre, faces +z). The tall woman: black, too tall, long arms, the smile too wide.
+export function childDrawing({ w = 0.21, seed = 8, tacks = true } = {}) {
+  const PX = 600, PY = Math.round(600 * 1.414), [cv, c] = newCanvas(PX, PY), r = rng(seed * 9 + 1);
+  paper(c, PX, PY, '#f1ead8', seed, 0.1);
+  const crayon = (pts, col, wd, passes = 3, jit = 2.2) => { for (let p = 0; p < passes; p++) { c.strokeStyle = col; c.globalAlpha = 0.55 + r() * 0.35; c.lineWidth = wd * (0.7 + r() * 0.5); c.lineCap = 'round'; c.lineJoin = 'round'; c.beginPath(); pts.forEach((q, i) => { const x = q[0] + (r() - 0.5) * jit, y = q[1] + (r() - 0.5) * jit; i ? c.lineTo(x, y) : c.moveTo(x, y); }); c.stroke(); } c.globalAlpha = 1; };
+  const scribble = (x0, y0, x1, y1, col, wd = 8, n = 18) => { const pts = []; for (let i = 0; i <= n; i++) { const t = i / n; pts.push([lerp(x0, x1, t) + (i % 2 ? 1 : -1) * 6 * r(), lerp(y0, y1, t) + (i % 2 ? 7 : -7) * r() + r() * 4]); } crayon(pts, col, wd, 2); };
+  const ell = (x, y, rx, ry, col, wd = 6, a0 = 0, a1 = 6.4) => { const pts = []; for (let i = 0; i <= 30; i++) { const a = lerp(a0, a1, i / 30); pts.push([x + Math.cos(a) * rx * (1 + (r() - 0.5) * 0.05), y + Math.sin(a) * ry * (1 + (r() - 0.5) * 0.05)]); } crayon(pts, col, wd, 2, 1.4); };
+  // sun, grass, house
+  for (let i = 0; i < 9; i++) scribble(70, 60 + i * 5, 130, 50 + i * 9, '#f2c230', 7, 6); ell(100, 90, 38, 38, '#f2a020', 6);
+  for (let i = 0; i < 10; i++) scribble(10, 1010 + i * 12, PX - 10, 1005 + i * 13, '#4aa04a', 9, 22);
+  scribble(40, 880, 40, 960, '#4aa04a'); for (let i = 0; i < 24; i++) { const x = 20 + i * 24; crayon([[x, 1000], [x + 5, 975 + r() * 10]], '#2f8a3a', 5, 1); }
+  crayon([[80, 760], [80, 960], [270, 960], [270, 760], [80, 760]], '#c24a2a', 7); crayon([[60, 770], [175, 670], [290, 770]], '#5a2a20', 7); for (let i = 0; i < 6; i++) scribble(90, 780 + i * 30, 262, 780 + i * 30, '#c24a2a', 6, 8);
+  crayon([[130, 960], [130, 880], [190, 880], [190, 960]], '#4a2a14', 6); crayon([[210, 800], [210, 840], [250, 840], [250, 800], [210, 800]], '#4a8ad6', 5);
+  // the family: four little colourful stick people by the house
+  const stick = (x, y, s, col, hairCol) => { ell(x, y - s * 1.9, s * 0.36, s * 0.36, col, 5); crayon([[x, y - s * 1.55], [x, y - s * 0.55]], col, 5); crayon([[x - s * 0.6, y - s * 1.2], [x, y - s * 1.4], [x + s * 0.6, y - s * 1.2]], col, 5); crayon([[x, y - s * 0.55], [x - s * 0.4, y]], col, 5); crayon([[x, y - s * 0.55], [x + s * 0.4, y]], col, 5); ell(x - s * 0.12, y - s * 1.95, 2, 2, '#000', 3); ell(x + s * 0.12, y - s * 1.95, 2, 2, '#000', 3); crayon([[x - s * 0.12, y - s * 1.78], [x, y - s * 1.72], [x + s * 0.12, y - s * 1.78]], '#d03030', 3, 1); };
+  stick(330, 990, 34, '#e53935'); stick(390, 990, 38, '#8a52c9'); stick(450, 990, 40, '#2fa66a'); stick(505, 990, 22, '#f2a000');
+  // THE TALL WOMAN: far taller than the house, black, thin, arms to her knees, a smile across the whole face
+  const x = 470, top = 90, bot = 990;
+  crayon([[x - 26, top + 110], [x - 30, top + 20], [x - 8, top - 4], [x + 22, top + 4], [x + 34, top + 60], [x + 26, top + 140]], '#0b0b10', 14, 3);                       // long hair
+  for (let i = 0; i < 14; i++) crayon([[x - 24 + i * 4, top + 20], [x - 28 + i * 5 + r() * 8, top + 190 + r() * 40]], '#14141a', 5, 1);
+  ell(x, top + 80, 42, 54, '#e8e0d2', 7); for (let i = 0; i < 6; i++) scribble(x - 34, top + 60 + i * 12, x + 34, top + 62 + i * 12, '#efe6d8', 9, 10);               // pale face
+  ell(x - 15, top + 72, 5, 8, '#000', 9); ell(x + 15, top + 72, 5, 8, '#000', 9); for (let i = 0; i < 3; i++) { ell(x - 15, top + 72, 4 + i, 7 + i, '#000', 4); ell(x + 15, top + 72, 4 + i, 7 + i, '#000', 4); }
+  crayon([[x - 40, top + 100], [x - 24, top + 118], [x, top + 124], [x + 24, top + 118], [x + 42, top + 98]], '#000', 8, 3);                                                // the smile, ear to ear
+  for (let i = 0; i < 11; i++) crayon([[x - 36 + i * 7, top + 108 + Math.sin(i / 10 * 3.14) * 12], [x - 36 + i * 7, top + 120 + Math.sin(i / 10 * 3.14) * 13]], '#000', 2.5, 1);
+  crayon([[x, top + 134], [x, top + 270]], '#0b0b10', 12, 3);                                                                                                                 // neck (too long)
+  crayon([[x - 40, top + 270], [x + 40, top + 270], [x + 62, bot], [x - 62, bot], [x - 40, top + 270]], '#0b0b10', 10, 3); for (let i = 0; i < 26; i++) scribble(x - 44 + i * 1.5, top + 280 + i * 28, x + 44 - i * 1.5, top + 280 + i * 28, '#0b0b10', 14, 6);
+  crayon([[x - 40, top + 290], [x - 78, top + 560], [x - 82, bot - 40]], '#0b0b10', 11, 3); crayon([[x + 40, top + 290], [x + 80, top + 560], [x + 86, bot - 30]], '#0b0b10', 11, 3);       // arms to the ground
+  for (const s of [-1, 1]) for (let f = 0; f < 4; f++) crayon([[x + s * 84, bot - 36], [x + s * (84 + (f - 1.5) * 9), bot + 24 + (f % 2) * 8]], '#0b0b10', 4, 1);
+  // a child's caption, shaky capitals
+  c.fillStyle = '#4a3a8a'; c.font = '800 46px Inter, sans-serif'; c.textAlign = 'left'; const cap = 'THE NICE LADY'; let cx = 70; for (const ch of cap) { c.save(); c.translate(cx, 1130 + (r() - 0.5) * 8); c.rotate((r() - 0.5) * 0.18); c.globalAlpha = 0.85; c.fillText(ch, 0, 0); c.restore(); cx += c.measureText(ch).width + 3; }
+  // folds (quarters), crumple shading, a torn corner shadow
+  c.strokeStyle = 'rgba(80,60,40,0.35)'; c.lineWidth = 2; c.beginPath(); c.moveTo(PX / 2, 0); c.lineTo(PX / 2, PY); c.moveTo(0, PY / 2); c.lineTo(PX, PY / 2); c.stroke(); c.strokeStyle = 'rgba(255,255,255,0.4)'; c.beginPath(); c.moveTo(PX / 2 + 2, 0); c.lineTo(PX / 2 + 2, PY); c.moveTo(0, PY / 2 + 2); c.lineTo(PX, PY / 2 + 2); c.stroke();
+  for (let i = 0; i < 14; i++) { c.strokeStyle = `rgba(80,60,40,${0.05 + r() * 0.1})`; c.lineWidth = 1 + r() * 2; c.beginPath(); let px = r() * PX, py = r() * PY; c.moveTo(px, py); for (let k = 0; k < 4; k++) { px += (r() - 0.5) * 160; py += (r() - 0.5) * 160; c.lineTo(px, py); } c.stroke(); }
+  const tex = ctex(cv), h = w * 1.414, g = new THREE.Group();
+  const geo = new THREE.PlaneGeometry(w, h, 14, 20); const p = geo.attributes.position; for (let i = 0; i < p.count; i++) { const x0 = p.getX(i) / w, y0 = p.getY(i) / h; p.setZ(i, Math.sin(x0 * 5 + y0 * 3) * 0.0035 + (x0 > 0.3 && y0 < -0.3 ? (x0 - 0.3) * (-0.3 - y0) * 0.1 : 0) + Math.abs(x0) * 0.0 + (Math.abs(x0) < 0.02 ? -0.002 : 0) + (Math.abs(y0) < 0.02 ? -0.002 : 0)); } geo.computeVertexNormals();
+  const page = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: tex, roughness: 0.9, side: THREE.DoubleSide })); page.castShadow = page.receiveShadow = true; page.position.z = 0.004; g.add(page);
+  if (tacks) for (const [tx, ty] of [[-w * 0.4, h * 0.47], [w * 0.4, h * 0.47]]) { add(g, cyl(0.007, 0.007, 0.003, 12), mat(0xcc2a2a, { rough: 0.3 }), [tx, ty, 0.012], [Math.PI / 2, 0, 0]); add(g, sph(0.004, 8, 6), mat(0xcc2a2a, { rough: 0.3 }), [tx, ty, 0.016]); }
+  return g;
+}
