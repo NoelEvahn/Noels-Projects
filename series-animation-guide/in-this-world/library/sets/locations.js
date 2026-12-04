@@ -84,12 +84,12 @@ export function buildPlaza(o = {}) {
     const target = new THREE.Vector3(0, 0.4, 0), from = new THREE.Vector3(x, H + 0.25, z), dir = target.clone().sub(from).normalize();
     let sp = null, h = null, bm = null;
     if (mode !== 'dead') {
-      sp = new THREE.SpotLight(0xfff0d8, 420, 46, 0.62, 0.8, 1.5); sp.position.copy(from).addScaledVector(dir, 0.6); sp.target.position.copy(target); root.add(sp, sp.target);
+      sp = new THREE.SpotLight(0xfff0d8, 170, 46, 0.62, 0.8, 1.5); sp.position.copy(from).addScaledVector(dir, 0.6); sp.target.position.copy(target); root.add(sp, sp.target);
       h = halo(0xfff0d0, 3.4, 1.0); h.position.set(0, 0, 0.35); head.add(h);
       bm = beam(root, ups, from.clone().addScaledVector(dir, 0.5).toArray(), dir.toArray(), { length: from.distanceTo(target) + 1, radius: 3.4, k: 0.2, color: 0xfff0dc });
     }
     ups.push((t) => { const f = mode === 'flicker' ? flicker(t, { seed: 7, rate: 9, depth: 0.35, drop: 0.2, dropRate: 4, dropLen: 0.5 }) : mode === 'dead' ? 0 : flicker(t, { seed: ang * 3, rate: 3, depth: 0.04 });
-      lampM.emissiveIntensity = 3.2 * f; if (sp) sp.intensity = 420 * f; if (h) h.material.opacity = 0.4 + 0.6 * f; if (bm) bm.c.material.uniforms.uK.value = 0.2 * f; });
+      lampM.emissiveIntensity = 3.2 * f; if (sp) sp.intensity = 170 * f; if (h) h.material.opacity = 0.4 + 0.6 * f; if (bm) bm.c.material.uniforms.uK.value = 0.2 * f; });
     return g;
   };
   flood(Math.PI * 0.25, 12.5, 'on'); flood(Math.PI * 0.75, 12.5, 'flicker'); flood(Math.PI * 1.25, 12.5, 'on'); flood(Math.PI * 1.75, 12.5, 'dead');
@@ -138,7 +138,7 @@ export function buildClockSquare(o = {}) {
   const { figures = [], seed = 41, clock = 3 * 3600 } = o, { root, ups } = openBase({ groundKind: 'gravel' });
   const r = rng(seed);
   // square: wet cobbles, kerb ring, steps up to the tower base
-  const cob = wetStone({ color: 0x5a5d62, dark: 0x1b1c1f, repeat: [12, 12] });
+  const cob = wetStone({ color: 0x5a5d62, dark: 0x1b1c1f, repeat: [30, 30] });
   const sq = new THREE.Mesh(new THREE.PlaneGeometry(52, 46), cob); sq.rotation.x = -Math.PI / 2; sq.position.set(0, 0, 4); sq.receiveShadow = true; root.add(sq);
   { const m = stoneM(0x777973, 0x2c2d2b, { repeat: [1, 1] }); for (const [w, d, x, z] of [[52, 0.4, 0, 27.2], [0.4, 46, 26.2, 4], [0.4, 46, -26.2, 4]]) B(root, [w, 0.16, d], [x, 0.04, z], m, { tile: 2 }); }
   root.add(puddles(scatterPuddles([-22, -6, 22, 24], 26, seed, 0.8, 3.2), 0.025));
@@ -185,7 +185,7 @@ export function buildClockSquare(o = {}) {
     const rim = new THREE.Mesh(new THREE.TorusGeometry(3.05, 0.17, 8, 28), fm); rim.rotation.x = Math.PI / 2; rim.position.y = 0.72; rim.castShadow = true; f.add(rim); for (let i = 0; i < 7; i++) { const a = r() * TAU, rr = 2.3 + r() * 0.5; const leaf = new THREE.Mesh(new THREE.CircleGeometry(0.12 + r() * 0.1, 7), new THREE.MeshStandardMaterial({ color: 0x3a2c14, roughness: 1 })); leaf.rotation.x = -Math.PI / 2; leaf.position.set(Math.cos(a) * rr, 0.63, Math.sin(a) * rr); f.add(leaf); } }
   // ---- shops and houses framing the square (west, east, south corners)
   const around = [[-30, -6, 1.5707, 11], [-30, 8, 1.5707, 13], [-30, 22, 1.5707, 17], [30, -4, -1.5707, 19], [30, 10, -1.5707, 23], [30, 24, -1.5707, 29], [-16, -22, 0, 31], [16, -22, 0, 37], [-26, -18, 0.8, 41], [26, -18, -0.8, 43]];
-  for (const [x, z, ry, s] of around) { const hh = townHouse({ w: 10 + (s % 3), d: 9, floors: 2 + (s % 2), fh: 3.0, seed: s, kind: ['brick', 'stucco', 'brick', 'siding'][s % 4], color: [0x7a4a3c, 0x8c8470, 0x6b4d44, 0x5b6a80][s % 4], roofC: 0x2a3036, lit: s % 4 === 1 ? ['1-1'] : s % 5 === 0 ? ['0-0'] : [], tv: s % 7 === 3 ? ['1-0'] : [], shutters: s % 2 === 0, chimney: s % 2 === 1, number: s }); hh.position.set(x, 0, z); hh.rotation.y = ry; root.add(hh); ups.push(hh.userData.update); }
+  for (const [x, z, ry, s] of around) { const hh = townHouse({ w: 10 + (s % 3), d: 9, floors: 2 + (s % 2), fh: 3.0, seed: s, kind: ['brick', 'stucco', 'brick', 'siding'][s % 4], color: [0x7a4a3c, 0x6a665a, 0x6b4d44, 0x5b6a80][s % 4], roofC: 0x2a3036, lit: s % 4 === 1 ? ['1-1'] : s % 5 === 0 ? ['0-0'] : [], tv: s % 7 === 3 ? ['1-0'] : [], shutters: s % 2 === 0, chimney: s % 2 === 1, number: s }); hh.position.set(x, 0, z); hh.rotation.y = ry; root.add(hh); ups.push(hh.userData.update); }
   // street furniture: lamps (two with real light), benches, a newspaper stand, bins
   for (const [x, z, sd, L] of [[-12, 12, 51, 30], [12, 12, 52, 0], [-12, -6, 53, 0], [12, -6, 54, 30], [0, 22, 55, 0]]) { const l = sodiumLamp({ h: 5.2, arm: 1.1, dir: x < 0 ? -1.57 : 1.57, seed: sd, light: L, radius: 3 }); l.position.set(x, 0, z); l.userData.seed = sd; root.add(l); }
   for (const [x, z, ry] of [[-6, 9, 0.3], [6.5, 8.5, -0.4], [-8.5, 0, 1.4], [9, -1, -1.4]]) { const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = ry; root.add(g); const wd = S('wood', { color: 0x4a3626, dark: 0x120c08, size: 128 }); B(g, [1.7, 0.06, 0.48], [0, 0.46, 0], wd, { tile: 1 }); B(g, [1.7, 0.42, 0.05], [0, 0.78, -0.22], wd, { tile: 1 }); for (const sx of [-0.75, 0.75]) B(g, [0.06, 0.46, 0.44], [sx, 0.23, 0], ironM(), { tile: 1 }); }

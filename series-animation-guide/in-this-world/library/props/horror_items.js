@@ -46,16 +46,16 @@ const porch = (kind, title, note, cam) => reg('people_shoes_' + kind, title, not
   const wall = new THREE.Mesh(new THREE.PlaneGeometry(6, 3), surface('brick', { color: 0x8a4a38, dark: 0x3a1c14, repeat: [1, 1], seed: 4 })); wall.material.map.repeat.set(2, 1.4); wall.position.set(0, 1.5, -0.4); g.add(wall);
   const stone = add(g, box(2.6, 0.12, 1.5), surface('concrete', { color: 0x8a867c, dark: 0x3a3834, repeat: [2, 1], seed: 6 }), [0, -0.06, 0.35]);
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(14, 10), surface('asphalt', { repeat: [4, 3] })); ground.rotation.x = -Math.PI / 2; ground.position.set(0, -0.13, 3.5); g.add(ground);
-  const dm = doormat(); dm.position.set(0, 0, 0.18); dm.rotation.y = 0.04; g.add(dm);
-  const pile = shoePile(kind); pile.position.set(kind === 'child' ? 0.45 : 0.0, 0.026, 0.28); g.add(pile);
-  g.add(pointLight(0xffb868, 9, 7, [-1.1, 1.8, 0.9])); g.add(pointLight(0x7f9cff, 5, 8, [1.8, 2.5, 1.8]));
+  const dm = doormat({ w: kind === 'family' ? 1.9 : kind === 'pair' ? 0.95 : 0.9, d: kind === 'family' ? 0.95 : 0.6 }); dm.position.set(kind === 'family' ? 0.1 : 0, 0, 0.18); dm.rotation.y = 0.04; g.add(dm);
+  const pile = shoePile(kind); pile.position.set(kind === 'family' ? 0.1 : 0.0, 0.026, 0.28); g.add(pile);
+  g.add(pointLight(0xffc880, 8, 8, [-0.9, 1.7, 1.0])); g.add(pointLight(0x9fb4ff, 5, 9, [1.6, 2.4, 2.2])); g.add(spotLight(0xfff0d8, 12, [0.0, 2.6, 1.6], [0.1, 0, 0.3], 0.6, 0.9, 8));
   const door = frontDoor({ wall: false, pattern: [], leak: 0.0 }); door.position.set(-1.5, 0, -0.3); door.scale.setScalar(0.0001); g.add(door);
   const lampG = new THREE.Group(); lampG.position.set(-1.1, 1.8, 0.2); g.add(lampG); lampG.add(new THREE.Mesh(new THREE.SphereGeometry(0.06, 12, 10), new THREE.MeshBasicMaterial({ color: 0xffd090, toneMapped: false }))); const hh = halo(0xffa850, 0.9, 1); lampG.add(hh);
   return { obj: g, cam };
 });
-porch('family', 'Porch: the family\'s shoes, left in a hurry', 'shoePile("family") — dad\'s boots, mum\'s flats, hero\'s sneakers (one on its side), the kid\'s red one alone', { pos: [0.5, 0.95, 2.1], target: [0.05, 0.1, 0.3], fov: 36 });
-porch('pair', 'Porch: one pair of boots', 'shoePile("pair") — dad\'s boots, side by side on the mat', { pos: [0.35, 0.55, 1.45], target: [0.0, 0.08, 0.26], fov: 34 });
-porch('child', 'Porch: a child\'s shoe', 'shoePile("child") — a small red sneaker on its side, lace trailing, one sock', { pos: [0.6, 0.45, 1.25], target: [0.45, 0.06, 0.3], fov: 34 });
+porch('family', 'Porch: the family\'s shoes, left in a hurry', 'shoePile("family") — dad\'s boots, mum\'s flats, hero\'s sneakers (one on its side), the kid\'s red one alone', { pos: [0.1, 0.95, 2.3], target: [0.12, 0.1, 0.3], fov: 40 });
+porch('pair', 'Porch: one pair of boots', 'shoePile("pair") — dad\'s boots, side by side on the mat', { pos: [0.0, 0.85, 2.7], target: [0.0, 0.15, 0.26], fov: 34 });
+porch('child', 'Porch: a child\'s shoe', 'shoePile("child") — a small red sneaker on its side, lace trailing, one sock', { pos: [0.2, 0.75, 1.8], target: [0.05, 0.06, 0.28], fov: 34 });
 
 // ---------------------------------------------------------------- coat hooks
 reg('people_coat_hooks', 'Coat hooks: dad\'s coat still hanging', 'coatHooks() — userData.update(t): the parka, scarf, keys sway in a draft', NIGHT.interior, PP, () => {

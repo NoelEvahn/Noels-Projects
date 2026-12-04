@@ -35,13 +35,13 @@ function lantern(root, ups, x, y, z, { k = 6, seed = 3 } = {}) {
 export const CEMETERY_CAMS = {
   gate: { pos: [0.6, 1.55, 21], target: [0, 2.6, -8], fov: 62, keyDist: 30 },
   graves_low: { pos: [-8.2, 0.5, 8.5], target: [-1.5, 1.0, -7], fov: 64, keyDist: 26 },
-  mausoleum: { pos: [-4.2, 1.5, -5.5], target: [0, 2.4, -17], fov: 58, keyDist: 26 },
-  open_grave: { pos: [9.2, 1.9, 5.6], target: [5.0, 0.3, -3.2], fov: 56, keyDist: 24 },
+  mausoleum: { pos: [0.9, 1.5, -2.2], target: [0, 2.6, -17], fov: 56, keyDist: 26 },
+  open_grave: { pos: [9.6, 3.0, 4.8], target: [5.0, 0.2, -3.2], fov: 56, keyDist: 24 },
   scale: { pos: [-2.8, 1.5, 19.5], target: [0.8, 1.2, 11.5], fov: 54, keyDist: 24 },
 };
 const MOON_C = [0.42, 0.46, -0.78], MOON_F = [-0.45, 0.5, -0.74], MOON_K = [0.28, 0.4, -0.87];   // wilds are shot looking north: the moon sits behind the scene for rim light and silhouettes
-export const STAGE_CEMETERY = { ...STAGE_OPEN, keyDir: MOON_C, keyI: 4.2, hemiI: 1.0, fillI: 0.45, shadow: { extent: 20, size: 2048 } };
-export const STAGE_FOREST = { ...STAGE_OPEN, keyDir: MOON_F, keyI: 4.4, fillI: 1.0, fog: [0x1a2438, 12, 95], hemiI: 1.5, shadow: { extent: 20, size: 2048 } };
+export const STAGE_CEMETERY = { ...STAGE_OPEN, keyDir: MOON_C, keyI: 3.4, hemiI: 1.35, fillI: 0.8, shadow: { extent: 20, size: 2048 } };
+export const STAGE_FOREST = { ...STAGE_OPEN, keyDir: MOON_F, keyI: 3.6, fillI: 1.5, fog: [0x1a2438, 14, 100], hemiI: 2.1, shadow: { extent: 20, size: 2048 } };
 export const STAGE_CORN = { ...STAGE_OPEN, keyDir: MOON_K, fog: [0x1a2236, 14, 100], hemiI: 0.95, fillI: 0.4, keyI: 4.2, shadow: { extent: 20, size: 2048 } };
 const CZ = { z0: 11, z1: -26, x: 16 };   // fence rectangle: x +-16, z 11 (gate) .. -26
 export function buildCemetery(o = {}) {
@@ -118,8 +118,8 @@ export function buildCemetery(o = {}) {
 const TRAILX = (z) => 2.2 * Math.sin(z * 0.11) + 0.012 * z;
 export const FOREST_CAMS = {
   edge_wide: { pos: [-9, 1.7, 18], target: [1.5, 4.5, -12], fov: 62, keyDist: 30 },
-  trail_in: { pos: [TRAILX(9) + 0.3, 1.35, 9], target: [TRAILX(-30), 2.6, -30], fov: 60, keyDist: 30 },
-  flashlight: { pos: [0.9, 0.42, 3.4], target: [-0.4, 0.32, -3.5], fov: 58, keyDist: 20 },
+  trail_in: { pos: [TRAILX(15) + 0.3, 1.5, 15], target: [TRAILX(-30), 2.4, -30], fov: 60, keyDist: 30 },
+  flashlight: { pos: [1.0, 0.55, 3.2], target: [-0.4, 0.3, -3.5], fov: 58, keyDist: 20 },
   from_inside: { pos: [TRAILX(-14) - 0.5, 1.55, -14], target: [0, 3.0, 60], fov: 62, keyDist: 30 },
   scale: { pos: [-1.4, 1.5, 9.5], target: [TRAILX(0), 1.4, -3], fov: 56, keyDist: 24 },
 };
@@ -153,8 +153,8 @@ export function buildForestEdge(o = {}) {
   { const z = -4.5, x = TRAILX(z) - 0.55, y = H(x, z) + 0.05, g = new THREE.Group(); g.position.set(x, y, z); g.rotation.y = Math.PI + 0.12; root.add(g);
     cylM(g, 0.035, 0.035, 0.22, 10, S('wetMetal', { color: 0x4a4e54, size: 128 }), [0, 0.04, -0.0], { rot: [Math.PI / 2, 0, 0], cast: false }); cylM(g, 0.05, 0.035, 0.07, 10, S('wetMetal', { color: 0x4a4e54, size: 128 }), [0, 0.04, 0.14], { rot: [Math.PI / 2, 0, 0], cast: false });
     const lm = new THREE.MeshBasicMaterial({ color: 0xfff4d0, toneMapped: false }); const lens = new THREE.Mesh(new THREE.CircleGeometry(0.043, 12), lm); lens.position.set(0, 0.04, 0.176); g.add(lens); const hl = halo(0xfff0c8, 0.5, 0.9); hl.position.set(0, 0.05, 0.2); g.add(hl);
-    const sp = new THREE.SpotLight(0xfff0d0, 120, 28, 0.2, 0.6, 1.5); sp.position.set(0, 0.06, 0.2); sp.target.position.set(0, 0.9, 10); g.add(sp, sp.target);
-    const b = lightCone({ length: 12, radius: 1.5, apex: 0.03, color: 0xfff0d8, intensity: 0.45, dust: 0.7 }); b.rotation.x = -Math.PI / 2 + 0.07; b.position.set(0, 0.05, 0.2); g.add(b); ups.push((t) => { const f = flicker(t, { seed: 21, rate: 6, depth: 0.12, drop: 0.03, dropRate: 2, dropLen: 0.3 }); sp.intensity = 120 * f; b.userData.update(t); b.material.uniforms.uK.value = 0.45 * f; hl.material.opacity = 0.6 + 0.4 * f; });
+    const sp = new THREE.SpotLight(0xfff0d0, 320, 30, 0.26, 0.6, 1.5); sp.position.set(0, 0.06, 0.2); sp.target.position.set(0, 0.9, 10); g.add(sp, sp.target);
+    const b = lightCone({ length: 12, radius: 1.5, apex: 0.03, color: 0xfff0d8, intensity: 0.45, dust: 0.7 }); b.rotation.x = -Math.PI / 2 + 0.07; b.position.set(0, 0.05, 0.2); g.add(b); ups.push((t) => { const f = flicker(t, { seed: 21, rate: 6, depth: 0.12, drop: 0.03, dropRate: 2, dropLen: 0.3 }); sp.intensity = 320 * f; b.userData.update(t); b.material.uniforms.uK.value = 0.45 * f; hl.material.opacity = 0.6 + 0.4 * f; });
     root.userData.flashlight = g.position.clone(); }
   // eyes deep in the trees (two faint amber points, a slow blink)
   if (eyes) { const z = -38, x = TRAILX(z) + 4.5, ey = new THREE.Group(); ey.position.set(x, H(x, z) + 1.35, z); root.add(ey); const em = new THREE.MeshBasicMaterial({ color: new THREE.Color(0xffb040).multiplyScalar(3), toneMapped: false, fog: false });

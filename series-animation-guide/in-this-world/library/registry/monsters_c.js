@@ -2,9 +2,11 @@
 import * as THREE from 'three';
 import { surface, lightCone, fogCards, halo, NIGHT, GRADE } from '../shaders.js';
 import { makeR6, R6_PRESETS, R6_POSES } from '../people/r6.js';
-import { rng } from '/lib/util.js';
+import { rng, clamp } from '/lib/util.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { makeColossus, COLOSSUS_POSES } from '../monsters/colossus.js';
 import { makeCollector, COLLECTOR_POSES } from '../monsters/collector.js';
+import { makeScarecrow, SCARECROW_POSES } from '../monsters/scarecrow.js';
 
 export const ITEMS = [];
 
@@ -84,5 +86,41 @@ ITEMS.push({ id: 'monsters_c_collector_climb', cat: 'monsters_c', title: 'The Co
     return { obj: g, cam: { pos: [-3.2, 3.2, -8.8], target: [0, 4.6, 0.5], fov: 46 }, update: colUpd(c, env, COLLECTOR_POSES.climbWall) }; } });
 ITEMS.push({ id: 'monsters_c_collector_snatch', cat: 'monsters_c', title: 'The Collector, snatch', note: 'lunge and grab', stage: ALLEY, post: POST_S,
   build() { const { g, c, env } = collectorScene(); return { obj: g, cam: { pos: [6.5, 1.2, 9], target: [0, 2.2, 1.2], fov: 40 }, update: colUpd(c, env, COLLECTOR_POSES.snatch) }; } });
+
+// =====================================================================  THE SCARECROW KING
+const FIELD = { ...NIGHT.moon, keyI: 2.2, hemiI: 0.7, fillI: 0.7, rimI: 2.4, env: 0.3, groundR: 200, fog: [0x1a2030, 18, 120], shadow: { extent: 16, size: 2048 } };
+const POST_F = { ...GRADE.moon, vignette: 0.5, grain: 0.05 };
+// corn: instanced stalks (one tapered stem + crossed leaf cards), rows with a gap where the monster stands
+function cornfield(g, { radius = 26, gap = 2.6, seed = 5, lane = null } = {}) {
+  const r = rng(seed), geos = [];
+  const stem = new THREE.CylinderGeometry(0.018, 0.035, 2.5, 5); stem.translate(0, 1.25, 0); geos.push(stem);
+  for (let i = 0; i < 7; i++) { const lf = new THREE.PlaneGeometry(0.12, 0.95, 1, 3), p = lf.attributes.position; for (let k = 0; k < p.count; k++) { const y = p.getY(k) + 0.475; p.setZ(k, -0.35 * (y / 0.95) ** 2 * 0.95); p.setY(k, y); p.setX(k, p.getX(k) * (1.5 - 1.4 * y / 0.95)); }
+    lf.rotateX(0.55 + r() * 0.3); lf.translate(0, 0.35 + i * 0.28, 0.02); lf.rotateY(i * 2.4); geos.push(lf); }
+  const geo = mergeGeometries(geos.map((q) => q.toNonIndexed()));
+  const m = new THREE.MeshStandardMaterial({ color: 0x8a8a52, roughness: 0.9, side: THREE.DoubleSide });
+  const spots = []; for (let x = -radius; x <= radius; x += 0.78) for (let z = -radius; z <= radius; z += 0.62) { const px = x + (r() - 0.5) * 0.3, pz = z + (r() - 0.5) * 0.3, d = Math.hypot(px, pz); if (d > radius || d < gap) continue; if (lane) { const [lx, lz] = lane, t = clamp((px * lx + pz * lz) / (lx * lx + lz * lz), 0, 1.05), dd = Math.hypot(px - lx * t, pz - lz * t); if (dd < 2.2 + t * 2.5) continue; } spots.push([px, pz]); }
+  const im = new THREE.InstancedMesh(geo, m, spots.length), M4 = new THREE.Matrix4(), q = new THREE.Quaternion(), col = new THREE.Color();
+  spots.forEach(([x, z], i) => { const sc = 0.85 + r() * 0.4; q.setFromEuler(new THREE.Euler((r() - 0.5) * 0.12, r() * 6.28, (r() - 0.5) * 0.12)); M4.compose(new THREE.Vector3(x, 0, z), q, new THREE.Vector3(sc, sc * (0.85 + r() * 0.3), sc)); im.setMatrixAt(i, M4); col.setHSL(0.14 + r() * 0.04, 0.25 + r() * 0.2, 0.28 + r() * 0.16); im.setColorAt(i, col); });
+  im.receiveShadow = true; g.add(im);
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(200, 200), surface('asphalt', { repeat: [30, 30], color: 0x2a2418, dark: 0x0e0c08, normalScale: 0.4 })); ground.rotation.x = -Math.PI / 2; ground.position.y = 0.01; ground.receiveShadow = true; g.add(ground);
+  const fog = fogCards({ count: 22, area: [60, 50], y: [0.4, 2.2], size: 16, opacity: 0.16, seed: 4, color: 0x8090a8 }); g.add(fog); return { fog };
+}
+const scarecrowScene = (opts = {}, lane = null) => { const g = new THREE.Group(), env = cornfield(g, { lane }), k = makeScarecrow({ seed: 13, ...opts }); g.add(k.root);
+  const pl = new THREE.PointLight(0x7a92c8, 260, 46, 2); pl.position.set(-9, 7, 13); g.add(pl); return { g, k, env }; };
+const skUpd = (k, env, poseFn) => (t, cam) => { k.pose(poseFn(t)); k.update(t); env.fog.userData.update(t, cam); };
+ITEMS.push({ id: 'monsters_c_scarecrow_hero', cat: 'monsters_c', title: 'The Scarecrow King', note: 'makeScarecrow() ~6.4 m burlap giant, sickle crown and fingers, crows in the chest, loom pose in the cornfield', stage: FIELD, post: POST_F,
+  build() { const { g, k, env } = scarecrowScene({}, [-5.2, 12.4]); return { obj: g, cam: { pos: [-5.2, 1.0, 12.4], target: [0, 3.7, 0], fov: 44, keyDist: 14 }, update: skUpd(k, env, SCARECROW_POSES.loom) }; } });
+ITEMS.push({ id: 'monsters_c_scarecrow_scale', cat: 'monsters_c', title: 'The Scarecrow King, scale shot', note: 'R6 hero (1.95 m) standing in the corn before it', stage: FIELD, post: POST_F,
+  build() { const { g, k, env } = scarecrowScene({}, [-7, 11.5]); const h = hero(1.6, 6.2, Math.PI - 0.5, 'frozen'); g.add(h.root);
+    return { obj: g, cam: { pos: [-7, 1.1, 11.5], target: [0.6, 3.1, 2], fov: 50, keyDist: 14 }, update: skUpd(k, env, SCARECROW_POSES.idle) }; } });
+ITEMS.push({ id: 'monsters_c_scarecrow_face', cat: 'monsters_c', title: 'The Scarecrow King, face', note: 'burlap head, ember eyes, torn stitched mouth, crown of sickles', stage: FIELD, post: POST_F,
+  build() { const { g, k, env } = scarecrowScene(); return { obj: g, cam: { pos: [1.8, 5.2, 5.6], target: [0, 5.2, 0.4], fov: 32, keyDist: 6 }, update: skUpd(k, env, (t) => ({ ...SCARECROW_POSES.loom(t), lean: 0.22, hx: 0.05, jaw: 0.42 })) }; } });
+ITEMS.push({ id: 'monsters_c_scarecrow_reach', cat: 'monsters_c', title: 'The Scarecrow King, reach', note: 'sickle fingers reaching down at someone cowering in the corn', stage: FIELD, post: POST_F,
+  build() { const { g, k, env } = scarecrowScene({}, [-5.5, 11]); const v = hero(-0.2, 6.6, Math.PI - 0.15, 'cower'); g.add(v.root);
+    return { obj: g, cam: { pos: [-5.5, 1.3, 11], target: [-0.6, 3.0, 3.5], fov: 52, keyDist: 14 }, update: (t, cam) => { skUpd(k, env, SCARECROW_POSES.reach)(t, cam); k.root.updateMatrixWorld(true); console.warn('HAND', JSON.stringify(new THREE.Vector3().setFromMatrixPosition(k.parts.handR.matrixWorld)), JSON.stringify(new THREE.Vector3().setFromMatrixPosition(k.parts.head.matrixWorld))); } }; } });
+ITEMS.push({ id: 'monsters_c_scarecrow_crows', cat: 'monsters_c', title: 'The Scarecrow King, crows', note: 'rise pose: the mouth tears open and the crows burst out of the chest', stage: FIELD, post: POST_F,
+  build() { const { g, k, env } = scarecrowScene({}, [-5, 17]); return { obj: g, cam: { pos: [-5, 1.6, 17], target: [0, 5.2, 0], fov: 50, keyDist: 14 }, update: skUpd(k, env, SCARECROW_POSES.rise) }; } });
+ITEMS.push({ id: 'monsters_c_scarecrow_chest', cat: 'monsters_c', title: 'The Scarecrow King, chest', note: 'close on the ripped chest and the crows living in it', stage: FIELD, post: POST_F,
+  build() { const { g, k, env } = scarecrowScene(); return { obj: g, cam: { pos: [1.4, 3.3, 4.2], target: [0, 3.5, 0.2], fov: 34, keyDist: 6 }, update: skUpd(k, env, (t) => ({ ...SCARECROW_POSES.idle(t), peek: 1 })) }; } });
 
 // (other monsters appended below)

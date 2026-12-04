@@ -147,7 +147,7 @@ const lanternScene = (stage, { dim = 0, face = 0, ext = 45, snowy = true, fogOn 
 ITEMS.push({ id: 'monsters_b_lantern_hero', cat: 'monsters_b', title: 'The Lantern (hero)', note: '20 m fur mountain, furnace-slit eyes the only light in the dark', stage: LANT, post: { ...GRADE.sodium, bloom: 1.1, vignette: 0.45 },
   build({ stage }) {
     const { g, ln, fog } = lanternScene(stage);
-    return { obj: g, cam: { pos: [20, 4.5, 58], target: [0, 10.5, 0], fov: 46, keyDist: 60 }, update: (t, cam) => { ln.pose(LANTERN_POSES.idle(t)); ln.update(t, cam); fog.userData.update(t, cam); } };
+    return { obj: g, cam: { pos: [17, 4, 46], target: [0, 10.5, 2], fov: 46, keyDist: 60 }, update: (t, cam) => { ln.pose(LANTERN_POSES.idle(t)); ln.update(t, cam); fog.userData.update(t, cam); } };
   } });
 ITEMS.push({ id: 'monsters_b_lantern_scale', cat: 'monsters_b', title: 'The Lantern (scale, with hero)', note: 'hero in the snow, lit by its eyes, throwing a long shadow', stage: LANT, post: { ...GRADE.sodium, bloom: 1.1, vignette: 0.45 },
   build({ stage }) {
