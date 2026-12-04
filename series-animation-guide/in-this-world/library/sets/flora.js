@@ -135,3 +135,87 @@ export function rock(r = 0.5, seed = 1, kind = 'mossStone') { const g = displace
 export function bush(r = 0.7, seed = 1, color = 0x16241a) {
   const g = new THREE.Group(), rr = rng(seed), mat = new THREE.MeshStandardMaterial({ color, roughness: 1 }); swayify(mat, 0.02, 1.2);
   for (let i = 0; i < 6; i++) { const s = r * (0.5 + rr() * 0.5); const m = new THREE.Mesh(displace(new THREE.IcosahedronGeometry(s, 2), s * 0.35, 3, seed + i), mat); m.position.set((rr() - 0.5) * r, s * 0.7 + rr() * r * 0.3, (rr() - 0.5) * r); m.castShadow = true; g.add(m); } return g; }
+
+// ================================================================== DAY vegetation (normal mood)
+// leaf cards: alpha-cut leaf-cluster sprite (vertex colours give the green / blossom tint)
+let _leafTex = null;
+function leafAtlas() {
+  if (_leafTex) return _leafTex;
+  const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'), r = rng(31);
+  for (let i = 0; i < 46; i++) { const x = 14 + r() * 100, y = 14 + r() * 100, a = r() * 6.28, L = 9 + r() * 8, k = 150 + r() * 105; g.save(); g.translate(x, y); g.rotate(a); g.fillStyle = `rgb(${k},${k},${k})`; g.beginPath(); g.ellipse(0, 0, L, L * 0.5, 0, 0, 6.2832); g.fill(); g.strokeStyle = 'rgba(40,40,40,0.55)'; g.lineWidth = 1; g.beginPath(); g.moveTo(-L, 0); g.lineTo(L, 0); g.stroke(); g.restore(); }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; _leafTex = t; return t;
+}
+const LEAF = { green: { lo: [0.05, 0.19, 0.04], hi: [0.30, 0.62, 0.12] }, fresh: { lo: [0.08, 0.26, 0.05], hi: [0.45, 0.78, 0.16] }, blossom: { lo: [0.62, 0.28, 0.38], hi: [1.0, 0.74, 0.82] }, autumn: { lo: [0.4, 0.12, 0.03], hi: [1.0, 0.55, 0.08] }, olive: { lo: [0.1, 0.16, 0.05], hi: [0.4, 0.5, 0.15] } };
+let _leafMat = null;
+// round-crowned leafy tree: bark trunk + forked limbs + lobes of leaf cards. kind: green | fresh | blossom | autumn | olive. h = total height (m)
+export function leafyTree({ h = 7, seed = 1, kind = 'green', crown = 1, lean = 0.06 } = {}) {
+  const r = rng(seed), g = new THREE.Group(), P = LEAF[kind] ?? LEAF.green, up = new THREE.Vector3(0, 1, 0), parts = [];
+  const seg = (a, b, r0, r1) => { const d = b.clone().sub(a), L = d.length(), cg = new THREE.CylinderGeometry(r1, r0, L, 7, 1, true), uv = cg.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setY(i, uv.getY(i) * L * 0.5);
+    cg.applyMatrix4(new THREE.Matrix4().compose(a.clone().addScaledVector(d, 0.5), new THREE.Quaternion().setFromUnitVectors(up, d.clone().normalize()), new THREE.Vector3(1, 1, 1))); parts.push(cg); };
+  const th = h * 0.42, top = new THREE.Vector3((r() - 0.5) * lean * h, th, (r() - 0.5) * lean * h);
+  seg(new THREE.Vector3(0, -0.1, 0), top, 0.2 * h / 7, 0.13 * h / 7);
+  for (let i = 0; i < 4; i++) { const a = i * 1.57 + r(); seg(new THREE.Vector3(Math.cos(a) * 0.35, 0.02, Math.sin(a) * 0.35), new THREE.Vector3(Math.cos(a) * 0.1, 0.45, Math.sin(a) * 0.1), 0.05 * h / 7, 0.09 * h / 7); }
+  const lobes = [], nl = 4 + Math.floor(r() * 2);
+  for (let i = 0; i < nl; i++) { const a = i / nl * TAU + r() * 0.6, rad = (0.22 + r() * 0.2) * h * crown, e = new THREE.Vector3(top.x + Math.cos(a) * rad, th + h * (0.2 + r() * 0.22), top.z + Math.sin(a) * rad); seg(top, e, 0.09 * h / 7, 0.045 * h / 7); lobes.push([e, h * (0.2 + r() * 0.07) * crown]); }
+  lobes.push([new THREE.Vector3(top.x, th + h * 0.42, top.z), h * 0.27 * crown]);
+  const trunkGeo = mergeGeometries(parts.map((q) => { const n = q.index ? q.toNonIndexed() : q; return n; }), false); trunkGeo.computeVertexNormals();
+  const trunk = new THREE.Mesh(trunkGeo, S('bark', { color: 0x6a5240, dark: 0x2a1e16, repeat: [1, 2], size: 128 })); trunk.castShadow = true; trunk.receiveShadow = true; g.add(trunk);
+  const pos = [], uv = [], col = [], idx = []; let n = 0; const per = 34;
+  for (const [c, R] of lobes) for (let i = 0; i < per; i++) {
+    const v = new THREE.Vector3(r() - 0.5, (r() - 0.5) * 0.8, r() - 0.5).normalize().multiplyScalar(R * (0.35 + 0.65 * Math.cbrt(r()))), p = c.clone().add(v), s = R * (0.62 + r() * 0.45), a = r() * TAU, tl = (r() - 0.5) * 1.2;
+    const k = Math.min(1, Math.max(0, (v.y / R + 1) * 0.5 * 0.6 + v.length() / R * 0.5 + (r() - 0.5) * 0.2)), tone = 0.8 + r() * 0.4, ca = Math.cos(a), sa = Math.sin(a);
+    for (const [ux, uy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { const lx = ux * s * 0.5, ly = uy * s * 0.5; pos.push(p.x + ca * lx - sa * ly * Math.sin(tl) * 0.0 + sa * 0 + (ca * lx), p.y + ly * Math.cos(tl), p.z + sa * lx + 0); uv.push(ux > 0 ? 1 : 0, uy > 0 ? 1 : 0); col.push(...[0, 1, 2].map((q) => (P.lo[q] + (P.hi[q] - P.lo[q]) * k) * tone)); }
+    // fix: build the card from two axes (horizontal dir and a tilted second axis) for proper orientation
+    const b = n * 4, ax = new THREE.Vector3(ca, 0, sa), ay = new THREE.Vector3(-sa * Math.sin(tl), Math.cos(tl), ca * Math.sin(tl)); let q = 0;
+    for (const [ux, uy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { const w = p.clone().addScaledVector(ax, ux * s * 0.5).addScaledVector(ay, uy * s * 0.5); pos[(b + q) * 3] = w.x; pos[(b + q) * 3 + 1] = w.y; pos[(b + q) * 3 + 2] = w.z; q++; }
+    idx.push(b, b + 1, b + 2, b, b + 2, b + 3); n++;
+  }
+  const cg = new THREE.BufferGeometry(); cg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); cg.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); cg.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); cg.setIndex(idx); cg.computeVertexNormals();
+  const nrm = cg.attributes.normal; { const pp = cg.attributes.position; for (let i = 0; i < nrm.count; i++) { const v = new THREE.Vector3(pp.getX(i) - top.x, pp.getY(i) - (th + h * 0.3), pp.getZ(i) - top.z).normalize(); nrm.setXYZ(i, v.x, v.y, v.z); } }   // crown-shaped normals: soft ball shading, not card shading
+  if (!_leafMat) _leafMat = swayify(new THREE.MeshStandardMaterial({ vertexColors: true, map: leafAtlas(), alphaTest: 0.5, side: THREE.DoubleSide, roughness: 0.85 }), 0.012, 8);
+  const crownM = new THREE.Mesh(cg, _leafMat); crownM.castShadow = true; crownM.receiveShadow = true; g.add(crownM);
+  g.userData.heightM = h; return g;
+}
+// flower patch: instanced stems + petal cups + centres (sway in the wind). area [x0,z0,x1,z1] at ground y; colors: hex list. base = y of the ground (for window boxes)
+export function flowers({ area = [-1, -1, 1, 1], count = 200, colors = [0xff5a6a, 0xffd23a, 0xffffff, 0xc070e8, 0xff9a3a], seed = 3, h = 0.32, y = 0, avoid = null, heightFn = null, spread = 1 } = {}) {
+  const r = rng(seed), [x0, z0, x1, z1] = area, pts = [];
+  for (let i = 0, t = 0; i < count && t < count * 8; t++) { const x = x0 + (x1 - x0) * r(), z = z0 + (z1 - z0) * r(); if (avoid && avoid(x, z)) continue; pts.push([x, z, h * (0.65 + r() * 0.7), r() * TAU, r()]); i++; }
+  const U = { value: 0 }, grp = new THREE.Group();
+  const sway = (m) => { m.onBeforeCompile = (sh) => { sh.uniforms.uT = U; sh.uniforms.uB = { value: y };
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform float uT, uB;').replace('#include <begin_vertex>', `#include <begin_vertex>
+      vec4 wq = instanceMatrix * vec4(position, 1.0); float hh = max(0.0, wq.y - uB) * 3.0; vec4 wo = instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0); float ph = wo.x * 0.9 + wo.z * 0.7;
+      transformed.x += (sin(uT * 1.9 + ph) * 0.5 + sin(uT * 0.8 + ph * 0.5) * 0.5) * 0.035 * hh * hh * 0.5; transformed.z += cos(uT * 1.5 + ph * 1.2) * 0.02 * hh * hh * 0.5;`); m.customProgramCacheKey = () => 'flsw'; return m; };
+  const stemG = new THREE.CylinderGeometry(0.004, 0.008, 1, 4, 3); stemG.translate(0, 0.5, 0);
+  const leafG = new THREE.PlaneGeometry(0.1, 0.05); leafG.rotateX(-0.5); leafG.translate(0.05, 0.25, 0);
+  const sm = new THREE.InstancedMesh(mergeGeometries([stemG, leafG].map((q) => { const t = q.index ? q.toNonIndexed() : q; if (t.attributes.uv) t.deleteAttribute('uv'); if (t.attributes.normal) t.deleteAttribute('normal'); return t; }), false), sway(new THREE.MeshStandardMaterial({ color: 0x3f8a2a, roughness: 0.8, side: THREE.DoubleSide })), pts.length);
+  const cupG = new THREE.ConeGeometry(0.055, 0.05, 8, 1, true); cupG.rotateX(Math.PI); const hm = new THREE.InstancedMesh(cupG, sway(new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.6, side: THREE.DoubleSide })), pts.length);
+  const cm = new THREE.InstancedMesh(new THREE.SphereGeometry(0.02, 6, 4), sway(new THREE.MeshStandardMaterial({ color: 0xf2c020, roughness: 0.6 })), pts.length);
+  const d = new THREE.Object3D(), c = new THREE.Color();
+  pts.forEach(([x, z, hh, a, q], i) => { const gy = (heightFn ? heightFn(x, z) : 0) + y; d.position.set(x, gy, z); d.rotation.set(0, a, 0); d.scale.set(1, hh, 1); d.updateMatrix(); sm.setMatrixAt(i, d.matrix);
+    d.position.set(x, gy + hh, z); d.rotation.set((r() - 0.5) * 0.4, a, (r() - 0.5) * 0.4); const sc = 0.8 + r() * 0.7; d.scale.set(sc, sc, sc); d.updateMatrix(); hm.setMatrixAt(i, d.matrix); hm.setColorAt(i, c.set(colors[Math.floor(q * colors.length) % colors.length]));
+    d.position.set(x, gy + hh + 0.012 * sc, z); d.updateMatrix(); cm.setMatrixAt(i, d.matrix); });
+  for (const m of [sm, hm, cm]) { m.frustumCulled = false; m.castShadow = false; m.receiveShadow = true; grp.add(m); }
+  grp.userData.update = (t) => { U.value = t; }; return grp;
+}
+// round flowering / clipped garden bush
+export function dayBush(rad = 0.7, seed = 1, kind = 'fresh', flowerColor = null) {
+  const g = new THREE.Group(), rr = rng(seed), P = LEAF[kind] ?? LEAF.fresh, mat = new THREE.MeshStandardMaterial({ vertexColors: true, map: leafAtlas(), alphaTest: 0.5, side: THREE.DoubleSide, roughness: 0.9 });
+  const pos = [], uv = [], col = [], idx = []; let n = 0;
+  for (let i = 0; i < 70; i++) { const v = new THREE.Vector3(rr() - 0.5, Math.abs(rr() - 0.15) * 0.8, rr() - 0.5).normalize().multiplyScalar(rad * (0.4 + 0.6 * rr())), s = rad * (0.55 + rr() * 0.4), a = rr() * TAU, tl = (rr() - 0.5) * 1.2, p = new THREE.Vector3(v.x, v.y * 0.9 + rad * 0.45, v.z);
+    const ax = new THREE.Vector3(Math.cos(a), 0, Math.sin(a)), ay = new THREE.Vector3(-Math.sin(a) * Math.sin(tl), Math.cos(tl), Math.cos(a) * Math.sin(tl)), k = Math.min(1, p.y / (rad * 1.1)), tone = 0.8 + rr() * 0.4;
+    for (const [ux, uy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { const w = p.clone().addScaledVector(ax, ux * s * 0.5).addScaledVector(ay, uy * s * 0.5); pos.push(w.x, w.y, w.z); uv.push(ux > 0 ? 1 : 0, uy > 0 ? 1 : 0); col.push(...[0, 1, 2].map((q) => (P.lo[q] + (P.hi[q] - P.lo[q]) * k) * tone)); }
+    const b = n * 4; idx.push(b, b + 1, b + 2, b, b + 2, b + 3); n++; }
+  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); geo.setIndex(idx); geo.computeVertexNormals();
+  const nr = geo.attributes.normal, pp = geo.attributes.position; for (let i = 0; i < nr.count; i++) { const v = new THREE.Vector3(pp.getX(i), pp.getY(i) - rad * 0.4, pp.getZ(i)).normalize(); nr.setXYZ(i, v.x, v.y, v.z); }
+  const m = new THREE.Mesh(geo, swayify(mat, 0.02, 1.2)); m.castShadow = true; m.receiveShadow = true; g.add(m);
+  if (flowerColor !== null) { const fm = new THREE.MeshStandardMaterial({ color: flowerColor, roughness: 0.6 }); for (let i = 0; i < 26; i++) { const v = new THREE.Vector3(rr() - 0.5, Math.abs(rr() - 0.2) * 0.9, rr() - 0.5).normalize().multiplyScalar(rad * 0.95); const f = new THREE.Mesh(new THREE.SphereGeometry(rad * 0.07, 6, 5), fm); f.position.set(v.x, v.y * 0.9 + rad * 0.45, v.z); g.add(f); } }
+  return g;
+}
+// soft rolling hills for the far distance (smooth displaced domes, vertex-tinted green -> blue-grey haze). returns Group
+export function hills({ ring = 140, count = 14, seed = 5, color = 0x5f9a4a, far = 0x8aa8c0, hMin = 14, hMax = 34, arc = [0, Math.PI * 2], z0 = null } = {}) {
+  const r = rng(seed), g = new THREE.Group();
+  for (let i = 0; i < count; i++) { const a = arc[0] + (arc[1] - arc[0]) * (i + r() * 0.6) / count, d = ring * (0.85 + r() * 0.35), hh = hMin + (hMax - hMin) * r(), w = 55 + r() * 45;
+    const geo = new THREE.SphereGeometry(1, 24, 14, 0, TAU, 0, Math.PI / 2); displace(geo, 0.05, 2.2, seed + i);
+    const f = Math.min(1, Math.max(0, (d - 90) / 120)), c = new THREE.Color(color).lerp(new THREE.Color(far), f * 0.7), m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: c, roughness: 1 })); m.scale.set(w, hh, w * 0.8); m.position.set(Math.cos(a) * d, -2, Math.sin(a) * d); m.rotation.y = r() * 3; g.add(m); }
+  return g;
+}

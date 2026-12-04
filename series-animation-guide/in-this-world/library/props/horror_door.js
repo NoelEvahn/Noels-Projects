@@ -165,7 +165,7 @@ export function shoe(o = {}) {
   const D = { sneaker: [0.30, 0.108, 0.092, 0.05], boot: [0.32, 0.118, 0.25, 0.062], flat: [0.245, 0.088, 0.042, 0.034], child: [0.18, 0.07, 0.06, 0.034] }[kind];
   const L = D[0] * k, Wd = D[1] * k, Hh = D[2] * k, Ht = D[3] * k, soleH = (kind === 'flat' ? 0.013 : kind === 'child' ? 0.014 : 0.022) * k;
   const upM = mat(color, { rough: kind === 'boot' ? 0.85 : 0.6 }), soleM = mat(sole, { rough: 0.8 }), trimM = mat(shade(color, 0.62), { rough: 0.8 });
-  const holeM = mat(shade(color, 0.12), { rough: 1 }), laceM = mat(lace, { rough: 0.8 }), tongueM = mat(shade(color, 1.08), { rough: 0.85 }), treadM = mat(shade(sole, 0.35), { rough: 1 });
+  const holeM = mat(shade(color, 0.12), { rough: 1 }), laceM = mat(shade(lace, 0.78), { rough: 0.8 }), tongueM = mat(shade(color, 1.08), { rough: 0.85 }), treadM = mat(shade(sole, 0.35), { rough: 1 });
   const accM = mat(accent ?? shade(color, 0.55), { rough: 0.6 });
   const part = (w, h, d, rad, m, x, y, z, rot) => { const mm = add(g, rbox(w, h, d, Math.min(rad, w / 2.2, h / 2.2, d / 2.2)), m, [x, y, z], rot); mm.castShadow = mm.receiveShadow = true; return mm; };
   // sole slab (contrasting, slightly wider), tread ridges under it, heel step, toe bumper
@@ -194,7 +194,7 @@ export function shoe(o = {}) {
     const zA = hz1 + 0.015 * k, zB = L * 0.15, yA = top - 0.004 * k, yB = soleH + Ht * 1.12 - 0.002 * k, ang = Math.atan2(yA - yB, zB - zA), rows = kind === 'boot' ? 2 : kind === 'child' ? 3 : 4;
     const bn = kind === 'boot' ? 0 : 1;
     for (let i = 0; i < rows; i++) { const t = (i + 0.5) / rows, z = zA + (zB - zA) * t, y = yA + (yB - yA) * t + 0.006 * k;
-      for (const sd of [-1, 1]) part(0.007 * k, 0.005 * k, Wd * 0.62, 0.0015, laceM, 0, y, z, [ang, sd * 0.6, 0]).rotation.order = 'YXZ'; }
+      for (const sd of [-1, 1]) part(Wd * 0.5, 0.004 * k, 0.008 * k, 0.0015, laceM, 0, y, z, [ang, sd * 0.55, 0]); }
     if (!untied) { const t = 0.0, z = zA - 0.002 * k, y = yA + 0.014 * k; for (const sd of [-1, 1]) part(0.045 * k, 0.008 * k, 0.014 * k, 0.003, laceM, sd * 0.026 * k, y, z, [0, sd * 0.5, 0]); }
     else { part(0.011 * k, 0.005 * k, 0.15 * k, 0.002, laceM, 0.05 * k, 0.006 * k, L * 0.42, [0, -0.2, 0]); part(0.011 * k, 0.005 * k, 0.09 * k, 0.002, laceM, -0.05 * k, 0.006 * k, L * 0.36, [0, 0.3, 0]); }
   } else {

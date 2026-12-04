@@ -152,7 +152,7 @@ function mirrorSet({ glassOn = true, hole = false } = {}) {
   for (const y of [0.1, FH]) { const bar = new THREE.Mesh(new THREE.BoxGeometry(FW, T, 0.14), frameM); bar.position.set(0, y + 0.05, 0); bar.castShadow = true; g.add(bar); }
   const trim = new THREE.Mesh(new THREE.BoxGeometry(FW - 2 * T + 0.02, 0.02, 0.16), brass); trim.position.set(0, FH - T / 2 + 0.05, 0); g.add(trim);
   if (glassOn) {
-    const pane = new THREE.Mesh(new THREE.PlaneGeometry(FW - 2 * T, FH - T - 0.1), new THREE.MeshPhysicalMaterial({ map: crackTex(21, 2, 0.4), transparent: true, depthWrite: false, roughness: 0.04, metalness: 0.0, clearcoat: 1, color: 0x90a8c8, emissive: 0xa8c4ee, emissiveIntensity: 0.55, opacity: 0.8 }));
+    const pane = new THREE.Mesh(new THREE.PlaneGeometry(FW - 2 * T, FH - T - 0.1), new THREE.MeshPhysicalMaterial({ map: crackTex(21, 2, 0.4), transparent: true, depthWrite: false, roughness: 0.04, metalness: 0.0, clearcoat: 1, color: 0x90a8c8, emissive: 0xa8c4ee, emissiveIntensity: 0.3, opacity: 0.62 }));
     pane.position.set(0, (FH + 0.1) / 2 + 0.05, 0.002); pane.renderOrder = 5; g.add(pane);
     // a second layer of cracks, mirrored and offset, so the glass looks fractured through
     const pane2 = pane.clone(); pane2.material = pane.material.clone(); pane2.material.map = crackTex(22, 1, 0.4); pane2.material.opacity = 0.55; pane2.position.z = -0.002; pane2.scale.x = -1; g.add(pane2);
@@ -179,7 +179,7 @@ function refScene({ ref = {}, refPoseFn, followFn, hero = true, heroPoseFn, came
   const mk = (id, title, note, o) => ITEMS.push({ id, cat: 'monsters_a', title, note, ...refScene(o) });
   mk('monsters_a_reflection_hero', 'The Reflection: hero shot', 'he reaches for the glass; his reflection does not move', { refPoseFn: (t) => REFLECTION_POSES.still(t), heroPoseFn: (t) => ({ ...R6_POSES.reach(t), head: [0.05, 0, 0] }), camera: { pos: [1.9, 1.5, 5.0], target: [-0.2, 1.4, -0.6], fov: 42 } });
   mk('monsters_a_reflection_lag', 'The Reflection: one second late', 'follow(heroPose, 1): the mirror copy lags the real hero by one second', { followFn: (t) => ({ ...R6_POSES.listenAtDoor(t), head: [0.05, 0.3 * Math.sin(t * 1.3), 0] }), heroPoseFn: (t) => ({ ...R6_POSES.listenAtDoor(t), head: [0.05, 0.3 * Math.sin(t * 1.3), 0] }), camera: { pos: [1.9, 1.5, 5.0], target: [-0.2, 1.4, -0.6], fov: 42 } });
-  mk('monsters_a_reflection_reach', 'The Reflection: reach', 'reach(t): one arm straight out through the cracked glass, palm to the viewer', { hero: false, glassOn: true, refPos: [0, 0.35], refPoseFn: (t) => REFLECTION_POSES.reach(1.5 + 0.1 * Math.sin(t)), camera: { pos: [0.5, 1.4, 4.0], target: [0, 1.35, 0], fov: 42 } });
+  mk('monsters_a_reflection_reach', 'The Reflection: reach', 'reach(t): one arm straight out through the cracked glass, palm to the viewer', { hero: false, glassOn: true, refPos: [0, 0.35], keyK: 28, refPoseFn: (t) => REFLECTION_POSES.reach(1.5 + 0.1 * Math.sin(t)), camera: { pos: [0.5, 1.4, 4.0], target: [0, 1.35, 0], fov: 42 } });
   ITEMS.push({ id: 'monsters_a_reflection_scale', cat: 'monsters_a', title: 'The Reflection: scale shot with the hero', note: 'still next to makeR6(R6_PRESETS.hero), no glass between them',
     stage: refStage, post: refPost,
     build() {
