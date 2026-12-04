@@ -324,8 +324,21 @@ export const NIGHT = {
   dawn: { sky: ['#4a5a70', '#c8b8a8', '#8a8c98'], fog: [0x9a9aa4, 10, 70], key: 0xffd8b0, keyI: 1.3, hemiI: 0.6, hemiSky: 0xb0b8d0, hemiGround: 0x403830, fillC: 0x8090b0, fillI: 0.4, rimC: 0xffe0c0, rimI: 0.8, ground: 0x3a3a3c, env: 0.25 },
   interior: { sky: ['#050506', '#0c0b0a'], fog: [0x0a0908, 4, 22], key: 0xffc890, keyI: 0.7, hemiI: 0.15, hemiSky: 0x605040, hemiGround: 0x0a0806, fillC: 0x2a3550, fillI: 0.25, rimC: 0x8090c0, rimI: 0.7, ground: null, env: 0.06 },
 };
+// Daytime / lively presets (same fields as NIGHT): for the normal, non-horror versions of sets and props.
+export const DAY = {
+  sunny: { sky: ['#4f8fd8', '#9cc6ee', '#e4eef6'], fog: [0xc6d8ea, 40, 260], key: 0xfff1d6, keyI: 2.6, hemiI: 1.1, hemiSky: 0xbcd8ff, hemiGround: 0x6a5a40, fillC: 0xa8c4ff, fillI: 0.5, rimC: 0xfff0d0, rimI: 0.6, ground: 0x6b8a4a, env: 0.6, keyPos: [8, 14, 6] },
+  golden: { sky: ['#5a7cc0', '#f0b878', '#ffe0b0'], fog: [0xf0c898, 30, 200], key: 0xffc888, keyI: 2.4, hemiI: 0.9, hemiSky: 0xffd8b0, hemiGround: 0x5a4030, fillC: 0x8098d0, fillI: 0.45, rimC: 0xffd090, rimI: 1.0, ground: 0x7a7040, env: 0.5, keyPos: [-12, 6, -4] },
+  snow: { sky: ['#6aa0e0', '#b8d6f2', '#f2f6fa'], fog: [0xe4eef8, 30, 220], key: 0xfff6ea, keyI: 2.4, hemiI: 1.3, hemiSky: 0xd0e4ff, hemiGround: 0xb8c4d0, fillC: 0xb0c8f0, fillI: 0.6, rimC: 0xffffff, rimI: 0.5, ground: 0xe8eef4, env: 0.7, keyPos: [6, 12, 8] },
+  overcast: { sky: ['#8a96a4', '#b4bcc4', '#d0d4d8'], fog: [0xb8bec6, 20, 160], key: 0xf0f0f0, keyI: 1.4, hemiI: 1.2, hemiSky: 0xd0d8e0, hemiGround: 0x5a5a50, fillC: 0xc0c8d0, fillI: 0.5, rimC: 0xffffff, rimI: 0.3, ground: 0x606a50, env: 0.45 },
+  interior: { sky: ['#e8e0d4', '#f6efe4'], fog: [0xf0e6d8, 14, 60], key: 0xfff0dc, keyI: 1.8, hemiI: 1.0, hemiSky: 0xfff6ea, hemiGround: 0x8a7a66, fillC: 0xd8e4ff, fillI: 0.6, rimC: 0xfff4e0, rimI: 0.4, ground: null, env: 0.5 },
+};
 // default post grades per mood (item.post)
 export const GRADE = {
+  sunny: { tint: [1.02, 1.0, 0.97], saturation: 1.08, contrast: 1.04, bloom: 0.35, vignette: 0.15, grain: 0.02 },
+  golden: { tint: [1.08, 0.99, 0.9], saturation: 1.05, contrast: 1.05, bloom: 0.5, vignette: 0.2, grain: 0.02 },
+  snow: { tint: [0.98, 1.0, 1.04], saturation: 1.0, contrast: 1.03, bloom: 0.4, vignette: 0.15, grain: 0.02 },
+  overcast: { tint: [1.0, 1.0, 1.01], saturation: 0.9, contrast: 1.0, bloom: 0.25, vignette: 0.2, grain: 0.02 },
+  interiorDay: { tint: [1.04, 1.0, 0.95], saturation: 1.02, contrast: 1.03, bloom: 0.4, vignette: 0.2, grain: 0.02 },
   moon: { tint: [0.9, 0.97, 1.12], saturation: 0.8, contrast: 1.12, lift: [0.0, 0.006, 0.018], bloom: 0.9 },
   sodium: { tint: [1.12, 0.98, 0.84], saturation: 0.85, contrast: 1.1, bloom: 0.9 },
   red: { tint: [1.2, 0.85, 0.82], saturation: 0.9, contrast: 1.15, bloom: 1.0 },

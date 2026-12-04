@@ -13,6 +13,8 @@ This replaces the previous handoff. Read with `BUILDER_RULES.md`, `../STORIES.md
 - **Git:** commit and push straight to `main`. No branches, no worktrees.
 - **Builders:** Sonnet 5.5 High, one area each, own files only (BUILDER_RULES.md).
 - **Usage limit:** follow the user's own instructions.
+- **Lively versions too (user, 2026-12-04):** houses, towns and places should not only be dark and dilapidated. Keep every horror version, and add a **normal version**: bright, lively, well-kept, lived-in (daytime, warm colours, clean paint, flowers, curtains, lit windows, people's things). Mostly **small towns and villages**, plus nature such as **mountains**, so the library serves many genres. Build it as an option on the same builder (`mood: 'normal' | 'horror'`, default stays horror) rather than a second copy. Day lighting: `DAY.sunny / golden / snow / overcast / interior` stages and `GRADE.sunny / golden / snow / overcast / interiorDay` in `shaders.js`.
+- **Episode 2 is story 10, "Feeding the Gods"** (the icy mountain town that feeds ice to the gods; see STORIES.md), after Episode 1.
 
 ## Where things stand
 - **Done (step 1):** `people/r6.js`, the R6 rig + new cast (12 day presets, 6 night variants), `R6_FACES` (8, classic + anime styles, incl. `wrongSmile`), `R6_POSES` (10), `act(name, t)`. Core sheets: `core_r6_lineup` (wide frame = 2 rows of 6), `core_r6_night`, `core_r6_poses`, `core_r6_poses_fear`, `core_r6_faces`; `core_fur_moon` uses the R6 hero. No file imports `/lib/character.js` any more (grep is clean).
@@ -201,6 +203,11 @@ R6 poses used: frozen, idle, listenAtDoor (hero preset). Animates: clock hands +
 - living_tv: sofa back fills the lower half of the frame. Reframe (INTERIOR_CAMS living_tv in house.js).
 - bedroom: foreground chair blocks the frame and the room reads flat. Move cam/chair, add depth lighting (INTERIOR_CAMS bedroom in house.js).
 - hall: giant cropped lampshade top-left. Move camera and/or pendant (INTERIOR_CAMS hall / hall pendant in house.js).
+
+### New work for the lively versions and Episode 2 (added 2026-12-04, after each builder's fix list)
+- **B (after Lantern + index):** new pack `ice` (`registry/ice.js`, already listed in `registry.js` PACKS; files `sets/mountains.js`, `sets/ice_town.js`, `index/ice.md`, `screenshots/ice_*.jpg`). Build: snowy mountain range + peaks (rock, snow, pines, valley; reusable for any genre, day and night); the sunny icy mountain-top village (lively: timber houses, smoking chimneys, banners, ice-digging pits with R6 diggers, collectors' ball-shaping benches, droppers at the sacred drop hole/shrine); the steam sea round the peak hiding the world; the bunker hatch, and the machinery hall (ice balls rolling on a conveyor, crusher/compressor, glowing heat mat, steam pipes and vents, a jam point); the clear view of a beautiful world below once the steam lifts. `mood` normal/horror where it makes sense (sky going dark).
+- **D (after the props fix list):** a **normal version** of the house props (door, coat hooks, photo wall, calendar/clock, phone, flashlight, candles, mirror, knife block, tap, drawing, shoes): clean, bright, lived-in, `mood: 'normal'`; register `people_*_day` ids, lit with `DAY.interior`/`GRADE.interiorDay`.
+- **E (after its fix list):** a **normal version** of the house rooms (hall, living room, kitchen, bedroom, up hall, stairs) and of the town street / plaza / clock square: sunny, lively, tidy, flowers, curtains, colourful doors, R6 townsfolk; plus a small **village** set (cottages, lane, well, market stalls, fences, fields). `mood` option on the existing builders; `sets_*_day` ids.
 
 ## Step 3: orchestrator review (unchanged)
 - After each finished asset: look at its screenshots, send the user one per finished monster or set, check `grep -rn "character.js\|makeCharacter" --include=*.js .` returns nothing, and commit + push to `main`.

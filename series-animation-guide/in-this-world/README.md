@@ -1,6 +1,6 @@
 # In This World
 
-Dark "In this town…" horror shorts (9:16, ~2 min, WORLD format in `../MASTER_PROMPT.md`): one rule, the hero (a teen) and the people he loves living with it, a twist that lands hard. Nothing goofy. Violence is never shown directly: shadows, sounds, cutaways, what's left behind.
+Dark "In this town…" horror shorts (9:16, ~2 min, WORLD format in `../MASTER_PROMPT.md`): one rule, the hero (a teen) and the people he loves living with it, a twist that lands hard. Nothing goofy. Sets and props also come in a normal, lively daytime version (`mood: 'normal'`) for other genres. Violence is never shown directly: shadows, sounds, cutaways, what's left behind.
 
 | Path | What |
 |---|---|
