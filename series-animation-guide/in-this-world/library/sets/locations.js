@@ -41,7 +41,7 @@ export const PLAZA_CAMS = {
   wide: { pos: [-4.5, 1.7, 19.5], target: [0, 2.8, -1], fov: 62, keyDist: 26 },
   cage_low: { pos: [5.6, 0.85, 6.4], target: [0, 1.5, 0], fov: 58, keyDist: 20 },
   cage_top: { pos: [-1.5, 6.5, 9.5], target: [0, 0, 0], fov: 58, keyDist: 24 },
-  lottery: { pos: [2.6, 1.4, 9.8], target: [6.6, 0.95, 5.2], fov: 54, keyDist: 20 },
+  lottery: { pos: [3.6, 1.25, 8.4], target: [6.5, 0.95, 5.3], fov: 54, keyDist: 20 },
   scale: { pos: [-4.2, 1.5, 8.2], target: [0.3, 1.1, 0.4], fov: 56, keyDist: 20 },
   town_hall: { pos: [0.5, 1.6, 8.5], target: [0, 4.2, -24], fov: 58, keyDist: 30 },
 };
@@ -82,12 +82,12 @@ export function buildPlaza(o = {}) {
     const target = new THREE.Vector3(0, 0.4, 0), from = new THREE.Vector3(x, H + 0.25, z), dir = target.clone().sub(from).normalize();
     let sp = null, h = null, bm = null;
     if (mode !== 'dead') {
-      sp = new THREE.SpotLight(0xfff0d8, 240, 42, 0.42, 0.7, 1.5); sp.position.copy(from).addScaledVector(dir, 0.6); sp.target.position.copy(target); root.add(sp, sp.target);
+      sp = new THREE.SpotLight(0xfff0d8, 420, 46, 0.62, 0.8, 1.5); sp.position.copy(from).addScaledVector(dir, 0.6); sp.target.position.copy(target); root.add(sp, sp.target);
       h = halo(0xfff0d0, 3.4, 1.0); h.position.set(0, 0, 0.35); head.add(h);
       bm = beam(root, ups, from.clone().addScaledVector(dir, 0.5).toArray(), dir.toArray(), { length: from.distanceTo(target) + 1, radius: 3.4, k: 0.2, color: 0xfff0dc });
     }
     ups.push((t) => { const f = mode === 'flicker' ? flicker(t, { seed: 7, rate: 9, depth: 0.35, drop: 0.2, dropRate: 4, dropLen: 0.5 }) : mode === 'dead' ? 0 : flicker(t, { seed: ang * 3, rate: 3, depth: 0.04 });
-      lampM.emissiveIntensity = 3.2 * f; if (sp) sp.intensity = 240 * f; if (h) h.material.opacity = 0.4 + 0.6 * f; if (bm) bm.c.material.uniforms.uK.value = 0.2 * f; });
+      lampM.emissiveIntensity = 3.2 * f; if (sp) sp.intensity = 420 * f; if (h) h.material.opacity = 0.4 + 0.6 * f; if (bm) bm.c.material.uniforms.uK.value = 0.2 * f; });
     return g;
   };
   flood(Math.PI * 0.25, 12.5, 'on'); flood(Math.PI * 0.75, 12.5, 'flicker'); flood(Math.PI * 1.25, 12.5, 'on'); flood(Math.PI * 1.75, 12.5, 'dead');
@@ -112,7 +112,7 @@ export function buildPlaza(o = {}) {
   for (const [ang, sd] of [[Math.PI * 0.5 + 0.55, 31], [Math.PI * 1.5, 33], [0.35, 35], [Math.PI - 0.5, 37]]) { const l = sodiumLamp({ h: 5.2, arm: 1.2, dir: ang + Math.PI, seed: sd, light: sd === 31 ? 38 : 0, radius: 3 }); l.position.set(Math.cos(ang) * 16.3, 0, Math.sin(ang) * 16.3); l.rotation.y = 0; root.add(l); l.userData.seed = sd; }
   const fogs = fogCards({ count: 20, area: [60, 60], y: [0.2, 1.4], size: 10, opacity: 0.14, color: 0x5a6d90, speed: 0.25, seed: 3 }); root.add(fogs); ups.push((t, cam) => fogs.userData.update(t, cam));
   addFigures(root, ups, figures);
-  return finish({ root, ups, anchors: { cage: { pos: [0, 0.65, 0], radius: 2.55, note: 'octagonal dais top y=0.65, iron anchor ring at the centre, 8 chain eyes on a 2.55 m radius' }, lotteryTable: [6.4, 0.8, 5.4], floodlights: 4 }, cams: PLAZA_CAMS });
+  return finish({ root, ups, anchors: { cage: { pos: [0, 0.65, 0], radius: 2.55, note: 'octagonal dais top y=0.65, iron anchor ring at the centre, 8 chain eyes on a 2.55 m radius' }, lotteryTable: [6.4, 0.8, 5.4], floodlights: 4 }, cams: PLAZA_CAMS, stage: { ...STAGE_OPEN, hemiI: 1.0, fillI: 0.4, keyI: 3.0 } });
 }
 
 // ================================================================== CLOCK TOWER SQUARE

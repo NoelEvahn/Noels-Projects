@@ -21,14 +21,14 @@ for (const c of Object.keys(EXTERIOR_CAMS)) add('sets_house_' + c, 'Hero house e
 
 // ---- open-air locations (sets/locations.js, sets/wilds.js): the stage and post come from the built set
 function addLoc(id, title, note, mk, cam, opts = {}) {
-  ITEMS.push({ id, cat: 'sets', title, note, stage: opts.stage ?? STAGE_OPEN, post: opts.post ?? POST_OPEN, build(ctx) {
+  ITEMS.push({ id, cat: 'sets', title, note, stage: opts.stage ?? (id.startsWith('sets_plaza') ? { ...STAGE_OPEN, hemiI: 1.0, fillI: 0.4, keyI: 3.0 } : STAGE_OPEN), post: opts.post ?? POST_OPEN, build(ctx) {
     const s = mk(); if (s.applyStage && ctx.stage) s.applyStage(ctx.stage); return { obj: s.obj, cam: s.cams[cam], update: (t, camera) => s.update(t, camera), post: s.post };
   } });
 }
 const HERO_AT = (x, z, ry, act = 'frozen') => [{ preset: 'hero', pos: [x, 0, z], ry, act }];
 addLoc('sets_plaza_wide', 'Plaza: wide', 'cobbled plaza, cage dais, floodlights, town hall', () => buildPlaza(), 'wide');
 addLoc('sets_plaza_cage', 'Plaza: the cage anchor', 'octagonal dais with iron ring and chains, low angle', () => buildPlaza(), 'cage_low');
-addLoc('sets_plaza_scale', 'Plaza: scale (R6 hero)', 'R6 hero beside the dais', () => buildPlaza({ figures: HERO_AT(1.7, 1.5, 0.9, 'frozen').map((f) => ({ ...f, pos: [1.7, 0.65, 1.5] })) }), 'scale');
+addLoc('sets_plaza_scale', 'Plaza: scale (R6 hero)', 'R6 hero beside the dais', () => buildPlaza({ figures: HERO_AT(1.7, 1.5, -0.7, 'frozen').map((f) => ({ ...f, pos: [1.7, 0.65, 1.5] })) }), 'scale');
 addLoc('sets_plaza_lottery', 'Plaza: lottery table', 'black box, paper slips, lantern', () => buildPlaza(), 'lottery');
 addLoc('sets_plaza_hall', 'Plaza: town hall', 'toward the town hall across the cobbles', () => buildPlaza(), 'town_hall');
 addLoc('sets_tower_up', 'Clock tower square: looking up', 'brick tower, lit dial, belfry, spire', () => buildClockSquare(), 'up');

@@ -110,10 +110,10 @@ const grinScene = (posefn, { camera, victim, extra, lampX = -2.4, fogK = 0.3, ke
 {
   const mk = (id, title, note, posefn, o = {}) => ITEMS.push({ id, cat: 'monsters_a', title, note, ...grinScene(posefn, o) });
   mk('monsters_a_grinner_hero', 'The Grinner: hero shot', 'idle; night street, sodium lamp', (t) => GRINNER_POSES.idle(t), { camera: { pos: [1.2, 1.1, 8.0], target: [0, 1.5, 0], fov: 40 } });
-  mk('monsters_a_grinner_face', 'The Grinner: face', 'close-up of the wall of square teeth, slit eyes', (t) => ({ ...GRINNER_POSES.idle(t), lean: 0.5, hx: 0.05 }), { camera: { pos: [0.5, 2.6, 3.6], target: [0, 2.55, 0.9], fov: 28 }, keyPos: [-1.5, 3.2, 4.5], keyTarget: [0, 2.5, 0.9], keyK: 70 });
+  mk('monsters_a_grinner_face', 'The Grinner: face', 'close-up of the wall of square teeth, slit eyes', (t) => ({ ...GRINNER_POSES.idle(t), lean: 0.5, hx: 0.05 }), { camera: { pos: [0.4, 2.7, 5.4], target: [0, 2.45, 0.9], fov: 26 }, keyPos: [-1.5, 3.4, 5], keyTarget: [0, 2.4, 0.9], keyK: 90 });
   mk('monsters_a_grinner_grin', 'The Grinner: the grin', 'grin(t): head back, jaw hinged wide, then snaps shut', (t) => GRINNER_POSES.grin(t + 1.6), { camera: { pos: [1.5, 1.7, 6.5], target: [0, 2.2, 0], fov: 42 } });
   mk('monsters_a_grinner_reach', 'The Grinner: reach', 'right arm reaching toward the viewer', (t) => GRINNER_POSES.reach(1.5 + 0.15 * Math.sin(t)), { camera: { pos: [1.6, 1.5, 6.2], target: [-0.2, 1.7, 0.8], fov: 44 } });
   mk('monsters_a_grinner_walk', 'The Grinner: knuckle-walk', 'walk(t): heavy knuckle-walk, arms swing and drag', (t) => GRINNER_POSES.walk(t), { camera: { pos: [5.5, 1.5, 6.0], target: [0, 1.6, 0], fov: 42 } });
-  ITEMS.push({ id: 'monsters_a_grinner_scale', cat: 'monsters_a', title: 'The Grinner: scale shot with the hero', note: 'loom next to makeR6(R6_PRESETS.hero)', ...grinScene((t) => GRINNER_POSES.loom(t),
-    { camera: { pos: [0.6, 1.5, 9.5], target: [0.4, 1.7, 0.4], fov: 40 }, victim: (g) => { const h = heroR6(1.7, 1.9, 0.5); g.add(h.root); return (t) => h.pose({ ...R6_POSES.frozen(t), head: [-0.45, -0.7, 0] }); } }) });
+  ITEMS.push({ id: 'monsters_a_grinner_scale', cat: 'monsters_a', title: 'The Grinner: scale shot with the hero', note: 'idle next to makeR6(R6_PRESETS.hero)', ...grinScene((t) => GRINNER_POSES.idle(t),
+    { camera: { pos: [0.5, 1.3, 9.0], target: [0.6, 1.5, 0.4], fov: 40 }, victim: (g) => { const h = heroR6(1.75, 1.7, 0.45); g.add(h.root); return (t) => h.pose({ ...R6_POSES.frozen(t), head: [-0.35, -0.75, 0] }); } }) });
 }

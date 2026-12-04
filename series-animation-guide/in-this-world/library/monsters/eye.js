@@ -113,7 +113,7 @@ export function makeEye(opts = {}) {
     const g = displace(displace(mergeVertices(ico, 1e-4), 0.2, 1.5, 11 + i * 5), 0.05, 4.5, 31 + i), pp = g.attributes.position, nn = g.attributes.normal, col = new Float32Array(pp.count * 3);
     for (let k = 0; k < pp.count; k++) {          // triplanar vertex shading (no UV stretching): darker pockets, lit tops
       const x = pp.getX(k), y = pp.getY(k), z = pp.getZ(k), ax = Math.abs(nn.getX(k)), ay = Math.abs(nn.getY(k)), az = Math.abs(nn.getZ(k)), sm = ax + ay + az + 1e-6, sd = 7 + i;
-      const f = (fbm(y * 3 + sd, z * 3, sd, 4) * ax + fbm(x * 3 + sd, z * 3, sd + 2, 4) * ay + fbm(x * 3 + sd, y * 3, sd + 4, 4) * az) / sm, v = clamp(0.45 + f * 0.95 + 0.18 * y, 0.35, 1.15);
+      const f = (fbm(y * 3 + sd, z * 3, sd, 4) * ax + fbm(x * 3 + sd, z * 3, sd + 2, 4) * ay + fbm(x * 3 + sd, y * 3, sd + 4, 4) * az) / sm, v = clamp(0.62 + (f - 0.5) * 3.2 + 0.28 * y, 0.18, 1.25);
       col[k * 3] = v; col[k * 3 + 1] = v; col[k * 3 + 2] = v * 1.04;
     }
     g.setAttribute('color', new THREE.BufferAttribute(col, 3)); return g; });
@@ -127,7 +127,7 @@ export function makeEye(opts = {}) {
     const nL = low ? 22 : 44, rr = rng(seed * 3 + 1);
     for (let i = 0; i < nL; i++) {
       const u = (i + 0.5) / nL, lon = lerp(-lonMax, lonMax, u), e = Math.pow(Math.max(0, 1 - Math.pow(lon / lonMax, 2)), 0.85) * latOpen, row = i % 3 === 0 ? 1 : 0;
-      const lat = sign * (e + 0.03 + row * 0.2 + rr() * 0.06), R2 = Rl + 12 + row * 16, m = new THREE.Mesh(lumpGeos[i % 3], cloudMat);
+      const lat = sign * (e + 0.03 + row * 0.2 + rr() * 0.06), R2 = Rl + 12 + row * 16, m = new THREE.Mesh(lumpGeos[i % 3], lumpMatV);
       m.position.set(R2 * Math.cos(lat) * Math.sin(lon), R2 * Math.sin(lat), R2 * Math.cos(lat) * Math.cos(lon)); const s = (12 + rr() * 15) * (row ? 1.5 : 1); m.scale.set(s * (1 + rr() * 0.8), s * (0.7 + rr() * 0.5), s * (1 + rr() * 0.5)); m.rotation.set(rr() * 6, rr() * 6, rr() * 6); pivot.add(m);
     }
     // soft puffs to melt the seams and give the lid its wispy skirt
