@@ -193,7 +193,7 @@ export function buildIceVillage(opts = {}) {
 
   // ---- houses: a loose ring to the north and east, each facing the square
   const WALLS = [0xb8452e, 0x2f7f86, 0xd9a33a, 0x7a9a4a, 0xc2607a, 0x4a6ab0, 0xe0803a, 0x9a4a8a], TRIMS = [0xf4efe2, 0xf4efe2, 0x3a2e24];
-  const spots = [[-34, -30, 0], [-19, -37, 1], [-3, -40, 2], [14, -38, 3], [30, -27, 4], [36, -9, 5], [38, 8, 6], [31, 23, 7], [-42, -10, 3], [-44, 12, 5], [26, -39, 1], [-30, -42, 6], [22, 36, 2], [-48, 28, 4], [-14, 40, 0], [6, 42, 5]];
+  const spots = [[-34, -30, 0], [-19, -37, 1], [-3, -40, 2], [14, -38, 3], [30, -27, 4], [36, -9, 5], [38, 8, 6], [31, 23, 7], [-42, -10, 3], [-44, 12, 5], [26, -39, 1], [-30, -42, 6], [22, 36, 2], [-48, 28, 4]];
   const houses = [];
   spots.forEach(([x, z, k], i) => {
     const hs = makeHouse({ seed: i + 1, w: 6 + (i % 3), d: 5.2 + (i % 2) * 0.8, h: 3 + (i % 2) * 0.4, mood: o.mood, wall: WALLS[(i + k) % WALLS.length], trim: TRIMS[i % 3], shutter: WALLS[(i + 3 + k) % WALLS.length], smoke: !horror || i % 3 === 0 });
