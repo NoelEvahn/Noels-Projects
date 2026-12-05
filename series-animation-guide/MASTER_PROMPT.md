@@ -75,6 +75,7 @@ Not every episode is a doubling. The format sets the length, the structure and t
 Rules for every format:
 - Same hero, same family, same narrator voice and caption style.
 - **Catchphrases (bomboclat, la peace) are DOUBLING only,** unless the user names one for a REEL or WORLD episode. REEL and WORLD have no catchphrase lines, no OK-hand or mewing gag.
+- **WORLD scene transitions have two modes: CUTS (default) or ONE-TAKE (a continuous camera that travels between places, never cutting).** State the mode in the episode brief; details in `in-this-world/README.md` → "Scene transitions". The 2-3 s shot rule applies to CUTS mode.
 - **Gerald is DOUBLING only.** REEL and WORLD episodes have no Gerald, no Gerald roasts and no Gerald callback. No format ever has a Gerald HUD chip or Gerald text.
 - Same SFX library (`assets/sfx/`). Pick by category, not by habit.
 - Keep the mix, defect checklist and quality checks. The shot-length rule (2–3 s per shot) applies to DOUBLING and WORLD. A REEL can have shorter shots (min 1 s), but each shot still shows one clear thing.
