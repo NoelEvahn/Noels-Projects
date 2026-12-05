@@ -187,7 +187,8 @@ export function flowers({ area = [-1, -1, 1, 1], count = 200, colors = [0xff5a6a
       transformed.x += (sin(uT * 1.9 + ph) * 0.5 + sin(uT * 0.8 + ph * 0.5) * 0.5) * 0.035 * hh * hh * 0.5; transformed.z += cos(uT * 1.5 + ph * 1.2) * 0.02 * hh * hh * 0.5;`); }; m.customProgramCacheKey = () => 'flsw'; return m; };
   const stemG = new THREE.CylinderGeometry(0.004, 0.008, 1, 4, 3); stemG.translate(0, 0.5, 0);
   const leafG = new THREE.PlaneGeometry(0.1, 0.05); leafG.rotateX(-0.5); leafG.translate(0.05, 0.25, 0);
-  const sm = new THREE.InstancedMesh(mergeGeometries([stemG, leafG].map((q) => { const t = q.index ? q.toNonIndexed() : q; if (t.attributes.uv) t.deleteAttribute('uv'); if (t.attributes.normal) t.deleteAttribute('normal'); return t; }), false), sway(new THREE.MeshStandardMaterial({ color: 0x3f8a2a, roughness: 0.8, side: THREE.DoubleSide })), pts.length);
+  const stemM = mergeGeometries([stemG, leafG].map((q) => { const t = q.index ? q.toNonIndexed() : q; if (t.attributes.uv) t.deleteAttribute('uv'); if (t.attributes.normal) t.deleteAttribute('normal'); return t; }), false); stemM.computeVertexNormals();
+  const sm = new THREE.InstancedMesh(stemM, sway(new THREE.MeshStandardMaterial({ color: 0x3f8a2a, roughness: 0.8, side: THREE.DoubleSide })), pts.length);
   const cupG = new THREE.ConeGeometry(0.055, 0.05, 8, 1, true); cupG.rotateX(Math.PI); const hm = new THREE.InstancedMesh(cupG, sway(new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.6, side: THREE.DoubleSide })), pts.length);
   const cm = new THREE.InstancedMesh(new THREE.SphereGeometry(0.02, 6, 4), sway(new THREE.MeshStandardMaterial({ color: 0xf2c020, roughness: 0.6 })), pts.length);
   const d = new THREE.Object3D(), c = new THREE.Color();

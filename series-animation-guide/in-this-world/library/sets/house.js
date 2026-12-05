@@ -27,7 +27,7 @@ function matsDay() {
     siding: sidingMat({ base: 0xb8d0e4, under: 0x90a8c0, wear: 0.05 }),
     hall: paperMat({ base: 0xf0e4c8, stripe: 0xe6d6b0, motif: 0xd6b878, stain: 0xf0e4c8 }),
     living: paperMat({ base: 0xc4dcb4, stripe: 0xb8d2a8, motif: 0xe8f0d8, stain: 0xc4dcb4 }),
-    bedroom: paintMat({ base: 0xb4d4ec, dark: 0x98bcd8, stain: 0xb4d4ec }),
+    bedroom: paintMat({ base: 0xf8d8c4, dark: 0xe8bca4, stain: 0xf8d8c4 }),
     kitchenUp: paintMat({ base: 0xf6e29a, dark: 0xe0c670, stain: 0xf6e29a, grime: 0.0 }),
     cavity: S('plaster', { color: 0xe8e0d0, dark: 0xc8c0b0, size: 128 }),
     ceiling: paintMat({ base: 0xfaf6ee, dark: 0xeae4d8, stain: 0xfaf6ee, ceiling: true }),
@@ -35,7 +35,7 @@ function matsDay() {
     floorHall: floorMat({ base: 0xd8a870, dark: 0x9a6a3a }),
     floorLiving: floorMat({ base: 0xe0b078, dark: 0xa07440 }),
     floorUp: floorMat({ base: 0xd4a46c, dark: 0x94663a }),
-    carpet: S('cloth', { color: 0x9ab4d0, dark: 0x7a94b0, dirt: 0.05, size: 256 }),
+    carpet: S('cloth', { color: 0xe8dcc8, dark: 0xcdbfa8, dirt: 0.05, size: 256 }),
     tile: S('tile', { color: 0xf0ecd8, dark: 0xd8d4bc, grout: 0xb8b4a0, period: 1, size: 256 }),
     wood: S('wood', { color: 0xc89460, dark: 0x8a5c30, size: 256 }),
     door: S('plaster', { color: 0x3a9a78, dark: 0x1e6a50, stain: 0x1e6a50, size: 128 }),
@@ -235,11 +235,15 @@ export function heroHouse(o = {}) {
   if (interior) furnish(out, o);
   // placeholder front door (stand-in; the real door unit replaces it)
   if (placeholderDoor) { const d = new THREE.Group(); d.position.set(0, 0, -0.12); g.add(d); const hg = new THREE.Group(); hg.position.set(-0.5, 0, 0); hg.rotation.y = -doorOpen; d.add(hg);
-    const dp = S('plaster', { color: 0x4a9a70, dark: 0x1e5038, stain: 0x0a1a10, size: 128 });
+    const dp = DAYM ? S('plaster', { color: 0x56b088, dark: 0x2a8a60, stain: 0x2a8a60, size: 128 }) : S('plaster', { color: 0x4a9a70, dark: 0x1e5038, stain: 0x0a1a10, size: 128 });
     const lf = M(hg, wbox(1.0, 2.15, 0.06, 1.2, [0, 0, 0]), dp, [0.5, 1.075, 0], [0, 0, 0], { cast: true }); for (const yy of [0.55, 1.62]) { B(hg, [0.7, yy < 1 ? 0.8 : 0.6, 0.02], [0.5, yy, 0.035], dp, { tile: 1, cast: false }); B(hg, [0.7, yy < 1 ? 0.8 : 0.6, 0.02], [0.5, yy, -0.035], dp, { tile: 1, cast: false }); }
     sphM(hg, 0.04, m.brass, [0.9, 1.05, 0.06], { w: 8, h: 6 }); sphM(hg, 0.04, m.brass, [0.9, 1.05, -0.06], { w: 8, h: 6 }); const kn = new THREE.Mesh(new THREE.TorusGeometry(0.05, 0.01, 6, 14), m.brass); kn.position.set(0.5, 1.6, 0.06); hg.add(kn);
     const ge = new THREE.Mesh(new THREE.PlaneGeometry(0.88, 0.014), new THREE.MeshBasicMaterial({ color: 0xffb060, toneMapped: false, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false })); ge.rotation.x = -Math.PI / 2; ge.position.set(0, 0.012, -0.3); g.add(ge); ge.visible = !DAYM; ups.push((t) => { ge.material.opacity = 0.55 + 0.35 * flicker(t, { seed: 3, rate: 5, depth: 0.2 }); });
     out.placeholderDoor = d; }
+  if (DAYM) { const seen = new Set(), tl = new Map(), cv = document.createElement('canvas'); cv.width = cv.height = 8; const cx = cv.getContext('2d', { willReadFrequently: true });
+    const texLum = (t) => { if (!t || !t.image) return 1; if (tl.has(t)) return tl.get(t); let v = 1; try { cx.clearRect(0, 0, 8, 8); cx.drawImage(t.image, 0, 0, 8, 8); const d = cx.getImageData(0, 0, 8, 8).data; let a = 0; for (let i = 0; i < 64; i++) a += (d[i * 4] * 0.3 + d[i * 4 + 1] * 0.59 + d[i * 4 + 2] * 0.11) / 255; v = Math.pow(a / 64, 2.2) * 1.0; } catch (e) { v = 1; } tl.set(t, v); return v; };   // day pass: lift materials that are too dark to read in sunlight
+    g.traverse((n) => { if (!n.isMesh || !n.material) return; for (const q of [].concat(n.material)) { if (seen.has(q) || !q.color || q.isShaderMaterial || q.transparent) continue; seen.add(q); if (q.emissiveMap || (q.emissive && q.emissive.getHex() > 0)) continue;
+      const l = (q.color.r * 0.3 + q.color.g * 0.59 + q.color.b * 0.11) * texLum(q.map); if (l < 0.3) q.color.multiplyScalar(Math.min(4, 0.27 / Math.max(l, 0.03))); } }); }
   castAll(g, true, true);
   const all = updatesOf(g); const sm = (a, b, x) => { const u = Math.min(1, Math.max(0, (x - a) / (b - a))); return u * u * (3 - 2 * u); };
   out.update = (t, cam) => { for (const f of ups) f(t, cam); for (const f of all) f(t, cam);
@@ -252,8 +256,8 @@ export function heroHouse(o = {}) {
 // interior cams are inside the house; the lamp lights are dimmed so they cannot leak through walls (windows get their own spill spots)
 export const STAGE_HOUSE = { sky: ['#04060e', '#1d2a45', '#0a1020'], fog: [0x182238, 18, 130], key: 0x9db4ff, keyI: 6.5, hemiI: 0.8, hemiSky: 0x5a72b8, hemiGround: 0x2a2620, fillC: 0x4a5a90, fillI: 0.0, rimC: 0xa0c0ff, rimI: 0.0, ground: null, env: 0.07, shadow: { extent: 9, size: 2048 }, keyDir: MOON_DIR };
 export const POST_HOUSE = { ...GRADE.moon, bloom: 0.95, threshold: 0.72, vignette: 0.55, grain: 0.055, contrast: 1.12 };
-export const STAGE_HOUSE_DAY = { sky: ['#4f8fd8', '#9cc6ee', '#e4eef6'], fog: [0xdce8f2, 40, 200], key: 0xfff0d6, keyI: 4.2, hemiI: 1.5, hemiSky: 0xdcecff, hemiGround: 0xb09a7a, fillC: 0xfff4e8, fillI: 0.35, rimC: 0xffffff, rimI: 0.0, ground: null, env: 0.55, shadow: { extent: 9, size: 2048 }, keyDir: [0.42, 0.7, 0.58] };
-export const POST_HOUSE_DAY = { ...GRADE.interiorDay, bloom: 0.45, threshold: 0.85, vignette: 0.18, grain: 0.02 };
+export const STAGE_HOUSE_DAY = { sky: ['#4f8fd8', '#9cc6ee', '#e4eef6'], fog: [0xdce8f2, 40, 200], key: 0xfff0d6, keyI: 2.4, hemiI: 0.75, hemiSky: 0xdcecff, hemiGround: 0xb09a7a, fillC: 0xfff4e8, fillI: 0.35, rimC: 0xffffff, rimI: 0.0, ground: null, env: 0.55, shadow: { extent: 9, size: 2048 }, keyDir: [0.42, 0.7, 0.58] };
+export const POST_HOUSE_DAY = { ...GRADE.interiorDay, bloom: 0.16, threshold: 0.95, vignette: 0.18, grain: 0.02 };
 export const INTERIOR_CAMS = {
   hall: { pos: [0.3, 1.55, -0.55], target: [-0.1, 1.35, -8.0], fov: 66, keyDist: 18 },
   hall_door: { pos: [0.15, 1.5, -7.6], target: [0, 1.3, 0], fov: 54, keyDist: 18 },
@@ -297,7 +301,7 @@ function furnish(h, o) {
   const emis = (c, k) => new THREE.MeshStandardMaterial({ color: 0x000000, emissive: c, emissiveIntensity: k, toneMapped: false });
   const cloth = (c, dirt = 0.5) => S('cloth', { color: c, dark: shade(c, 0.35), dirt, size: 128 });
   // =========================== STAIRS ===========================
-  { const n = 14, run = 4.0 / n, rise = F2 / n, x0 = -1.33, x1 = -0.4, w = x1 - x0, wd = S('wood', { color: 0x6a4a30, dark: 0x20120a, size: 256 }), car = cloth(0x9a3a44, 0.3);
+  { const n = 14, run = 4.0 / n, rise = F2 / n, x0 = -1.33, x1 = -0.4, w = x1 - x0, wd = S('wood', DAYM ? { color: 0xe0b078, dark: 0xa87a44, size: 256 } : { color: 0x6a4a30, dark: 0x20120a, size: 256 }), car = cloth(DAYM ? 0xe05a6a : 0x9a3a44, 0.3);
     for (let i = 0; i < n; i++) { const top = rise * (i + 1), zc = -1.2 - run * (i + 0.5);
       B(g, [w, top, run], [x0 + w / 2, top / 2, zc], wd, { tile: 1.2, cast: true });                      // solid block step
       B(g, [w + 0.0, 0.035, run + 0.04], [x0 + w / 2, top + 0.0, zc + 0.02], m.floorHall, { tile: 2.4, cast: true });   // tread board with nosing
@@ -307,19 +311,19 @@ function furnish(h, o) {
     const ang = Math.atan2(F2, 4.0), len = Math.hypot(F2, 4.0), zm = -1.2 - 2.0, ym = F2 / 2;
     M(g, wbox(0.05, 0.28, len, 1, [x1, ym, zm]), m.white, [x1 + 0.0, ym + 0.1, zm], [ang, 0, 0], { cast: true });   // note: rotation about x: +ang tilts the +z end down
     for (let i = 0; i < n; i++) { const top = rise * (i + 1), zc = -1.2 - run * (i + 0.5); B(g, [0.028, 0.86, 0.028], [x1 - 0.02, top + 0.43, zc], m.white, { tile: 1, cast: true }); }
-    const rail = M(g, wbox(0.07, 0.07, len, 1, [x1, 0, 0]), S('wood', { color: 0x5a3a24, dark: 0x1a0e08, size: 128 }), [x1 - 0.02, ym + 0.93 + 0.0, zm], [ang, 0, 0], { cast: true });
-    for (const [z, y] of [[-1.2, 0.0], [-5.2, F2]]) { B(g, [0.12, 1.1, 0.12], [x1 - 0.02, y + 0.55 + (y ? 0.1 : 0.1), z], S('wood', { color: 0x5a3a24, dark: 0x1a0e08, size: 128 }), { tile: 1 }); }
+    const rail = M(g, wbox(0.07, 0.07, len, 1, [x1, 0, 0]), S('wood', DAYM ? { color: 0xc89460, dark: 0x8a5c30, size: 128 } : { color: 0x5a3a24, dark: 0x1a0e08, size: 128 }), [x1 - 0.02, ym + 0.93 + 0.0, zm], [ang, 0, 0], { cast: true });
+    for (const [z, y] of [[-1.2, 0.0], [-5.2, F2]]) { B(g, [0.12, 1.1, 0.12], [x1 - 0.02, y + 0.55 + (y ? 0.1 : 0.1), z], S('wood', DAYM ? { color: 0xc89460, dark: 0x8a5c30, size: 128 } : { color: 0x5a3a24, dark: 0x1a0e08, size: 128 }), { tile: 1 }); }
     // upstairs guard rail along the void edge x=-0.4 (z -1.2 .. -5.2)
-    B(g, [0.07, 0.07, 4.0], [x1 - 0.02, F2 + 0.98, -3.2], S('wood', { color: 0x5a3a24, dark: 0x1a0e08, size: 128 }), { tile: 1 }); B(g, [0.05, 0.05, 4.0], [x1 - 0.02, F2 + 0.1, -3.2], m.white, { tile: 1 });
+    B(g, [0.07, 0.07, 4.0], [x1 - 0.02, F2 + 0.98, -3.2], S('wood', DAYM ? { color: 0xc89460, dark: 0x8a5c30, size: 128 } : { color: 0x5a3a24, dark: 0x1a0e08, size: 128 }), { tile: 1 }); B(g, [0.05, 0.05, 4.0], [x1 - 0.02, F2 + 0.1, -3.2], m.white, { tile: 1 });
     for (let i = 0; i <= 26; i++) B(g, [0.03, 0.9, 0.03], [x1 - 0.02, F2 + 0.52, -1.2 - i * 4.0 / 26], m.white, { tile: 1, cast: i % 2 === 0 });
-    B(g, [0.12, 1.1, 0.12], [x1 - 0.02, F2 + 0.55, -1.2], S('wood', { color: 0x5a3a24, dark: 0x1a0e08, size: 128 }), { tile: 1 });
+    B(g, [0.12, 1.1, 0.12], [x1 - 0.02, F2 + 0.55, -1.2], S('wood', DAYM ? { color: 0xc89460, dark: 0x8a5c30, size: 128 } : { color: 0x5a3a24, dark: 0x1a0e08, size: 128 }), { tile: 1 });
     // under-stair cupboard (small door ajar, black inside)
     B(g, [0.02, 1.0, 0.64], [x1 + 0.005, 0.5, -2.75], blk(0x020202), { tile: 1, cast: false }); architrave(g, { axis: 'z', c: x1 - 0.0, t: 0.0, u0: -3.08, u1: -2.42, v0: 0.0, v1: 1.0, w: 0.045, dep: 0.03, mat: m.white });
     const cd = doorLeaf(g, m, { x: x1 + 0.015, z: -2.75, y0: 0, w: 0.64, h: 1.0, axis: 'z', open: 1.15, side: 1, color: m.door }); cd.rotation.y = 0; cd.children[0].rotation.y = 1.15;
   }
   // =========================== HALL (ground) ===========================
   { // rug runner
-    B(g, [0.95, 0.014, 7.4], [0.55, 0.008, -4.6], cloth(0x6a2a2a, 0.6), { tile: 1.1, cast: false });
+    B(g, [0.95, 0.014, 7.4], [0.55, 0.008, -4.6], cloth(DAYM ? 0xd8586a : 0x6a2a2a, 0.6), { tile: 1.1, cast: false });
     // coat rack with coats + hero's backpack
     const cr = D(coatRack(2)); L_(cr, 1.05, 0, -0.62, 0.5);
     for (const [dx, c, s] of [[-0.14, 0x20242c, 1], [0.1, 0x3a2a22, 0.9], [0.04, 0x2a3a30, 0.8]]) { const co = new THREE.Group(); co.position.set(1.05 + dx * 0.4, 1.35 - (s - 1) * 0.1, -0.62 + dx); g.add(co); const cm = cloth(c, 0.3); B(co, [0.4 * s, 0.85 * s, 0.14], [0, 0, 0], cm, { tile: 0.8 }); B(co, [0.12, 0.6 * s, 0.1], [-0.25 * s, -0.12, 0], cm, { tile: 0.8 }); B(co, [0.12, 0.6 * s, 0.1], [0.25 * s, -0.12, 0], cm, { tile: 0.8 }); ups.push((t) => { co.rotation.z = Math.sin(t * 0.9 + dx * 9) * 0.02; }); }
@@ -375,7 +379,7 @@ function furnish(h, o) {
   buildBedroom(h, { D, L_, blk, cloth, light, emis });
   // =========================== room fills: soft cool bounce, no shadows, only on while the camera is inside (they would glow through the walls otherwise)
   h.fills = [];
-  const fill = (c, k, d, x, y, z, dec = 1.5, fl = null) => { const l = new THREE.PointLight(c, 0, d, dec); l.position.set(x, y, z); g.add(l); h.fills.push({ l, k, fl }); return l; };
+  const fill = (c, k, d, x, y, z, dec = 1.5, fl = null) => { const l = new THREE.PointLight(c, 0, d, dec); l.position.set(x, y, z); g.add(l); h.fills.push({ l, k: DAYM ? k * 0.2 : k, fl }); return l; };
   const cool = 0x7a92d0, moon = 0x8aa4e0;
   if (DAYM) { const sun = 0xfff0d8, sky = 0xe8f2ff;
     fill(sun, 14, 8, 0.3, 2.0, -2.0, 1.2); fill(sky, 8, 8, 0.3, 1.6, -6.5, 1.2); fill(sun, 6, 6, -0.9, 1.4, -3.0, 1.2); fill(sun, 8, 6, 0.3, F2 + 1.8, -2.6, 1.2); fill(sky, 7, 7, 0.4, F2 + 1.8, -6.6, 1.2); fill(sun, 6, 6, -0.9, F2 + 1.4, -3.2, 1.2);

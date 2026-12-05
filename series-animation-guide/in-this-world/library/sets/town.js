@@ -18,11 +18,11 @@ export const MAT = {
 
 // ---------------------------------------------------------------- roads
 // Road along x, centre z = zc. Returns group. Lane paint, kerbs, sidewalks both sides, drains, manholes, patches, litter.
-export function roadSection({ x0 = -40, x1 = 40, zc = 12, w = 6.6, walkW = 1.8, seed = 3, markings = true, curb = 0.14 } = {}) {
+export function roadSection({ x0 = -40, x1 = 40, zc = 12, w = 6.6, walkW = 1.8, seed = 3, markings = true, curb = 0.14, day = false } = {}) {
   const g = new THREE.Group(), r = rng(seed), L = x1 - x0, cx = (x0 + x1) / 2;
-  const asph = MAT.asphalt();
+  const asph = day ? (() => { const m = S('asphalt', { color: 0x8a8c94, size: 512 }).clone(); m.color.setRGB(2.3, 2.3, 2.4); m.roughness = 0.9; return m; })() : MAT.asphalt();
   const road = new THREE.Mesh(wplane(L, w, 6, [cx, zc]), asph); road.position.set(cx, 0, zc); road.receiveShadow = true; g.add(road);
-  const kerbM = MAT.kerb(), walkM = MAT.sidewalk();
+  const kerbM = MAT.kerb(), walkM = day ? S('tile', { color: 0xdcd8cc, dark: 0xa8a498, grout: 0x8a8678, period: 1, size: 256 }) : MAT.sidewalk();
   for (const s of [-1, 1]) {
     const kz = zc + s * (w / 2 + 0.1), wz = zc + s * (w / 2 + 0.2 + walkW / 2);
     B(g, [L, curb + 0.02, 0.2], [cx, curb / 2, kz], kerbM, { tile: 1.5, cast: false });
@@ -52,7 +52,7 @@ export function scatterPuddles(rect, n, seed = 7, sMin = 0.5, sMax = 1.8) { cons
 export function townHouse(o = {}) {
   const { w = 9, d = 8, floors = 2, seed = 1, kind = 'siding', color = 0x7a8a84, roofC = 0x30343b, lit = [], tv = [], porchLight = false, chimney = true, shutters = true, trim = 0xb4ad9c, doorC = 0x4a2a22, fh = 2.7, steps = true, gable = true, number = 1, day = false, shutterC = 0x3a8a6a, curtainC = 0xfff4e0, boxC = 0xff5a6a } = o;
   const r = rng(seed), g = new THREE.Group(), H = floors * fh, upd = [];
-  const wallM = kind === 'brick' ? MAT.brick(color, shade(color, 0.45)) : kind === 'stucco' ? MAT.stucco(color, shade(color, 0.6)) : MAT.siding(color, shade(color, 0.5));
+  const wallM = kind === 'brick' ? MAT.brick(color, shade(color, day ? 0.72 : 0.45)) : kind === 'stucco' ? MAT.stucco(color, shade(color, day ? 0.86 : 0.6)) : MAT.siding(color, shade(color, day ? 0.84 : 0.5));
   const sw = kind === 'siding';
   const trimM = MAT.trim(trim), dark = day ? S('plaster', { color: shutterC, dark: shade(shutterC, 0.6), stain: shade(shutterC, 0.8), size: 128 }) : MAT.woodDark();
   B(g, [w + 0.3, 0.5, d + 0.3], [0, 0.0, -d / 2], S('concrete', { color: 0x6a6862, dark: 0x302f2c, size: 128 }), { tile: 3, cast: false });

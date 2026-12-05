@@ -24,8 +24,8 @@ export function buildStreetDay(o = {}) {
   // ground: bright lawns either side of the road; distant soft hills
   const grass = groundMat('grass', { base: 0x4a9a34, lite: 0x8cd05c, dry: 0xa8c060 }), L = 240;
   for (const [z0, z1] of [[-60, 6.7], [17.3, 70]]) { const m = new THREE.Mesh(wplane(L, z1 - z0, 4, [0, (z0 + z1) / 2]), grass); m.position.set(0, -0.04, (z0 + z1) / 2); m.receiveShadow = true; root.add(m); }
-  ;
-  root.add(roadSection({ x0: -120, x1: 120, zc: 12, w: 6.6 }));
+  { const far = new THREE.Mesh(wplane(700, 700, 8, [0, 0]), grass); far.position.set(0, -0.08, 0); far.receiveShadow = true; root.add(far); root.add(hills({ ring: 190, count: 18, seed: 5, color: 0x6aaa4a, far: 0xa8c4dc, hMin: 14, hMax: 30 })); }
+  root.add(roadSection({ x0: -120, x1: 120, zc: 12, w: 6.6, day: true }));
   // houses (pastel paint, curtains, window boxes, coloured doors)
   const kinds = ['siding', 'stucco', 'siding', 'stucco', 'brick'];
   const mk = (x, side, i) => { const rr = rng(seed * 31 + i * 7 + (side === 's' ? 100 : 0)); const pick = (a) => a[Math.floor(rr() * a.length)]; const kind = pick(kinds);
@@ -52,16 +52,17 @@ export function buildStreetDay(o = {}) {
   // day lamps (green iron, unlit) every 28 m, a few cars in real paint, power lines
   for (let x = -98; x <= 98; x += 28) { const l = dayLamp({ h: 4.4 }); l.position.set(x + 6, 0, 8.0); root.add(l); }
   for (let x = -84; x <= 98; x += 28) { const l = dayLamp({ h: 4.4 }); l.position.set(x + 6, 0, 16.2); root.add(l); }
-  [[-22, 10.6, 0, 0xe04a3a], [31, 13.8, Math.PI, 0x2a7ad8], [-61, 10.7, 0, 0xf0c030], [10.5, 14.0, Math.PI, 0xf4f4f0], [-40, 13.8, Math.PI, 0x2aa070]].forEach(([x, z, ry, c]) => { const car = parkedCar(c, 'sedan', true); car.position.set(x, 0, z); car.rotation.y = ry + Math.PI / 2; root.add(car); });
+  [[-22, 10.6, 0, 0xe04a3a], [31, 13.8, Math.PI, 0x2a7ad8], [-61, 10.7, 0, 0xf0c030], [10.5, 14.0, Math.PI, 0xf4f4f0], [-66, 13.8, Math.PI, 0x2aa070]].forEach(([x, z, ry, c]) => { const car = parkedCar(c, 'sedan', true); car.position.set(x, 0, z); car.rotation.y = ry + Math.PI / 2; root.add(car); });
   for (const x of [-30, -12, 22, 40]) { const lb = letterbox(); lb.position.set(x + 2.6, 0, 6.5); root.add(lb); }
   // R6 townsfolk: neighbours chatting, a mum + kid, a jogger, a friend waving at the hero's gate, kids skipping, a shopkeeper with a basket
   if (people) root.add(folk([
     { who: 'friend', pos: [3.9, 0, 5.0], ry: 3.5, act: 'wave', t0: 0.4 },
     { who: 'mum', pos: [-18, 0, 7.6], ry: 1.2, act: 'chat', t0: 0.1 }, { who: 'neighbour', pos: [-16.7, 0, 7.4], ry: -1.9, act: 'chat', t0: 1.3 },
     { who: 'mum', act: 'walk', path: [[-40, 16.5], [-12, 16.5]], speed: 1.0, t0: 3 }, { who: 'kid', act: 'skip', path: [[-39, 16.9], [-11, 16.9]], speed: 1.0, t0: 3.4 },
+    { who: 'dad', act: 'chat', pos: [-37, 0, 7.5], ry: 1.2, t0: 0.5 }, { who: 'woman', act: 'chat', pos: [-35.8, 0, 7.6], ry: -1.9, t0: 1.1 }, { who: 'kid', act: 'skip', path: [[-33, 8.2], [-26, 8.2]], speed: 0.9, t0: 0 },
     { who: 'jogger', act: 'jog', path: [[-44, 7.9], [6, 7.9]], speed: 2.4, t0: 0 },
     { who: 'woman', act: 'carry', path: [[14, 7.6], [40, 7.6]], speed: 0.95, t0: 2 }, { who: 'grandma', pos: [25, 0, 16.4], ry: 2.9, act: 'wave', t0: 0.9 },
-    { who: 'dad', pos: [-4.4, 0, 5.4], ry: 2.2, act: 'water', t0: 0, prop: 'can' }, { who: 'kid', act: 'skip', path: [[-6, 4.2], [-0.2, 4.2]], speed: 0.8, t0: 1 },
+    { who: 'dad', pos: [-3.5, 0, 3.7], ry: 3.14, act: 'water', t0: 0, prop: 'can' }, { who: 'kid', act: 'skip', path: [[2.6, 4.4], [6.2, 4.4]], speed: 0.8, t0: 1 },
     { who: 'farmer', act: 'walk', path: [[18, 16.5], [60, 16.5]], speed: 1.2, t0: 4 },
   ]));
   root.add(powerLines({ pts: [-84, -56, -28, 0, 28, 56, 84].map((x) => [x + 2, 9.2]), h: 7.6, sag: 0.8, seed: 3 }));

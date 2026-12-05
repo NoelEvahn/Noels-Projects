@@ -7,6 +7,7 @@ import { cobbleMat, S, M, B, wbox, wplane, cylM, sphM, castAll, updatesOf, TAU, 
 import { MAT, townHouse, puddles, scatterPuddles, fence } from './town.js';
 import { bareTree, updateFlora, rock } from './flora.js';
 import { makeR6, R6_PRESETS } from '../people/r6.js';
+import { buildPlazaDay, buildClockSquareDay, STAGE_DAY_OPEN, POST_DAY_OPEN } from './dayLoc.js';
 
 export const STAGE_OPEN = { sky: ['#04060e', '#1d2a45', '#0a1020'], fog: [0x182238, 16, 120], key: 0x9db4ff, keyI: 3.6, hemiI: 0.62, hemiSky: 0x5a70b0, hemiGround: 0x22201a, fillC: 0x4a5a90, fillI: 0.2, rimC: 0xa0c0ff, rimI: 0.7, ground: null, env: 0.1, shadow: { extent: 18, size: 2048 }, keyDir: MOON_DIR };
 export const STAGE_PLAZA = { ...STAGE_OPEN, hemiI: 1.0, fillI: 0.4, keyI: 3.0 };
@@ -48,6 +49,7 @@ export const PLAZA_CAMS = {
   town_hall: { pos: [0.5, 1.6, 8.5], target: [0, 4.2, -24], fov: 58, keyDist: 30 },
 };
 export function buildPlaza(o = {}) {
+  if (o.mood === 'normal') return buildPlazaDay(o);   // market-day version (sets/dayLoc.js)
   const { figures = [], seed = 21 } = o, { root, ups } = openBase({ groundKind: 'dirt' });
   const r = rng(seed), RP = 17;
   // cobbled disc, ring bands, gutter drain
@@ -126,7 +128,7 @@ export const TOWER_CAMS = {
   face: { pos: [5.5, 8.4, 6.5], target: [0, 15.8, -10.6], fov: 40, keyDist: 30 },
   fountain: { pos: [-3.2, 1.3, 11.5], target: [0.6, 2.2, 0.5], fov: 60, keyDist: 24 },
 };
-function dialTex(sz = 256) {
+export function dialTex(sz = 256) {
   const c = document.createElement('canvas'); c.width = c.height = sz; const g = c.getContext('2d'), R = sz / 2;
   const gr = g.createRadialGradient(R, R, 0, R, R, R); gr.addColorStop(0, '#f2dfae'); gr.addColorStop(0.8, '#d6bd86'); gr.addColorStop(1, '#8a6c3c'); g.fillStyle = gr; g.fillRect(0, 0, sz, sz);
   g.strokeStyle = '#1a1208'; g.lineWidth = 7; g.beginPath(); g.arc(R, R, R - 8, 0, TAU); g.stroke(); g.lineWidth = 2; g.beginPath(); g.arc(R, R, R * 0.74, 0, TAU); g.stroke();
@@ -137,6 +139,7 @@ function dialTex(sz = 256) {
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
 export function buildClockSquare(o = {}) {
+  if (o.mood === 'normal') return buildClockSquareDay(o);   // bright-morning version (sets/dayLoc.js)
   const { figures = [], seed = 41, clock = 3 * 3600 } = o, { root, ups } = openBase({ groundKind: 'gravel' });
   const r = rng(seed);
   // square: wet cobbles, kerb ring, steps up to the tower base

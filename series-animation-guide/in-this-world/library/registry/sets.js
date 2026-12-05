@@ -3,6 +3,8 @@ import * as THREE from 'three';
 import { NIGHT, GRADE } from '../shaders.js';
 import { buildHouseInterior, buildHouseExterior, STAGE_HOUSE, POST_HOUSE, STAGE_HOUSE_DAY, POST_HOUSE_DAY, INTERIOR_CAMS, EXTERIOR_CAMS } from '../sets/house.js';
 import { STAGE_STREET_DAY, POST_STREET_DAY } from '../sets/dayStreet.js';
+import { STAGE_DAY_OPEN, POST_DAY_OPEN } from '../sets/dayLoc.js';
+import { buildVillage, VILLAGE_CAMS, STAGE_VILLAGE, POST_VILLAGE } from '../sets/village.js';
 import { buildStreet, STAGE_STREET, POST_STREET } from '../sets/nightStreet.js';
 import { buildPlaza, buildClockSquare, STAGE_OPEN, STAGE_PLAZA, STAGE_TOWER, POST_OPEN } from '../sets/locations.js';
 import { buildFxDemo, FX_STAGE, FX_POST, FX_CAMS } from '../fx/demo.js';
@@ -25,6 +27,20 @@ for (const c of Object.keys(EXTERIOR_CAMS)) add('sets_house_' + c, 'Hero house e
 for (const c of ['down_street', 'across_road', 'lamp_up']) add('sets_street_' + c + '_day', 'Day street: ' + c, 'sunny lively street, pastel houses, flowers, townsfolk', STAGE_STREET_DAY, POST_STREET_DAY, () => buildStreet({ mood: 'normal' }), c);
 for (const c of Object.keys(INTERIOR_CAMS)) add('sets_house_' + c + '_day', 'Hero house by day: ' + c, 'interior, sunny, tidy', STAGE_HOUSE_DAY, POST_HOUSE_DAY, () => buildHouseInterior({ mood: 'normal' }), c);
 for (const c of Object.keys(EXTERIOR_CAMS)) add('sets_house_' + c + '_day', 'Hero house exterior by day: ' + c, 'exterior, porch, flowers', { ...STAGE_HOUSE_DAY, hemiI: 1.15, keyI: 3.0, shadow: { extent: 16, size: 2048 } }, { ...GRADE.sunny, bloom: 0.3 }, () => buildHouseExterior({ mood: 'normal' }), c);
+
+const DAYLOC = (id, title, note, mk, cam) => ITEMS.push({ id, cat: 'sets', title, note, stage: STAGE_DAY_OPEN, post: POST_DAY_OPEN, build(ctx) { const s = mk(); if (s.applyStage && ctx.stage) s.applyStage(ctx.stage); return { obj: s.obj, cam: s.cams[cam], update: (t, camera) => s.update(t, camera), post: s.post }; } });
+DAYLOC('sets_plaza_wide_day', 'Day plaza: wide', 'market day: stalls, bunting, flag pole, town hall, townsfolk', () => buildPlaza({ mood: 'normal' }), 'wide');
+DAYLOC('sets_plaza_cage_day', 'Day plaza: the dais', 'stepped dais with flower planters and a flag pole', () => buildPlaza({ mood: 'normal' }), 'cage_low');
+DAYLOC('sets_plaza_scale_day', 'Day plaza: scale (R6 hero)', 'R6 hero beside the dais', () => buildPlaza({ mood: 'normal', figures: [{ preset: 'hero', pos: [1.7, 0.65, 1.5], ry: -0.7, act: 'idle' }] }), 'scale');
+DAYLOC('sets_plaza_lottery_day', 'Day plaza: market stall', 'striped stall with fruit', () => buildPlaza({ mood: 'normal' }), 'lottery');
+DAYLOC('sets_plaza_hall_day', 'Day plaza: town hall', 'toward the town hall across the cobbles', () => buildPlaza({ mood: 'normal' }), 'town_hall');
+DAYLOC('sets_tower_up_day', 'Day clock tower square: looking up', 'brick tower, white dials, blue spire', () => buildClockSquare({ mood: 'normal' }), 'up');
+DAYLOC('sets_tower_square_day', 'Day clock tower square: wide', 'fountain, cafe parasols, stalls, tower', () => buildClockSquare({ mood: 'normal' }), 'square');
+DAYLOC('sets_tower_face_day', 'Day clock tower: the dial', 'white dial, hands tick', () => buildClockSquare({ mood: 'normal' }), 'face');
+DAYLOC('sets_tower_fountain_day', 'Day clock tower square: fountain', 'running fountain with jets, tower beyond', () => buildClockSquare({ mood: 'normal', figures: [{ preset: 'hero', pos: [-0.2, 0, 7.0], ry: 0.5, act: 'idle' }] }), 'fountain');
+
+// ---- the small daytime village (sets/village.js)
+for (const [c, t, n] of [['lane', 'Village: the lane', 'thatched cottages, dirt lane, villagers'], ['well', 'Village: the green and the well', 'well, market stalls, bunting'], ['market', 'Village: market stalls', 'striped stalls, fruit, villagers'], ['fields', 'Village: the fields', 'golden wheat, crop rows, hay bales, windmill'], ['windmill', 'Village: the windmill', 'sails turn'], ['scale', 'Village: scale (R6 hero)', 'R6 hero on the lane']]) ITEMS.push({ id: 'sets_village_' + c, cat: 'sets', title: t, note: n, stage: STAGE_VILLAGE, post: POST_VILLAGE, build(ctx) { const s = buildVillage(c === 'scale' ? { figures: [{ preset: 'hero', pos: [-5.2, 0, -0.6], ry: 0.4, act: 'idle' }] } : {}); if (s.applyStage && ctx.stage) s.applyStage(ctx.stage); return { obj: s.obj, cam: s.cams[c], update: (tt, camera) => s.update(tt, camera), post: s.post }; } });
 
 // ---- open-air locations (sets/locations.js, sets/wilds.js): the stage and post come from the built set
 function addLoc(id, title, note, mk, cam, opts = {}) {
