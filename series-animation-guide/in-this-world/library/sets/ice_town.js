@@ -193,11 +193,11 @@ export function buildIceVillage(opts = {}) {
 
   // ---- houses: a loose ring to the north and east, each facing the square
   const WALLS = [0xb8452e, 0x2f7f86, 0xd9a33a, 0x7a9a4a, 0xc2607a, 0x4a6ab0, 0xe0803a, 0x9a4a8a], TRIMS = [0xf4efe2, 0xf4efe2, 0x3a2e24];
-  const spots = [[-34, -32, 0], [-18, -38, 1], [-2, -41, 2], [14, -37, 3], [30, -26, 4], [36, -8, 5], [37, 10, 6], [30, 26, 7], [-42, -10, 3], [-44, 14, 5], [26, -40, 1]];
+  const spots = [[-34, -30, 0], [-19, -37, 1], [-3, -40, 2], [14, -38, 3], [30, -27, 4], [36, -9, 5], [38, 8, 6], [31, 23, 7], [-42, -10, 3], [-44, 12, 5], [26, -39, 1], [-30, -42, 6], [22, 36, 2], [-48, 28, 4], [-14, 40, 0], [6, 42, 5]];
   const houses = [];
   spots.forEach(([x, z, k], i) => {
     const hs = makeHouse({ seed: i + 1, w: 6 + (i % 3), d: 5.2 + (i % 2) * 0.8, h: 3 + (i % 2) * 0.4, mood: o.mood, wall: WALLS[(i + k) % WALLS.length], trim: TRIMS[i % 3], shutter: WALLS[(i + 3 + k) % WALLS.length], smoke: !horror || i % 3 === 0 });
-    hs.position.set(x, H(x, z), z); hs.rotation.y = Math.atan2(0 - x, 6 - z) + (i % 2 ? 0.08 : -0.08); group.add(hs); houses.push(hs); updaters.push(hs.userData.update);
+    hs.position.set(x, H(x, z), z); hs.scale.setScalar(1.25); hs.rotation.y = Math.atan2(0 - x, 6 - z) + (i % 2 ? 0.08 : -0.08); group.add(hs); houses.push(hs); updaters.push(hs.userData.update);
   });
   // ---- steep timber meeting hall behind the shrine (taller, hero silhouette)
   const hall = makeHouse({ seed: 21, w: 12, d: 8, h: 4.4, mood: o.mood, wall: 0x8a3a2a, trim: 0xf4efe2, shutter: 0xd9a33a }); hall.position.set(8, H(8, -46), -46); hall.rotation.y = 0; group.add(hall); updaters.push(hall.userData.update);
@@ -366,7 +366,7 @@ export function makeBunkerHatch(opts = {}) {
     const sg = new THREE.ExtrudeGeometry(sh, { depth: 2.5, bevelEnabled: true, bevelThickness: 0.08, bevelSize: 0.08, bevelSegments: 1, curveSegments: 28 }); sg.rotateX(-PI / 2); boxUV(sg, 0.4); put(g, sg, conc, [0, 0, 0]); }
   for (const sx of [-1, 1]) { const dr = new THREE.Mesh(new THREE.SphereGeometry(3.2, 20, 12), M.snow); dr.scale.set(1.5, 0.5, 1.2); dr.position.set(sx * 5.2, 0.4, 0.8); dr.receiveShadow = true; g.add(dr); }
   const back = new THREE.Mesh(new THREE.SphereGeometry(4, 22, 12), M.snow); back.scale.set(1.6, 0.5, 0.7); back.position.set(0, 0.5, -3.6); g.add(back);
-  const front = new THREE.Mesh(new THREE.SphereGeometry(4, 22, 12), M.snow); front.scale.set(1.5, 0.3, 0.8); front.position.set(0, 0.15, 5.0); g.add(front);
+  const front = new THREE.Mesh(new THREE.SphereGeometry(4, 22, 12), M.snow); front.scale.set(1.5, 0.5, 0.8); front.position.set(0, 0.3, 4.6); g.add(front);
   // hazard-stripe band along the roof edge (canvas texture)
   const stripes = (() => { const c = document.createElement('canvas'); c.width = 256; c.height = 32; const x = c.getContext('2d'); x.fillStyle = '#e8b820'; x.fillRect(0, 0, 256, 32); x.fillStyle = '#1c1a18'; for (let i = -2; i < 18; i++) { x.beginPath(); x.moveTo(i * 20, 0); x.lineTo(i * 20 + 10, 0); x.lineTo(i * 20 - 6, 32); x.lineTo(i * 20 - 16, 32); x.fill(); } const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.RepeatWrapping; t.repeat.set(4, 1); return t; })();
   const band = new THREE.Mesh(new THREE.BoxGeometry(9.82, 0.3, 0.05), new THREE.MeshStandardMaterial({ map: stripes, roughness: 0.7 })); band.position.set(0, 2.0, 3.92); g.add(band);

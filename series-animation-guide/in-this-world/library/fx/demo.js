@@ -16,7 +16,7 @@ import { embers } from './embers.js';
 import { flicker } from './flicker.js';
 import { shadowCaster } from './shadowCaster.js';
 
-export const FX_STAGE = { ...STAGE_OPEN, hemiI: 0.9, keyI: 2.6, fillI: 0.5, fog: [0x16203a, 8, 60], shadow: { extent: 10, size: 2048 } };
+export const FX_STAGE = { ...STAGE_OPEN, hemiI: 0.35, keyI: 1.0, fillI: 0.2, fog: [0x16203a, 8, 60], shadow: { extent: 10, size: 2048 } };
 export const FX_POST = { ...GRADE.moon, bloom: 1.05, threshold: 0.75, vignette: 0.55, grain: 0.06 };
 export const FX_CAMS = {
   alley: { pos: [0.2, 1.55, 7.4], target: [-0.1, 1.7, -1.5], fov: 62, keyDist: 14 },
@@ -54,7 +54,7 @@ export function buildFxDemo({ hero = true, shadow = 'stalk', seed = 5 } = {}) {
     const v = breathVapour({ origin: [0, -0.06, 0.28], dir: [0, 0.12, 1], period: 2.6, hold: 0.8, size: 0.34 }); p.parts.head.add(v);
     ups.push((t, cam) => { p.act('frozen', t); v.userData.update(t, cam); }); }
   // a looming silhouette cast on the wall (the monster itself is never in the frame)
-  { const sc = shadowCaster({ light: [3.6, 0.55, 3.4], target: [0.4, 2.2, -3.15], kind: shadow, dist: 4.4, scale: 1.0, intensity: 9, decay: 0.6, angle: 0.7, color: 0xffc890, k: 0.5, floorY: -0.9, side: 1, reach: 0.6, soft: 7, shadowSize: 512 }); root.add(sc.obj); ups.push((t) => sc.update(t)); }
+  { const sc = shadowCaster({ light: [3.6, 0.55, 3.4], target: [0.4, 2.2, -3.15], kind: shadow, dist: 4.4, scale: 1.0, intensity: 12, decay: 0.6, angle: 0.7, color: 0xffc890, k: 0.5, floorY: -0.9, side: 1, reach: 0.6, soft: 7, shadowSize: 512 }); root.add(sc.obj); ups.push((t) => sc.update(t)); }
   const fogs = fogCards({ count: 14, area: [20, 14], y: [0.2, 1.4], size: 5, opacity: 0.16, color: 0x5a6d90, speed: 0.3, seed: 2 }); fogs.position.set(0, 0, 0); root.add(fogs); ups.push((t, cam) => fogs.userData.update(t, cam));
   castAll(root, true, true);
   const all = updatesOf(root); for (const f of ups) if (!all.includes(f)) all.push(f);

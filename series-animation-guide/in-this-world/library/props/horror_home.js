@@ -173,7 +173,7 @@ export function calendar({ month = 'NOVEMBER', crossed = 17, circle = 18, startD
   for (let d = 1; d <= (day ? 0 : crossed); d++) { const [x, y] = cell(d), j = (k) => (r() - 0.5) * k;
     c.strokeStyle = `rgba(190,30,30,${0.85 + r() * 0.15})`; c.lineWidth = 4.5 + r() * 2.5; c.lineCap = 'round';
     c.beginPath(); c.moveTo(x - 27 + j(6), y - 30 + j(6)); c.lineTo(x + 27 + j(8), y + 12 + j(6)); c.stroke(); c.beginPath(); c.moveTo(x + 27 + j(6), y - 30 + j(6)); c.lineTo(x - 26 + j(8), y + 12 + j(6)); c.stroke(); }
-  if (day && circle) { const [x, y] = cell(circle); c.strokeStyle = '#e0457a'; c.lineWidth = 5; c.beginPath(); c.ellipse(x, y - 9, 34, 29, 0.1, 0, 7); c.stroke(); c.fillStyle = '#e0457a'; c.font = '800 28px Inter, sans-serif'; c.fillText('PARTY!', x - 6, y + 44); for (const [dx, dy] of [[-26, -34], [26, -36]]) { c.beginPath(); c.arc(x + dx, y + dy, 6, 0, 7); c.fill(); } }
+  if (day && circle) { const [x, y] = cell(circle); c.strokeStyle = '#e0457a'; c.lineWidth = 5; c.beginPath(); c.ellipse(x, y - 9, 34, 29, 0.1, 0, 7); c.stroke(); c.fillStyle = '#e0457a'; c.font = '800 13px Inter, sans-serif'; c.textAlign = 'center'; c.fillText('PARTY!', x, y + 14); c.textAlign = 'left'; for (const [dx, dy] of [[-26, -34], [26, -36]]) { c.beginPath(); c.arc(x + dx, y + dy, 6, 0, 7); c.fill(); } }
   else if (circle) { const [x, y] = cell(circle); c.strokeStyle = '#b01818'; c.lineWidth = 6; for (let k = 0; k < 2; k++) { c.beginPath(); c.ellipse(x + (r() - 0.5) * 4, y - 9 + (r() - 0.5) * 4, 36 + k * 4, 31 + k * 3, r() * 0.3, 0.2, 6.9 + k * 0.3); c.stroke(); } c.fillStyle = '#b01818'; c.font = '800 34px Inter, sans-serif'; c.fillText(note, x + 52, y - 28); }
   const tex = ctex(cv);
   const g = new THREE.Group(), pw = 0.3, ph = pw * H / W;
@@ -262,7 +262,7 @@ export function phone({ lines = [['MUM', '7 missed calls'], ['Unknown', "don't g
     c.fillStyle = 'rgba(255,255,255,0.8)'; c.beginPath(); c.roundRect(CW / 2 - 52, CH - 20, 104, 5, 3); c.fill();
   };
   draw(0); const tex = ctex(cv);
-  const scr = new THREE.Mesh(new THREE.PlaneGeometry(PW - 0.006, PH - 0.01), new THREE.MeshStandardMaterial({ map: tex, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: day ? 0.35 : 1.5, roughness: 0.15, toneMapped: !!day })); scr.position.z = PD / 2 + 0.0004; g.add(scr);
+  const scr = new THREE.Mesh(new THREE.PlaneGeometry(PW - 0.006, PH - 0.01), new THREE.MeshStandardMaterial({ map: tex, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: day ? 0.16 : 1.5, roughness: 0.15, toneMapped: !!day })); scr.position.z = PD / 2 + 0.0004; g.add(scr);
   add(g, cyl(0.0035, 0.0035, 0.002, 10), mat(0x050505), [0, PH / 2 - 0.007, PD / 2 + 0.0008], [Math.PI / 2, 0, 0]);
   add(g, rbox(0.03, 0.03, 0.002, 0.008), mat(0x1a1a22, { rough: 0.3 }), [-PW / 2 + 0.0, PH / 2 - 0.02, -PD / 2 - 0.0008]);
   const pl = new THREE.PointLight(0x7aa8ff, light ? 0.06 : 0, 1.6, 2); pl.position.set(0, 0, 0.12); g.add(pl);
@@ -427,7 +427,7 @@ export function chefKnife({ len = 0.2 } = {}) {
 // ============================================================================================== dripping tap
 // drippingTap({ rate }) sink + chrome tap, one heavy drop swells, falls, rings the water. update(t) closed form. Origin: sink centre at counter height y=0.
 export function drippingTap({ rate = 0.72, wall = true, day = false } = {}) {
-  const g = new THREE.Group(), por = surface('porcelain', { color: 0xe8e4da, dark: 0xb8b2a4, crackAmount: 0.99, repeat: [1, 1], size: 128 }), chrome = mat(0xd8dde4, { metal: 1, rough: 0.12 });
+  const g = new THREE.Group(), por = surface('porcelain', { color: day ? 0xf6f4ee : 0xe8e4da, dark: day ? 0xe6e2d8 : 0xb8b2a4, crackAmount: 0.99, repeat: [1, 1], size: 128 }), chrome = mat(0xd8dde4, { metal: 1, rough: 0.12 });
   const outer = new THREE.Shape(); outer.moveTo(-0.3, -0.22); outer.lineTo(0.3, -0.22); outer.lineTo(0.3, 0.22); outer.lineTo(-0.3, 0.22); outer.closePath();
   const hole = new THREE.Path(); hole.moveTo(-0.24, -0.16); hole.lineTo(-0.24, 0.16); hole.lineTo(0.24, 0.16); hole.lineTo(0.24, -0.16); hole.closePath(); outer.holes.push(hole);
   const rim = new THREE.Mesh(new THREE.ExtrudeGeometry(outer, { depth: 0.04, bevelEnabled: true, bevelThickness: 0.012, bevelSize: 0.012, bevelSegments: 3 }), por); rim.rotation.x = -Math.PI / 2; rim.position.y = -0.04; rim.castShadow = rim.receiveShadow = true; g.add(rim);
