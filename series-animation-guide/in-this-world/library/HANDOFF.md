@@ -16,12 +16,15 @@ This replaces the previous handoff. Read with `BUILDER_RULES.md`, `../STORIES.md
 - **Lively versions too (user, 2026-12-04):** houses, towns and places should not only be dark and dilapidated. Keep every horror version, and add a **normal version**: bright, lively, well-kept, lived-in (daytime, warm colours, clean paint, flowers, curtains, lit windows, people's things). Mostly **small towns and villages**, plus nature such as **mountains**, so the library serves many genres. Build it as an option on the same builder (`mood: 'normal' | 'horror'`, default stays horror) rather than a second copy. Day lighting: `DAY.sunny / golden / snow / overcast / interior` stages and `GRADE.sunny / golden / snow / overcast / interiorDay` in `shaders.js`.
 - **Episode 2 is story 10, "Feeding the Gods"** (the icy mountain town that feeds ice to the gods; see STORIES.md), after Episode 1.
 
-## Where things stand
-- **Done (step 1):** `people/r6.js`, the R6 rig + new cast (12 day presets, 6 night variants), `R6_FACES` (8, classic + anime styles, incl. `wrongSmile`), `R6_POSES` (10), `act(name, t)`. Core sheets: `core_r6_lineup` (wide frame = 2 rows of 6), `core_r6_night`, `core_r6_poses`, `core_r6_poses_fear`, `core_r6_faces`; `core_fur_moon` uses the R6 hero. No file imports `/lib/character.js` any more (grep is clean).
-- **Finished, reviewed by the orchestrator and sent to the user:** Colossus, Collector, Tall Mother (R6 mum disguise), Grinner, Timekeeper, Warden, Eye, sets kitchen / cemetery / cornfield, the people + crowd set (`people_lineup_night`).
-- **Sent to the user but still on a fix list:** the house hall (cropped giant lampshade).
-- **Builders logged DONE but the orchestrator review failed them** (fix first): forest trail, living room, bedroom (see section E).
-- **Not started anywhere:** Reflection, Moth Saint, every `index/<pack>.md` (the `index/` folder doesn't exist yet), Episode 1 brief.
+## Where things stand (updated 2026-12-05: all five builders finished)
+- **All monsters done and sent to the user:** Colossus, Collector, Scarecrow King, Moth Saint, Tall Mother, Grinner, Choir, Reflection, Timekeeper, Warden, Eye, Lantern.
+- **Night sets done:** hero house (interior + exterior), street, plaza, clock tower square, cemetery, forest edge, cornfield, FX demo.
+- **Normal (day) versions done:** house rooms + exterior, street, plaza, clock square (`mood: 'normal'`, ids `sets_*_day`), new village (`sets_village_*`), 12 house props (`people_*_day`).
+- **People + props done:** R6 cast, crowds, shoes, 18 horror props.
+- **Episode 2 (`ice` pack) done:** mountains day/night, icy village (lively + horror), bunker hatch, machinery hall (wide, crusher, mat, jam, horror), steam sea, world below, cliff swarm.
+- **Indexes:** `index/{monsters_a,monsters_b,monsters_c,people_props,sets,ice}.md`.
+- **Known polish items:** Moth Saint robe reads a bit like cut paper; steam-sea clouds are smooth balls, not volumetric; pink patches on the house roof in `sets_house_house_front_day`; Reflection cracks a little thick.
+- **Next:** Episode 1 "The Knock" BRIEF.md (per `../../MASTER_PROMPT.md` WORLD format), then Episode 2 "Feeding the Gods".
 
 ## Setup for the new session (orchestrator)
 1. Toolchain in the new scratchpad: `npm i three@0.170.0 @fontsource/anton@5.1.0`, then replace the scratchpad path in BUILDER_RULES.md's shoot command.
