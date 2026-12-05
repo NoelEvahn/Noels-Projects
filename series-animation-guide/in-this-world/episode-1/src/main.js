@@ -42,6 +42,7 @@ function draw(i) {
   for (const v of [world.X.vapourMum, world.X.vapourJ]) if (v.visible) v.userData.update(f);
   if (world.X.shadow.obj.visible) world.X.shadow.update(f);
   world.A.tm.update(f);
+  renderer.toneMappingExposure = (r.post && r.post.exposure) ?? r.exposure ?? 1;
   post.render(world.stage.scene, camera, { ...world.post, ...(r.post ?? {}) }, f);
   g2.setTransform(1, 0, 0, 1, 0, 0); g2.clearRect(0, 0, W, H); g2.drawImage(gl, 0, 0, W, H);
   g2.save(); g2.scale(SCALE, SCALE);
