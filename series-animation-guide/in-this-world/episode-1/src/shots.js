@@ -136,18 +136,17 @@ export const SHOT_FNS = {
     W.door(0, kp(T)); W.put('jonah', [-0.1, 0, -1.7], 0, 'frozen', T, { face: 'scared' }); W.on('dadBootsHall');
     return { cam: mv(u, d, C([0.9, 1.5, -5.2], [0, 1.3, 0], 46), C([0.8, 1.5, -4.4], [0, 1.3, 0], 42)) };
   },
-  jonah_face(u, d, W, T) {
-    W.put('jonah', [0.0, 0, -3.7], 0, 'frozen', T, { face: 'terror' }); W.fill([0.5, 2.3, -1.2], 16, 0xffc890); W.door(0, 0.2);
-    return { cam: mv(u, d, C([0.3, 1.8, -0.4], [0.0, 1.7, -3.7], 38), C([0.25, 1.8, -0.55], [0.0, 1.72, -3.7], 34)) };
+  jonah_face(u, d, W, T) {   // (hall pendants hang at x=0, z=-2.2 / -6.4, the console table at x=1.15 z=-1.55, the open cupboard at x=-0.4 z=-2.75: keep the lens clear of them)
+    W.put('jonah', [0.4, 0, -4.4], 0, 'frozen', T, { face: 'terror' }); W.fill([0.9, 2.3, -1.4], 22, 0xffc890); W.door(0, 0.2);
+    return { cam: mv(u, d, C([0.45, 1.3, -0.3], [0.4, 1.7, -4.4], 36), C([0.45, 1.35, -0.45], [0.4, 1.72, -4.4], 32)) };
   },
-  mum_tilt(u, d, W, T) {   // from inside the kitchen: Mum in the lit hall doorway, head tilted
-    W.putTM([1.9, 0, -2.6], PI / 2, TP.headTilt(T + 1.5 + u * 0.4), T, 1); W.fill([0.4, 2.0, -2.2], 14, 0xb8ccff);
-    return { cam: mv(u, d, C([4.8, 1.45, -2.6], [1.9, 1.35, -2.6], 56), C([4.5, 1.5, -2.6], [1.9, 1.45, -2.6], 50)) };
+  mum_tilt(u, d, W, T) {   // wide: Mum at the far end of the hall, head tilted, all of her in frame
+    W.putTM([0.75, 0, -5.0], 0, TP.headTilt(T + 1.5 + u * 0.4), T, 1); W.fill([0.4, 2.0, -3.0], 14, 0xffc890);
+    return { cam: mv(u, d, C([0.1, 1.5, -0.9], [0.65, 1.55, -5.0], 48), C([0.2, 1.55, -1.3], [0.7, 1.7, -5.0], 42)) };
   },
-  scale(u, d, W, T) {      // Mum towers over the kids: low camera behind her, the kids small in the light by the door
-    W.put('jonah', [-0.4, 0, -1.9], 0, 'frozen', T, { face: 'terror' }); W.put('mara', [0.3, 0, -1.7], 0, 'frozen', T, { face: 'scared' }); W.put('pip', [-0.05, 0, -1.5], 0, 'cower', T, { face: 'terror' });
-    W.putTM([0.1, 0, lerp(-5.9, -5.4, sm(u / d))], 0, TP.idle(T), T, 1); W.fill([0.2, 1.6, -3.4], 10, 0xffd0a0);
-    return { cam: mv(u, d, C([0.4, 1.0, -8.8], [0.0, 1.6, -1.2], 68), C([0.3, 1.0, -8.5], [0.0, 1.65, -1.2], 62)) };
+  scale(u, d, W, T) {      // Mum and Pip side by side from a low camera: she towers over the child
+    W.put('pip', [0.95, 0, -4.2], 0, 'idle', T, { face: 'scared' }); W.putTM([0.1, 0, lerp(-4.6, -4.3, sm(u / d))], 0, TP.idle(T), T, 1); W.fill([0.5, 1.4, -1.6], 12, 0xffd0a0);
+    return { cam: mv(u, d, C([0.5, 0.8, -0.4], [0.5, 1.5, -4.4], 62), C([0.5, 0.85, -0.7], [0.5, 1.6, -4.4], 58)) };
   },
   to_door(u, d, W, T) {
     const k = sm(u / d), z = lerp(-2.8, -1.0, k);
@@ -161,11 +160,11 @@ export const SHOT_FNS = {
   hand_knob(u, d, W, T) {
     W.door(0, 0);
     W.put('jonah', [0.05, 0, -0.95], 0, 'reach', T, { face: 'scared' }); W.fill([1.0, 2.0, -2.2], 10, 0xffc890);
-    return { cam: mv(u, d, C([1.3, 1.55, -2.6], [0.25, 1.5, -0.6], 54), C([1.2, 1.55, -2.2], [0.25, 1.45, -0.55], 48)) };
+    return { cam: mv(u, d, C([1.1, 1.75, -5.4], [0.2, 1.65, -0.6], 46), C([1.0, 1.75, -4.6], [0.2, 1.6, -0.55], 42)) };
   },
   open(u, d, W, T) {
     const o = sm(u / 1.6) * 1.45; W.door(o, 0); W.spill.intensity = 130 * sm(u / 1.2); W.porchKey.intensity = 12 * sm(u / 1.0);
-    W.put('jonah', [-0.35, 0, -1.2 - 0.3 * sm(u / d)], 0, 'stumbleBack', T * 0.3, { face: 'scared', over: { body: { rx: 0 }, lean: [0.0, 0, 0] } }); W.put('realMum', [0.2, 0, 1.45], PI, 'idle', T, { face: 'crying' });
+    W.put('jonah', [-0.35, 0, -1.2 - 0.3 * sm(u / d)], 0, 'stumbleBack', T * 0.3, { face: 'scared', over: { body: { rx: 0 }, lean: [0.0, 0, 0], armL: [0.7, 0, 0.35], armR: [0.7, 0, 0.35] } }); W.put('realMum', [0.2, 0, 1.45], PI, 'idle', T, { face: 'crying' });
     return { cam: mv(u, d, C([0.9, 1.5, -7.6], [0.1, 1.5, 0.6], 44), C([0.8, 1.5, -6.6], [0.1, 1.5, 0.6], 42)) };
   },
 
@@ -175,11 +174,11 @@ export const SHOT_FNS = {
     W.put('realMum', [0.2, 0, 1.45], PI, 'idle', T, { face: 'crying' }); W.spill.intensity = 40;
     return { mode: 'out', cam: mv(u, d, C([0.5, 1.7, -1.0], [0.2, 1.62, 1.5], 40), C([0.4, 1.72, -0.5], [0.2, 1.68, 1.5], 34)) };
   },
-  embrace(u, d, W, T) {
+  embrace(u, d, W, T) {    // over Mum's shoulder: Jonah's face as they hold each other
     W.door(1.45, 0); W.porchKey.intensity = 6; const g = sm(u / 1.0);
-    W.put('jonah', [0.2, 0, lerp(0.25, 0.85, g)], 0, 'reach', T, { face: 'crying', over: { armL: [1.5, 0, 0.3], armR: [1.5, 0, 0.3], head: [0.1, 0, 0] } });
-    W.put('realMum', [0.2, 0, 1.4], PI, 'reach', T, { face: 'crying', over: { armL: [1.5, 0, 0.3], armR: [1.5, 0, 0.3] } }); W.on('vapourMum'); W.X.vapourMum.position.set(0.2, 0, 1.4);
-    return { mode: 'out', cam: mv(u, d, C([4.4, 1.35, 1.1], [0.2, 1.3, 1.1], 38), C([3.9, 1.4, 1.1], [0.2, 1.35, 1.1], 34)), porchOff: 0.6 };
+    W.put('jonah', [0.2, 0, lerp(0.25, 0.8, g)], 0, 'reach', T, { face: 'crying', over: { armL: [1.0, 0, 0.45], armR: [1.0, 0, 0.45], head: [0.1, 0, 0] } });
+    W.put('realMum', [0.2, 0, 1.4], PI, 'reach', T, { face: 'crying', over: { armL: [1.0, 0, 0.45], armR: [1.0, 0, 0.45] } }); W.on('vapourMum'); W.X.vapourMum.position.set(0.2, 0, 1.4);
+    return { mode: 'out', cam: mv(u, d, C([-1.9, 1.7, 4.2], [0.2, 1.7, 1.1], 42), C([-1.5, 1.75, 3.7], [0.2, 1.75, 1.1], 38)), porchOff: 0.6 };
   },
   unmask(u, d, W, T) {     // over Mum and Jonah's backs: the Mum in the hall unfolds into the Tall Mother
     const k = sm((u - 0.4) / 2.0); W.door(1.45, 0); W.spill.intensity = 60; W.hallRim.intensity = 14;
@@ -222,7 +221,7 @@ export const SHOT_FNS = {
   },
   plea(u, d, W, T) {
     W.door(0, kp(T)); W.put('jonah', [0.15, 0, 0.75], PI, 'knock', T * 0.4 + 0.2, { face: 'crying' }); W.on('vapourJ'); W.X.vapourJ.position.set(0.15, 0, 0.75); W.porchKey.intensity = 8;
-    return { mode: 'out', cam: mv(u, d, C([0.9, 1.6, 3.8], [0.1, 1.45, 0.5], 46), C([0.7, 1.6, 3.2], [0.1, 1.5, 0.5], 40)) };
+    return { mode: 'out', cam: mv(u, d, C([0.9, 1.65, 5.2], [0.1, 1.5, 0.5], 46), C([0.7, 1.65, 4.6], [0.1, 1.55, 0.5], 42)) };
   },
   listen(u, d, W, T) {
     W.putTM([0.3, 0, -1.6], PI / 2 + 0.7, { ...idleTM(T), hz: 0.25 + 0.05 * sin(T) }, T, 1); W.door(0, kp(T)); W.fill([1.0, 1.9, -2.6], 8, 0xffc890);
