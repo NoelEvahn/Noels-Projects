@@ -12,18 +12,18 @@ function box(parent, w, h, d, x, y, z) { const m = new THREE.Mesh(new THREE.BoxG
 function figure() {
   // a tall, thin, wrong figure: long tapering body that rises from below the floor line, narrow shoulders, long neck, small tilted head, very long arms, long jointed fingers
   const root = new THREE.Group(), body = new THREE.Group(); root.add(body);
-  const col = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.16, 4.4, 8), ghost); col.castShadow = true; col.position.set(0, 0.0, 0); body.add(col);   // body column (runs far below the floor)
-  box(body, 0.3, 0.8, 0.14, 0, 2.55, 0);              // chest
+  const col = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.22, 4.4, 8), ghost); col.castShadow = true; col.position.set(0, 0.0, 0); body.add(col);   // body column (runs far below the floor)
+  box(body, 0.42, 0.8, 0.14, 0, 2.55, 0);              // chest
   box(body, 0.06, 0.62, 0.06, 0, 3.15, 0);              // neck
   const head = new THREE.Group(); head.position.set(0, 3.42, 0); body.add(head);
   const sk = new THREE.Mesh(new THREE.SphereGeometry(0.15, 10, 8), ghost); sk.scale.set(0.78, 1.5, 0.9); sk.castShadow = true; sk.position.y = 0.16; head.add(sk);
   const arms = [];
   for (const s of [-1, 1]) {
     const sh = new THREE.Group(); sh.position.set(s * 0.2, 2.85, 0); body.add(sh);
-    const up = limb(sh, 1.7, 0.07); const fore = new THREE.Group(); fore.position.y = -1.7; up.add(fore); const lo = limb(fore, 1.9, 0.05);
+    const up = limb(sh, 1.7, 0.11); const fore = new THREE.Group(); fore.position.y = -1.7; up.add(fore); const lo = limb(fore, 1.9, 0.08);
     const hand = new THREE.Group(); hand.position.y = -1.9; lo.add(hand); box(hand, 0.07, 0.14, 0.04, 0, -0.07, 0);
-    for (let f = 0; f < 4; f++) { const fp = limb(hand, 0.62 + 0.1 * (f === 1 || f === 2 ? 1 : 0), 0.02, 0.02); fp.position.set((f - 1.5) * 0.04, -0.15, 0); fp.rotation.z = (f - 1.5) * 0.16; const tip = limb(fp, 0.5, 0.014, 0.014); tip.position.y = -(0.62 + 0.1 * (f === 1 || f === 2 ? 1 : 0)); tip.rotation.z = (f - 1.5) * 0.12 + 0.18 * s; }
-    const th = limb(hand, 0.4, 0.022, 0.022); th.position.set(s * 0.06, -0.08, 0); th.rotation.z = s * 0.9;
+    for (let f = 0; f < 4; f++) { const fp = limb(hand, 0.62 + 0.1 * (f === 1 || f === 2 ? 1 : 0), 0.032, 0.032); fp.position.set((f - 1.5) * 0.04, -0.15, 0); fp.rotation.z = (f - 1.5) * 0.16; const tip = limb(fp, 0.5, 0.024, 0.024); tip.position.y = -(0.62 + 0.1 * (f === 1 || f === 2 ? 1 : 0)); tip.rotation.z = (f - 1.5) * 0.12 + 0.18 * s; }
+    const th = limb(hand, 0.4, 0.034, 0.034); th.position.set(s * 0.06, -0.08, 0); th.rotation.z = s * 0.9;
     arms.push({ sh, up, fore, lo, hand, s });
   }
   return { root, body, head, arms };

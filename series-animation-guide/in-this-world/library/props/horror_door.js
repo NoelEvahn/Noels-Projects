@@ -153,12 +153,12 @@ export function frontDoor(o = {}) {
 }
 
 // ------------------------------------------------------------------------------------------------ doormat
-export function doormat({ text = 'WELCOME', w = 0.78, d = 0.48, worn = true } = {}) {
+export function doormat({ text = 'WELCOME', w = 0.78, d = 0.48, worn = true, color = 0x8a6a40, dark = 0x3a2814, ink = '#2a1c10' } = {}) {
   const g = new THREE.Group();
-  add(g, rbox(w, 0.025, d, 0.01), surface('burlap', { color: 0x8a6a40, dark: 0x3a2814, repeat: [1, 1] }), [0, 0.0125, 0]);
-  const t = canvasTex(256, 160, (c, W, H) => { c.clearRect(0, 0, W, H); c.fillStyle = '#2a1c10'; c.font = '700 44px Anton, Inter, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(text, W / 2, H / 2); const r = rng(5); if (worn) for (let i = 0; i < 700; i++) { c.clearRect(r() * W, r() * H, 1 + r() * 3, 1 + r() * 2); } });
+  add(g, rbox(w, 0.025, d, 0.01), surface('burlap', { color, dark, repeat: [1, 1] }), [0, 0.0125, 0]);
+  const t = canvasTex(256, 160, (c, W, H) => { c.clearRect(0, 0, W, H); c.fillStyle = ink; c.font = '700 44px Anton, Inter, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(text, W / 2, H / 2); const r = rng(5); if (worn) for (let i = 0; i < 700; i++) { c.clearRect(r() * W, r() * H, 1 + r() * 3, 1 + r() * 2); } });
   const lab = new THREE.Mesh(new THREE.PlaneGeometry(w * 0.82, d * 0.6), new THREE.MeshStandardMaterial({ map: t, transparent: true, roughness: 1, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })); lab.rotation.x = -Math.PI / 2; lab.position.y = 0.0265; g.add(lab);
-  add(g, box(w * 0.9, 0.003, 0.012), mat(0x2a1c10), [0, 0.0262, d * 0.42]); add(g, box(w * 0.9, 0.003, 0.012), mat(0x2a1c10), [0, 0.0262, -d * 0.42]);
+  add(g, box(w * 0.9, 0.003, 0.012), mat(new THREE.Color(ink)), [0, 0.0262, d * 0.42]); add(g, box(w * 0.9, 0.003, 0.012), mat(new THREE.Color(ink)), [0, 0.0262, -d * 0.42]);
   return g;
 }
 
