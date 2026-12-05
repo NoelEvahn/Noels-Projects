@@ -50,11 +50,11 @@ export function scatterPuddles(rect, n, seed = 7, sMin = 0.5, sMax = 1.8) { cons
 // ---------------------------------------------------------------- houses
 // A lived-in two-storey house facing +z (front at z=0, runs back to -d). lit: set of 'floor-index' keys for warm windows, tv: blue flicker windows.
 export function townHouse(o = {}) {
-  const { w = 9, d = 8, floors = 2, seed = 1, kind = 'siding', color = 0x7a8a84, roofC = 0x30343b, lit = [], tv = [], porchLight = false, chimney = true, shutters = true, trim = 0xb4ad9c, doorC = 0x4a2a22, fh = 2.7, steps = true, gable = true, number = 1 } = o;
+  const { w = 9, d = 8, floors = 2, seed = 1, kind = 'siding', color = 0x7a8a84, roofC = 0x30343b, lit = [], tv = [], porchLight = false, chimney = true, shutters = true, trim = 0xb4ad9c, doorC = 0x4a2a22, fh = 2.7, steps = true, gable = true, number = 1, day = false, shutterC = 0x3a8a6a, curtainC = 0xfff4e0, boxC = 0xff5a6a } = o;
   const r = rng(seed), g = new THREE.Group(), H = floors * fh, upd = [];
   const wallM = kind === 'brick' ? MAT.brick(color, shade(color, 0.45)) : kind === 'stucco' ? MAT.stucco(color, shade(color, 0.6)) : MAT.siding(color, shade(color, 0.5));
   const sw = kind === 'siding';
-  const trimM = MAT.trim(trim), dark = MAT.woodDark();
+  const trimM = MAT.trim(trim), dark = day ? S('plaster', { color: shutterC, dark: shade(shutterC, 0.6), stain: shade(shutterC, 0.8), size: 128 }) : MAT.woodDark();
   B(g, [w + 0.3, 0.5, d + 0.3], [0, 0.0, -d / 2], S('concrete', { color: 0x6a6862, dark: 0x302f2c, size: 128 }), { tile: 3, cast: false });
   B(g, [w, H, d], [0, H / 2, -d / 2], wallM, { tile: kind === 'brick' ? 3.0 : sw ? 2.0 : 4, cast: true });
   // siding is horizontal: swap uv for the visible faces by rebuilding with swap
@@ -78,18 +78,23 @@ export function townHouse(o = {}) {
       continue;
     }
     const wy = f * fh + 1.0, ww = 1.15, wh = 1.45, key = `${f}-${i}`, isLit = lit.includes(key), isTv = tv.includes(key);
-    const pane = windowPane(ww, wh, isLit ? 'lit' : isTv ? 'tv' : 'dark', { seed: seed + i + f * 3, k: isLit ? 1.25 : 1.6 }); pane.position.set(x, wy + wh / 2, 0.02); g.add(pane);
+    let pane; if (day) { pane = new THREE.Mesh(new THREE.PlaneGeometry(ww, wh), new THREE.MeshStandardMaterial({ color: 0xa8cff0, emissive: 0x6aa6e0, emissiveIntensity: 0.55, roughness: 0.15, metalness: 0.2 })); pane.position.set(x, wy + wh / 2, 0.02); g.add(pane);
+      for (const sx of [-1, 1]) B(g, [ww * 0.2, wh * 0.92, 0.03], [x + sx * ww * 0.4, wy + wh / 2, 0.045], new THREE.MeshStandardMaterial({ color: curtainC, roughness: 0.9 }), { tile: 1, cast: false });
+      B(g, [0.04, wh, 0.03], [x, wy + wh / 2, 0.05], trimM, { tile: 1, cast: false }); B(g, [ww, 0.04, 0.03], [x, wy + wh * 0.55, 0.05], trimM, { tile: 1, cast: false });
+      if (f === 0) { B(g, [ww + 0.2, 0.16, 0.26], [x, wy - 0.1, 0.17], S('wood', { color: 0xa8704a, dark: 0x5a3a20, size: 64 }), { tile: 1, cast: false }); for (let q = 0; q < 6; q++) M(g, new THREE.SphereGeometry(0.075 + r() * 0.03, 8, 6), new THREE.MeshStandardMaterial({ color: [boxC, 0xffd23a, 0xffffff, 0xc070e8, 0xff9a3a, boxC][q], roughness: 0.7 }), [x - ww * 0.42 + q * ww * 0.17, wy + 0.02 + r() * 0.04, 0.2]); } }
+    else { pane = windowPane(ww, wh, isLit ? 'lit' : isTv ? 'tv' : 'dark', { seed: seed + i + f * 3, k: isLit ? 1.25 : 1.6 }); pane.position.set(x, wy + wh / 2, 0.02); g.add(pane); }
     if (isTv) upd.push((t) => { pane.userData.mat.emissiveIntensity = 0.7 + 1.2 * Math.abs(Math.sin(t * 3.1 + seed) * Math.sin(t * 1.7 + 1)); });
     if (isLit) upd.push((t) => { pane.userData.mat.emissiveIntensity = 1.25 + 0.06 * Math.sin(t * 13 + i) + (Math.sin(t * 0.3 + seed + i) > 0.97 ? -0.4 : 0); });
     architrave(g, { axis: 'x', c: -0.075, t: 0.15, u0: x - ww / 2, u1: x + ww / 2, v0: wy, v1: wy + wh, w: 0.09, dep: 0.07, mat: trimM, sill: true });
-    if (shutters && kind !== 'brick') for (const s of [-1, 1]) B(g, [0.5, wh + 0.1, 0.05], [x + s * (ww / 2 + 0.38), wy + wh / 2, 0.05], dark, { tile: 1, cast: false });
+    if (shutters && (kind !== 'brick' || day)) for (const s of [-1, 1]) B(g, [0.5, wh + 0.1, 0.05], [x + s * (ww / 2 + 0.38), wy + wh / 2, 0.05], dark, { tile: 1, cast: false });
   }
   g.userData.update = (t) => upd.forEach((f) => f(t)); g.userData.size = [w, H, d];
   return g;
 }
 
-export function fence(len = 8, h = 0.95, { seed = 1, picket = true, broken = 0.12 } = {}) {   // along x, centred
-  const g = new THREE.Group(), r = rng(seed), m = S('rottenWood', { color: 0x8a8678, dark: 0x2a2822, size: 128 }), n = Math.floor(len / 0.14);
+export function fence(len = 8, h = 0.95, { seed = 1, picket = true, broken = 0.12, day = false } = {}) {   // along x, centred; day = clean white picket fence
+  if (day) broken = 0;
+  const g = new THREE.Group(), r = rng(seed), m = day ? S('plaster', { color: 0xfffaf0, dark: 0xe0d8c8, stain: 0xf0e8d8, size: 64 }) : S('rottenWood', { color: 0x8a8678, dark: 0x2a2822, size: 128 }), n = Math.floor(len / 0.14);
   B(g, [len, 0.07, 0.04], [0, h * 0.28, 0], m, { tile: 1, cast: false }); B(g, [len, 0.07, 0.04], [0, h * 0.78, 0], m, { tile: 1, cast: false });
   for (let i = 0; i < n; i++) { if (r() < broken) continue; const x = -len / 2 + (i + 0.5) * len / n, hh = h * (0.9 + 0.2 * r()), lean = (r() - 0.5) * 0.08; const p = B(g, [0.09, hh, 0.025], [x, hh / 2, 0.035], m, { tile: 1, cast: false }); p.rotation.z = lean; }
   return g;
@@ -100,7 +105,7 @@ export function bins({ seed = 1 } = {}) {
   const bag = sphM(g, 0.28, new THREE.MeshStandardMaterial({ color: 0x0c0d10, roughness: 0.4, metalness: 0.1 }), [-0.55, 0.22, 0.2], { scale: [1, 0.85, 0.9] });
   return g;
 }
-export function parkedCar(color = 0x3a4a60, kind = 'sedan') { const c = sedan({ color, kind }); decay(c, { dark: 0.38, desat: 0.5, tint: 0x4a5058, tintK: 0.35, rough: 0.3 }); c.traverse((n) => { if (n.isMesh) n.castShadow = true; }); c.userData.update = null; return c; }
+export function parkedCar(color = 0x3a4a60, kind = 'sedan', day = false) { const c = sedan({ color, kind }); if (!day) decay(c, { dark: 0.38, desat: 0.5, tint: 0x4a5058, tintK: 0.35, rough: 0.3 }); c.traverse((n) => { if (n.isMesh) n.castShadow = true; }); c.userData.update = null; return c; }
 
 // power poles + sagging wires (static tubes + a gentle group sway). poles: [[x,z]...] along a line; returns group
 export function powerLines({ pts, h = 7.6, sag = 0.7, seed = 2, wires = 3, arm = 0.9 } = {}) {
@@ -115,7 +120,7 @@ export function powerLines({ pts, h = 7.6, sag = 0.7, seed = 2, wires = 3, arm =
   g.userData.update = (t) => { sw.children.forEach((c, i) => { c.rotation.z = Math.sin(t * 0.7 + i) * 0.0008; c.position.y = Math.sin(t * 0.9 + i * 1.7) * 0.015; }); };
   return g;
 }
-export function hedge(len = 4, h = 1.1, seed = 1) { const g = new THREE.Group(), r = rng(seed), m = new THREE.MeshStandardMaterial({ color: 0x1e2e1e, roughness: 1 }); for (let i = 0; i < len * 2.2; i++) { const s = 0.4 + r() * 0.3; sphM(g, s, m, [-len / 2 + i / 2.2, h * 0.5 + (r() - 0.5) * 0.2, (r() - 0.5) * 0.3], { cast: true, w: 8, h: 6, scale: [1, h / 0.8 / 1.4, 0.9] }); } return g; }
+export function hedge(len = 4, h = 1.1, seed = 1, color = 0x1e2e1e) { const g = new THREE.Group(), r = rng(seed), m = new THREE.MeshStandardMaterial({ color, roughness: 1 }); for (let i = 0; i < len * 2.2; i++) { const s = 0.4 + r() * 0.3; sphM(g, s, m, [-len / 2 + i / 2.2, h * 0.5 + (r() - 0.5) * 0.2, (r() - 0.5) * 0.3], { cast: true, w: 8, h: 6, scale: [1, h / 0.8 / 1.4, 0.9] }); } return g; }
 export function letterbox() { const g = new THREE.Group(); B(g, [0.06, 1.0, 0.06], [0, 0.5, 0], S('rottenWood', { size: 128 }), { tile: 1 }); B(g, [0.3, 0.2, 0.4], [0, 1.05, 0], S('rust', { color: 0x3a3e44, size: 128 }), { tile: 1 }); return g; }
 
 // ---------------------------------------------------------------- far skyline: instanced dark blocks with a few lit windows; fades into fog. rect [x0,z0,x1,z1], along a line of blocks.

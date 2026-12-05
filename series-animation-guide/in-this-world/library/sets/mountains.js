@@ -184,16 +184,16 @@ export function makeWorldBelow(opts = {}) {
   const wr = makeMountainRange({ seed: o.seed, peaks, size: 4200, res: 330, lush: true, baseY: o.baseY, snowLine: 520, treeLine: 190, waterY: 14, pines: 2600, mood: o.mood }); g.add(wr.group);
   // villages: little red-roofed cottages on the meadows near the river
   const r = rng(o.seed + 9), hs = new THREE.BoxGeometry(5, 3.2, 6), rf = new THREE.ConeGeometry(4.6, 3, 4); rf.rotateY(Math.PI / 4); rf.translate(0, 3.1, 0);
-  const sites = [[-360, 120], [-420, 260], [160, -900], [320, -960], [-1100, 700]], houses = [];
-  for (const [cx, cz] of sites) for (let i = 0; i < 9; i++) { const x = cx + (r() - 0.5) * 130, z = cz + (r() - 0.5) * 130, y = wr.group.position.y + wr.localH(x, z); if (y - o.baseY > 40 || y - o.baseY < 17) continue; houses.push([x, y, z, r() * TAU]); }
+  const sites = [[-360, 120], [-420, 260], [160, -900], [320, -960], [-1100, 700], [120, 520], [260, 760], [-60, 940], [380, 1100], [-200, 700]], houses = [];
+  for (const [cx, cz] of sites) for (let i = 0; i < 14; i++) { const x = cx + (r() - 0.5) * 130, z = cz + (r() - 0.5) * 130, y = wr.group.position.y + wr.localH(x, z); if (y - o.baseY > 40 || y - o.baseY < 17) continue; houses.push([x, y, z, r() * TAU]); }
   const hm = new THREE.InstancedMesh(hs, new THREE.MeshStandardMaterial({ color: 0xf2e6d0, roughness: 0.9 }), houses.length), rm = new THREE.InstancedMesh(rf, new THREE.MeshStandardMaterial({ color: 0xb8442e, roughness: 0.8 }), houses.length), M = new THREE.Matrix4(), q = new THREE.Quaternion();
-  houses.forEach(([x, y, z, a], i) => { q.setFromEuler(new THREE.Euler(0, a, 0)); M.compose(new THREE.Vector3(x, y + 1.6, z), q, new THREE.Vector3(1.6, 1.6, 1.6)); hm.setMatrixAt(i, M); rm.setMatrixAt(i, M); });
+  houses.forEach(([x, y, z, a], i) => { q.setFromEuler(new THREE.Euler(0, a, 0)); M.compose(new THREE.Vector3(x, y + 1.6, z), q, new THREE.Vector3(3.2, 3.2, 3.2)); hm.setMatrixAt(i, M); rm.setMatrixAt(i, M); });
   g.add(hm, rm);
   // rainbow: soft additive banded arc standing in the far valley
   if (o.rainbow) {
     const arc = new THREE.Group(), bands = [0xff4a4a, 0xff9a3a, 0xffe14a, 0x5ad45a, 0x4ab0ff, 0x6a5aff, 0xb06aff], Rr = 520;
-    bands.forEach((c, i) => { const geo = new THREE.RingGeometry(Rr + i * 9, Rr + i * 9 + 9, 96, 1, 0.05, Math.PI - 0.1); const mm = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.28, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false, toneMapped: false })); arc.add(mm); });
-    arc.position.set(-300, o.baseY + 30, -1300); arc.rotation.y = 0.15; g.add(arc);
+    bands.forEach((c, i) => { const geo = new THREE.RingGeometry(Rr + i * 9, Rr + i * 9 + 9, 96, 1, 0.05, Math.PI - 0.1); const mm = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false, toneMapped: false })); arc.add(mm); });
+    arc.position.set(o.rainbowAt?.[0] ?? 250, o.baseY + 40, o.rainbowAt?.[1] ?? 1500); arc.rotation.y = -0.1; g.add(arc);
   }
   // low clouds drifting over the world (soft, white)
   const cl = new THREE.Group(), cr = rng(o.seed + 3); for (let i = 0; i < 26; i++) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: puffTex(), color: 0xffffff, transparent: true, opacity: 0.55, depthWrite: false, fog: true })); const sz = 160 + cr() * 220; s.scale.set(sz, sz * 0.4, 1); s.position.set((cr() - 0.5) * 3200, o.baseY + 330 + cr() * 140, (cr() - 0.5) * 3200); cl.add(s); } g.add(cl);
