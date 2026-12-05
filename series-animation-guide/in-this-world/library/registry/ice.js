@@ -19,7 +19,7 @@ const VDAY = { ...DAY.snow, ground: null, fog: [0xdbe7f4, 900, 4200], keyI: 2.3,
 const ICE_PEAKS = [{ x: -700, z: -1000, R: 520, H: 900 }, { x: 150, z: -1500, R: 700, H: 1050 }, { x: 900, z: -900, R: 480, H: 840 }, { x: -1400, z: -300, R: 520, H: 760 }, { x: 1500, z: -100, R: 560, H: 800 }, { x: -1100, z: 900, R: 520, H: 780 }, { x: 1000, z: 1100, R: 520, H: 720 }, { x: -250, z: -700, R: 330, H: 700 }, { x: 560, z: -480, R: 260, H: 620 }, { x: -2000, z: -1400, R: 800, H: 1100 }, { x: 1900, z: -1300, R: 800, H: 1050 }, { x: 520, z: 1600, R: 480, H: 780 }, { x: -350, z: 1450, R: 420, H: 700 }, { x: 1400, z: 700, R: 400, H: 690 }];
 function iceWorld({ mood = 'normal', people = true, steamLift = 0, peaks = true, below = false } = {}) {
   const g = new THREE.Group(), v = buildIceVillage({ mood, people }); g.add(v.group);
-  const steam = makeSteamSea({ y: -34, lift: steamLift, radius: 3000, color: mood === 'horror' ? 0xb89a98 : 0xf3f7ff, opacity: mood === 'horror' ? 0.8 : 0.62 }); g.add(steam);
+  const steam = makeSteamSea({ y: -34, lift: steamLift, radius: 3000, remnants: below ? 110 : 0, color: mood === 'horror' ? 0xb89a98 : 0xf3f7ff, opacity: mood === 'horror' ? 0.8 : 0.62 }); g.add(steam);
   let mt = null; if (peaks) { mt = makeMountainRange({ peaks: ICE_PEAKS, size: 4600, res: 320, baseY: -520, snowLine: 330, treeLine: 150, pines: 0, seed: 9 }); g.add(mt.group); }
   if (below) { const wb = makeWorldBelow({ mood, baseY: -900 }); g.add(wb); }
   return { g, v, steam, update: (t, cam) => { v.update(t, cam); steam.userData.update(t, cam); } };
@@ -81,10 +81,10 @@ const rimHero = (g, w, pose = 'idle', face = 'neutral', tweak = {}) => { const p
 const rimCam = (w, dy, tgt, fov, tx = 150) => { const p = rimAt(w, 8.5); return { pos: [p.x - 1.2, p.y + 2.7 + dy, p.z], target: [p.x + tx, tgt, p.z + 600], fov, keyDist: 100 }; };
 ITEMS.push({ id: 'ice_steam_sea', cat: 'ice', title: 'The steam sea (day)', note: 'the cliff edge, the sea of steam hiding the world, peaks poking through', stage: VDAY, post: GRADE.sunny,
   build({ stage }) { tune(stage, 60, 300); stage.keyDir = [-0.55, 0.7, 0.55]; const w = iceWorld(); rimHero(w.g, w);
-    return { obj: w.g, cam: rimCam(w, 0, 40, 62, 120), update: w.update }; } });
-ITEMS.push({ id: 'ice_world_below', cat: 'ice', title: 'The world below (steam lifted)', note: 'the beautiful world: meadows, forests, lakes, villages, rainbow', stage: { ...VDAY, fog: [0xcfe2f4, 1200, 5200] }, post: GRADE.sunny,
+    return { obj: w.g, cam: rimCam(w, 2.2, -25, 62, 120), update: w.update }; } });
+ITEMS.push({ id: 'ice_world_below', cat: 'ice', title: 'The world below (steam lifted)', note: 'the beautiful world: meadows, forests, lakes, villages, rainbow', stage: { ...VDAY, fog: [0xcfe2f4, 1500, 11000] }, post: GRADE.sunny,
   build({ stage }) { tune(stage, 60, 300); stage.keyDir = [-0.5, 0.75, 0.45]; const w = iceWorld({ steamLift: 1, peaks: false, below: true }); rimHero(w.g, w, 'idle', 'smile', { head: [0.25, 0, 0] });
-    return { obj: w.g, cam: rimCam(w, 6, -330, 66, 250), update: w.update }; } });
+    return { obj: w.g, cam: rimCam(w, 6, -260, 66, 230), update: w.update }; } });
 const VNIGHT = { ...NIGHT.moon, fog: [0x141b2c, 400, 3200], keyI: 1.0, hemiI: 0.4, rimI: 1.6, shadow: { size: 2048, extent: 80 }, ground: null };
 ITEMS.push({ id: 'ice_mountains_night', cat: 'ice', title: 'Snowy mountain range (night)', note: 'same range under the moon', stage: { ...NIGHT.moon, ground: null, fog: [0x141b2c, 1500, 5200], keyI: 1.1, hemiI: 0.45, shadow: { size: 2048, extent: 200 } }, post: GRADE.moon,
   build({ stage }) { tune(stage, 600, 3000); stage.keyDir = [-0.75, 0.5, 0.5]; const m = makeMountainRange({ peaks: 'range', size: 4200, res: 360, snowLine: 200, treeLine: 150 }); const g = new THREE.Group(); g.add(m.group);

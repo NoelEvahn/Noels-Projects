@@ -9,7 +9,7 @@ import { leafyTree, flowers, hills, dayBush, updateFlora } from './flora.js';
 import { heroHouse } from './house.js';
 import { folk } from './folk.js';
 
-export const STAGE_STREET_DAY = { ...DAY.sunny, keyI: 3.0, hemiI: 1.25, fillI: 0.35, shadow: { extent: 18, size: 2048 }, keyDir: SUN_DIR };
+export const STAGE_STREET_DAY = { ...DAY.sunny, ground: null, keyI: 3.0, hemiI: 1.25, fillI: 0.35, shadow: { extent: 18, size: 2048 }, keyDir: SUN_DIR };
 export const POST_STREET_DAY = { ...GRADE.sunny, bloom: 0.3, vignette: 0.12 };
 const PASTEL = [0xf4c6c8, 0xbcd8f0, 0xf8e4a2, 0xc6e6c2, 0xf6d6b2, 0xd8c8f2, 0xfaf4e6, 0xa8dcd8];
 const ROOFS = [0x8a4a3a, 0x5a6a8a, 0x6a5a4a, 0x7a3a3a, 0x4a6a5a];

@@ -12,7 +12,7 @@
 //   heightfield({ x0, z0, w, d, nx, nz, h(x,z), color(x,y,z,ny, nrm) -> [r,g,b], skip?(x,z) -> true to leave a hole })   generic coloured terrain mesh
 //   pineGeo()            merged pine geometry (vertex coloured), 1 unit radius at the base ~ 10 m tall in raw units
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { fbm, halo } from '../shaders.js';
 import { rng, canvasTex, clamp, lerp, smooth } from '/lib/util.js';
 import { puffTex } from '../monsters/b_kit.js';
@@ -96,7 +96,7 @@ export function makeMountainRange(opts = {}) {
   };
   const h = (x, z) => {
     let y = Math.max(foot(x, z), peakH(x, z) + foot(x, z) * 0.3);
-    if (o.lush) { const rv = Math.abs(x - lushRiver(z)); y = lerp(o.waterY - 5, y, sm(10, 90, rv)) ; const lk = Math.hypot(x - 700, z + 400); y = lerp(o.waterY - 6, y, sm(180, 330, lk)); }
+    if (o.lush) { const rv = Math.abs(x - lushRiver(z)); y = lerp(o.waterY - 5, y, S > 8000 ? sm(30, 170, rv) : sm(10, 90, rv)); const lk = Math.hypot(x - 700, z + 400); y = lerp(o.waterY - 6, y, sm(180, 330, lk)); }
     return y;
   };
   const eps = 6, nrm = (x, z) => { const dx = h(x + eps, z) - h(x - eps, z), dz = h(x, z + eps) - h(x, z - eps); const v = new THREE.Vector3(-dx, 2 * eps, -dz).normalize(); return v; };
@@ -129,7 +129,7 @@ export function makeMountainRange(opts = {}) {
   const mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92, metalness: 0 })); mesh.receiveShadow = true; group.add(mesh);
   // pines
   const nPine = o.pines ?? Math.round(S * 0.35);
-  if (nPine > 0) scatterPines(group, h, (x, z) => nrm(x, z).y, { count: nPine, seed: seed + 50, region: [-S * 0.45, -S * 0.45, S * 0.45, S * 0.45], scale: [o.lush ? 3 : 2.2, o.lush ? 6 : 4.5],
+  if (nPine > 0) scatterPines(group, h, (x, z) => nrm(x, z).y, { count: nPine, seed: seed + 50, region: o.pineR ? [-o.pineR, -o.pineR, o.pineR, o.pineR] : [-S * 0.45, -S * 0.45, S * 0.45, S * 0.45], scale: o.pineScale ?? [o.lush ? 3 : 2.2, o.lush ? 6 : 4.5],
     accept: (x, y, z, ny, R) => ny > 0.86 && y < o.treeLine * (0.8 + R() * 0.7) && y > (o.lush ? o.waterY + 4 : 0) && F(x / 200, z / 200, seed + 42, 4) > (o.lush ? F(x / 260, z / 260, seed + 40, 4) * 0 + 0.52 : 0.4) });
   // water (lush world: rivers, lakes) and a frozen lake in the cold valleys
   if (o.lush) {
@@ -153,50 +153,88 @@ function cloudTex() {
   }, { srgb: true });
   _cloud.wrapS = _cloud.wrapT = THREE.RepeatWrapping; return _cloud;
 }
+// lumpy cloud ball: icosahedron pushed around by noise
+const _lumps = {};
+function lumpGeo(det = 3) {
+  if (_lumps[det]) return _lumps[det];
+  let g = new THREE.IcosahedronGeometry(1, det); g.deleteAttribute('normal'); g.deleteAttribute('uv'); g = mergeVertices(g, 1e-4); const p = g.attributes.position;
+  for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), k = 0.78 + 0.5 * fbm(x * 1.7 + 4, y * 1.7 + z * 0.9, 51, 4, 3); p.setXYZ(i, x * k, y * k * 0.82, z * k); }
+  g.computeVertexNormals(); _lumps[det] = g; return g;
+}
 export function makeSteamSea(opts = {}) {
-  const o = { y: -30, radius: 2400, seed: 4, color: 0xf3f7ff, opacity: 0.62, layers: 6, puffs: 70, holeR: 0, lift: 0, thick: 14, ...opts };
+  const o = { y: -30, radius: 2400, seed: 4, color: 0xf3f7ff, opacity: 0.62, layers: 6, puffs: 70, holeR: 0, lift: 0, thick: 14, balls: 2600, wisps: 16, remnants: 0, tint: 1, ...opts };
   const g = new THREE.Group(); g.name = 'steamSea'; g.position.y = o.y;
-  const sheets = [], r = rng(o.seed);
-  for (let i = 0; i < o.layers; i++) {
+  const r = rng(o.seed), col = new THREE.Color(o.color);
+  // base haze sheets (fill between the lumps)
+  const sheets = [];
+  for (let i = 0; i < Math.min(o.layers, 3); i++) {
     const t = cloudTex().clone(); t.needsUpdate = true; t.repeat.set(5 + i, 5 + i);
-    const m = new THREE.MeshBasicMaterial({ map: t, color: new THREE.Color(o.color).multiplyScalar(0.86 + 0.14 * (i / o.layers)), transparent: true, opacity: o.opacity, depthWrite: false, fog: true });
-    const sh = new THREE.Mesh(new THREE.CircleGeometry(o.radius, 48), m); sh.rotation.x = -Math.PI / 2; sh.position.y = -i * (o.thick / o.layers) + (i % 2) * 0.4; sh.renderOrder = 1 + i; g.add(sh); sheets.push({ sh, m, t, sp: 0.004 + 0.0025 * i, dir: i % 2 ? 1 : -1, ph: r() * 6 });
+    const m = new THREE.MeshBasicMaterial({ map: t, color: col.clone().multiplyScalar(0.62 + 0.08 * i), transparent: true, opacity: o.opacity, depthWrite: false, fog: true });
+    const sh = new THREE.Mesh(new THREE.CircleGeometry(o.radius, 48), m); sh.rotation.x = -Math.PI / 2; sh.position.y = -18 - i * 3; sh.renderOrder = 1 + i; g.add(sh); sheets.push({ sh, m, t, sp: 0.004 + 0.0025 * i, dir: i % 2 ? 1 : -1, ph: r() * 6 });
   }
-  // puffs: billowing banks standing on the sheet; they grow/fade when the steam lifts
-  const puffs = [], pm = (c) => new THREE.SpriteMaterial({ map: puffTex(), color: c, transparent: true, opacity: 0.7, depthWrite: false, fog: true });
+  // the billowing bank: lumpy balls, lit from above, dark in the hollows
+  const mat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, metalness: 0, emissive: 0x6f7f95, emissiveIntensity: 0.16 });
+  const topH = (x, z) => { const d = Math.hypot(x, z); return 4 + (fbm(x / 260, z / 260, o.seed + 3, 4, 4) - 0.5) * 55 + (fbm(x / 70, z / 70, o.seed + 5, 3, 6) - 0.5) * 18 - sm(40, 90, d) * 0 + (d < 200 ? -(1 - d / 200) * 6 : 0); };
+  const M = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), P = new THREE.Vector3(), Sc = new THREE.Vector3(), C = new THREE.Color();
+  const build = (n, rmin, rmax, yShift, sizeK, shade, seedOff, det = 3, rise = 0.3) => {
+    const im = new THREE.InstancedMesh(lumpGeo(det), mat, n), R = rng(o.seed + seedOff);
+    for (let i = 0; i < n; i++) {
+      const d = rmin + Math.pow(R(), 0.62) * (rmax - rmin), a = R() * TAU, x = Math.cos(a) * d, z = Math.sin(a) * d;
+      const sz = (16 + R() * 34) * (1 + d / 1000) * sizeK * clamp(0.45 + d / 260, 0.45, 1), top = topH(x, z) + yShift + (R() - 0.5) * 8, y = top - sz * (rise + R() * 0.45);
+      e.set((R() - 0.5) * 0.4, R() * TAU, (R() - 0.5) * 0.4); q.setFromEuler(e); Sc.set(sz * (1.1 + R() * 0.5), sz * (0.8 + R() * 0.3), sz * (1.1 + R() * 0.5)); P.set(x, y, z); M.compose(P, q, Sc); im.setMatrixAt(i, M);
+      const hh = clamp((y + sz * 0.5 - (yShift - 22)) / 50, 0, 1), k = shade * (0.32 + 0.68 * Math.pow(hh, 1.4)) * (0.9 + R() * 0.1);
+      C.setRGB(col.r * k * (o.tint === 1 ? 1 : o.tint) * (0.92 + 0.08 * hh), col.g * k * 0.97, col.b * k * (1.0 + 0.16 * (1 - hh))); im.setColorAt(i, C);
+    }
+    im.instanceMatrix.needsUpdate = true; im.instanceColor.needsUpdate = true; im.frustumCulled = false; im.renderOrder = 4; return im;
+  };
+  const bank = build(Math.round(o.balls * 1.4), 30, o.radius, 0, 0.7, 1, 7); g.add(bank);
+  const froth = build(Math.round(o.balls * 1.3), 30, o.radius * 0.8, 6, 0.38, 1.02, 13, 2, -0.1); g.add(froth);
+  const rem = o.remnants ? build(o.remnants, 800, o.radius, -130, 0.55, 0.96, 19) : null; if (rem) g.add(rem);
+  // soft sprite puffs on top for the sun-lit billow edges
+  const puffs = [], pm = (c) => new THREE.SpriteMaterial({ map: puffTex(), color: c, transparent: true, opacity: 0.5, depthWrite: false, fog: true });
   for (let i = 0; i < o.puffs; i++) {
-    const a = r() * TAU, d = Math.sqrt(r()) * o.radius * 0.5, s = new THREE.Sprite(pm(new THREE.Color(o.color).multiplyScalar(0.92 + r() * 0.08))); const sz = 70 + r() * 150;
-    s.position.set(Math.cos(a) * d, 2 + r() * 16, Math.sin(a) * d); s.scale.set(sz, sz * 0.55, 1); s.renderOrder = 8; g.add(s); puffs.push({ s, sz, x: s.position.x, z: s.position.z, y: s.position.y, ph: r() * 6, a, d });
+    const a = r() * TAU, d = 90 + Math.sqrt(r()) * o.radius * 0.4, s = new THREE.Sprite(pm(col.clone().multiplyScalar(0.96))); const sz = 90 + r() * 170;
+    s.position.set(Math.cos(a) * d, topH(Math.cos(a) * d, Math.sin(a) * d) + 6 + r() * 14, Math.sin(a) * d); s.scale.set(sz, sz * 0.5, 1); s.renderOrder = 8; g.add(s); puffs.push({ s, x: s.position.x, z: s.position.z, y: s.position.y, ph: r() * 6, d });
+  }
+  // wisps rising off the cliff foot
+  const wisps = [];
+  for (let i = 0; i < o.wisps; i++) {
+    const a = r() * TAU, d = 62 + r() * 90, s = new THREE.Sprite(pm(0xffffff)); s.renderOrder = 9; g.add(s); wisps.push({ s, x: Math.cos(a) * d, z: Math.sin(a) * d, ph: r(), sp: 0.03 + r() * 0.03, sz: 40 + r() * 40 });
   }
   g.userData.update = (t, cam) => {
     const lift = o.lift;
-    for (const q of sheets) { q.t.offset.x = (t * q.sp * q.dir) % 1; q.t.offset.y = (t * q.sp * 0.6 + q.ph) % 1; q.m.opacity = o.opacity * (1 - lift); q.sh.visible = lift < 0.99; }
-    for (const p of puffs) { p.s.position.set(p.x + Math.sin(t * 0.05 + p.ph) * 6, p.y + Math.sin(t * 0.2 + p.ph) * 1.2 - lift * 40, p.z); p.s.material.opacity = 0.7 * (1 - lift); p.s.visible = lift < 0.99; if (o.holeR && Math.hypot(p.x, p.z) < o.holeR) p.s.visible = false; }
+    for (const q2 of sheets) { q2.t.offset.x = (t * q2.sp * q2.dir) % 1; q2.t.offset.y = (t * q2.sp * 0.6 + q2.ph) % 1; q2.m.opacity = o.opacity * 0.6 * (1 - lift); q2.sh.visible = lift < 0.99; }
+    bank.visible = froth.visible = lift < 0.5; if (rem) rem.visible = lift >= 0.5;
+    for (const p of puffs) { p.s.position.set(p.x + Math.sin(t * 0.05 + p.ph) * 6, p.y + Math.sin(t * 0.2 + p.ph) * 1.5, p.z); p.s.material.opacity = 0.5 * (1 - lift); p.s.visible = lift < 0.5; }
+    for (const w of wisps) { const u = (w.ph + t * w.sp) % 1; w.s.position.set(w.x + Math.sin(u * 5 + w.ph * 6) * 8, -34 + u * 95, w.z); w.s.scale.set(w.sz * (0.6 + u), w.sz * (0.6 + u), 1); w.s.material.opacity = 0.85 * Math.sin(u * Math.PI) * (1 - lift); w.s.visible = lift < 0.5; }
+    if (cam && cam.far < 12000) { cam.far = 14000; cam.updateProjectionMatrix(); }
   };
   g.userData.update(0); return g;
 }
 
 // ---------------------------------------------------------------- the world below (when the steam lifts)
 export function makeWorldBelow(opts = {}) {
-  const o = { seed: 6, mood: 'day', baseY: -900, rainbow: true, ...opts };
+  const o = { seed: 6, mood: 'day', baseY: -900, rainbow: true, size: 15000, res: 620, view: [0.38, 0.92], ...opts };
   const g = new THREE.Group(); g.name = 'worldBelow';
-  const peaks = []; { const r = rng(o.seed + 31); for (let i = 0; i < 12; i++) { const an = i / 12 * TAU + r() * 0.3, d = 1250 + r() * 750; peaks.push({ x: Math.cos(an) * d, z: Math.sin(an) * d, R: 380 + r() * 200, H: 230 + r() * 300 }); } }
-  const wr = makeMountainRange({ seed: o.seed, peaks, size: 4200, res: 330, lush: true, baseY: o.baseY, snowLine: 520, treeLine: 190, waterY: 14, pines: 2600, mood: o.mood }); g.add(wr.group);
-  // villages: little red-roofed cottages on the meadows near the river
+  const peaks = []; { const r = rng(o.seed + 31); for (let i = 0; i < 12; i++) { const an = i / 12 * TAU + r() * 0.3, d = 1250 + r() * 750; peaks.push({ x: Math.cos(an) * d, z: Math.sin(an) * d, R: 380 + r() * 200, H: 230 + r() * 300 }); }
+    for (let i = 0; i < 26; i++) { const an = i / 26 * TAU + r() * 0.2, d = 2800 + r() * 4200; peaks.push({ x: Math.cos(an) * d, z: Math.sin(an) * d, R: 600 + r() * 600, H: 380 + r() * 520 }); } }
+  const wr = makeMountainRange({ seed: o.seed, peaks, size: o.size, res: o.res, lush: true, baseY: o.baseY, snowLine: 520, treeLine: 190, waterY: 14, pines: 5200, pineR: 2400, pineScale: [6, 12], mood: o.mood }); g.add(wr.group);
+  // villages and distant towns: red-roofed cottages on the meadows, in the view direction
   const r = rng(o.seed + 9), hs = new THREE.BoxGeometry(5, 3.2, 6), rf = new THREE.ConeGeometry(4.6, 3, 4); rf.rotateY(Math.PI / 4); rf.translate(0, 3.1, 0);
-  const sites = [[-360, 120], [-420, 260], [160, -900], [320, -960], [-1100, 700], [120, 520], [260, 760], [-60, 940], [380, 1100], [-200, 700]], houses = [];
-  for (const [cx, cz] of sites) for (let i = 0; i < 14; i++) { const x = cx + (r() - 0.5) * 130, z = cz + (r() - 0.5) * 130, y = wr.group.position.y + wr.localH(x, z); if (y - o.baseY > 40 || y - o.baseY < 17) continue; houses.push([x, y, z, r() * TAU]); }
+  const sites = [], va = Math.atan2(o.view[0], o.view[1]); for (let k = 0, tries = 0; k < 12 && tries < 400; tries++) { const an = va + (r() - 0.5) * 1.0, d = 500 + r() * 2800, cx = Math.sin(an) * d, cz = Math.cos(an) * d, y = wr.localH(cx, cz); if (y > 17 && y < 34) { sites.push([cx, cz, d]); k++; } }
+  const houses = [];
+  for (const [cx, cz, d] of sites) { const sc = 1.5 + d / 450, n = 26; for (let i = 0; i < n; i++) { const rr = Math.sqrt(r()) * 12 * sc, a2 = r() * TAU, x = cx + Math.cos(a2) * rr, z = cz + Math.sin(a2) * rr, y = wr.group.position.y + wr.localH(x, z); if (y - o.baseY > 40 || y - o.baseY < 16.5) continue; houses.push([x, y, z, r() * TAU, sc]); } }
   const hm = new THREE.InstancedMesh(hs, new THREE.MeshStandardMaterial({ color: 0xf2e6d0, roughness: 0.9 }), houses.length), rm = new THREE.InstancedMesh(rf, new THREE.MeshStandardMaterial({ color: 0xb8442e, roughness: 0.8 }), houses.length), M = new THREE.Matrix4(), q = new THREE.Quaternion();
-  houses.forEach(([x, y, z, a], i) => { q.setFromEuler(new THREE.Euler(0, a, 0)); M.compose(new THREE.Vector3(x, y + 1.6, z), q, new THREE.Vector3(3.2, 3.2, 3.2)); hm.setMatrixAt(i, M); rm.setMatrixAt(i, M); });
-  g.add(hm, rm);
+  houses.forEach(([x, y, z, a, sc], i) => { q.setFromEuler(new THREE.Euler(0, a, 0)); M.compose(new THREE.Vector3(x, y + 1.6 * sc, z), q, new THREE.Vector3(sc, sc, sc)); hm.setMatrixAt(i, M); rm.setMatrixAt(i, M); });
+  hm.frustumCulled = false; rm.frustumCulled = false; g.add(hm, rm);
   // rainbow: soft additive banded arc standing in the far valley
   if (o.rainbow) {
-    const arc = new THREE.Group(), bands = [0xff4a4a, 0xff9a3a, 0xffe14a, 0x5ad45a, 0x4ab0ff, 0x6a5aff, 0xb06aff], Rr = 520;
+    const arc = new THREE.Group(), bands = [0xff4a4a, 0xff9a3a, 0xffe14a, 0x5ad45a, 0x4ab0ff, 0x6a5aff, 0xb06aff], Rr = 900;
     bands.forEach((c, i) => { const geo = new THREE.RingGeometry(Rr + i * 9, Rr + i * 9 + 9, 96, 1, 0.05, Math.PI - 0.1); const mm = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false, toneMapped: false })); arc.add(mm); });
-    arc.position.set(o.rainbowAt?.[0] ?? 250, o.baseY + 40, o.rainbowAt?.[1] ?? 1500); arc.rotation.y = -0.1; g.add(arc);
+    arc.position.set(o.rainbowAt?.[0] ?? 650, o.baseY + 40, o.rainbowAt?.[1] ?? 2500); arc.rotation.y = -0.25; g.add(arc);
   }
   // low clouds drifting over the world (soft, white)
-  const cl = new THREE.Group(), cr = rng(o.seed + 3); for (let i = 0; i < 26; i++) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: puffTex(), color: 0xffffff, transparent: true, opacity: 0.55, depthWrite: false, fog: true })); const sz = 160 + cr() * 220; s.scale.set(sz, sz * 0.4, 1); s.position.set((cr() - 0.5) * 3200, o.baseY + 330 + cr() * 140, (cr() - 0.5) * 3200); cl.add(s); } g.add(cl);
+  const cl = new THREE.Group(), cr = rng(o.seed + 3); for (let i = 0; i < 26; i++) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: puffTex(), color: 0xffffff, transparent: true, opacity: 0.55, depthWrite: false, fog: true })); const sz = 160 + cr() * 220; s.scale.set(sz, sz * 0.4, 1); s.position.set((cr() - 0.5) * 6400, o.baseY + 330 + cr() * 140, (cr() - 0.5) * 6400); cl.add(s); } g.add(cl);
   return Object.assign(g, { userData: { update: () => {}, heightAt: wr.heightAt, range: wr } });
 }
 
