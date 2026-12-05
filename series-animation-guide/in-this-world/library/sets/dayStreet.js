@@ -24,7 +24,7 @@ export function buildStreetDay(o = {}) {
   // ground: bright lawns either side of the road; distant soft hills
   const grass = groundMat('grass', { base: 0x4a9a34, lite: 0x8cd05c, dry: 0xa8c060 }), L = 240;
   for (const [z0, z1] of [[-60, 6.7], [17.3, 70]]) { const m = new THREE.Mesh(wplane(L, z1 - z0, 4, [0, (z0 + z1) / 2]), grass); m.position.set(0, -0.04, (z0 + z1) / 2); m.receiveShadow = true; root.add(m); }
-  { const far = new THREE.Mesh(wplane(700, 700, 8, [0, 0]), grass); far.position.set(0, -0.08, 0); far.receiveShadow = true; root.add(far); root.add(hills({ ring: 190, count: 18, seed: 5, color: 0x6aaa4a, far: 0xa8c4dc, hMin: 14, hMax: 30 })); }
+  ;
   root.add(roadSection({ x0: -120, x1: 120, zc: 12, w: 6.6 }));
   // houses (pastel paint, curtains, window boxes, coloured doors)
   const kinds = ['siding', 'stucco', 'siding', 'stucco', 'brick'];
