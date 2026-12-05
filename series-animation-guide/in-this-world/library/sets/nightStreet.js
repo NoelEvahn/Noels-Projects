@@ -7,6 +7,7 @@ import { roadSection, puddles, scatterPuddles, townHouse, fence, bins, parkedCar
 import { bareTree, updateFlora } from './flora.js';
 import { heroHouse } from './house.js';
 import { rain } from '../fx/rain.js';
+import { buildStreetDay, STAGE_STREET_DAY, POST_STREET_DAY } from './dayStreet.js';
 
 export const STAGE_STREET = { sky: ['#04060e', '#1d2a45', '#0a1020'], fog: [0x182238, 14, 120], key: 0x9db4ff, keyI: 3.2, hemiI: 0.6, hemiSky: 0x5a70b0, hemiGround: 0x22201a, fillC: 0x4a5a90, fillI: 0.18, rimC: 0xa0c0ff, rimI: 0.6, ground: null, env: 0.1, shadow: { extent: 16, size: 2048 }, keyDir: MOON_DIR };
 export const POST_STREET = { ...GRADE.moon, bloom: 1.0, threshold: 0.78, vignette: 0.5, grain: 0.05 };
@@ -22,6 +23,7 @@ export function lampLightPool(lamps, N = 4, intensity = 55, color = 0xffa24a) {
 }
 
 export function buildStreet(o = {}) {
+  if (o.mood === 'normal') return buildStreetDay(o);   // sunny, lively daytime version (sets/dayStreet.js)
   const { seed = 11, rainOn = false, hero = true, heroInterior = false, fogK = 1, lights = 4, stage = null } = o;
   const r = rng(seed), root = new THREE.Group(), anchors = {}, ups = [];
   const sky = nightSky({ moonDir: MOON_DIR }); root.add(sky);
