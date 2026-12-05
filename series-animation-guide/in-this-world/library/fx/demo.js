@@ -28,7 +28,7 @@ export function buildFxDemo({ hero = true, shadow = 'stalk', seed = 5 } = {}) {
   // ground: wet cobbles, a few puddles; back wall: old brick with a window
   const g = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), S('stone', { color: 0x484b50, dark: 0x16171a, size: 512, repeat: [30, 30] })); g.rotation.x = -Math.PI / 2; g.receiveShadow = true; root.add(g);
   root.add(puddles([{ x: -0.3, z: 1.4, rx: 1.3, rz: 0.7 }, { x: 2.6, z: 0.4, rx: 0.9, rz: 0.5 }, { x: -3.0, z: 2.6, rx: 1.0, rz: 0.6 }], 0.03));
-  const brick = MAT.brick(0x6d4a3c, 0x241612);
+  const brick = MAT.brick(0xa47c64, 0x3a2418);
   B(root, [16, 6, 0.5], [0, 3, -3.45], brick, { tile: 3 });
   B(root, [1.5, 1.7, 0.3], [-3.6, 2.0, -3.15], S('wood', { color: 0x3a2a1c, dark: 0x100a06, size: 128 }), { tile: 1, cast: false });   // window frame
   const paneM = new THREE.MeshStandardMaterial({ color: 0x0a0e18, roughness: 0.05, metalness: 0.4, emissive: 0xaec4ff, emissiveIntensity: 0 });
@@ -54,7 +54,7 @@ export function buildFxDemo({ hero = true, shadow = 'stalk', seed = 5 } = {}) {
     const v = breathVapour({ origin: [0, -0.06, 0.28], dir: [0, 0.12, 1], period: 2.6, hold: 0.8, size: 0.34 }); p.parts.head.add(v);
     ups.push((t, cam) => { p.act('frozen', t); v.userData.update(t, cam); }); }
   // a looming silhouette cast on the wall (the monster itself is never in the frame)
-  { const sc = shadowCaster({ light: [3.6, 0.55, 3.4], target: [0.4, 2.2, -3.15], kind: shadow, dist: 4.4, scale: 1.0, intensity: 0, decay: 0.6, angle: 0.7, color: 0xffc890, k: 0.5, floorY: -0.9, side: 1, reach: 0.6, soft: 7, shadowSize: 512 }); root.add(sc.obj); ups.push((t) => sc.update(t)); }
+  { const sc = shadowCaster({ light: [3.6, 0.55, 3.4], target: [0.4, 2.2, -3.15], kind: shadow, dist: 4.4, scale: 1.0, intensity: 9, decay: 0.6, angle: 0.7, color: 0xffc890, k: 0.5, floorY: -0.9, side: 1, reach: 0.6, soft: 7, shadowSize: 512 }); root.add(sc.obj); ups.push((t) => sc.update(t)); }
   const fogs = fogCards({ count: 14, area: [20, 14], y: [0.2, 1.4], size: 5, opacity: 0.16, color: 0x5a6d90, speed: 0.3, seed: 2 }); fogs.position.set(0, 0, 0); root.add(fogs); ups.push((t, cam) => fogs.userData.update(t, cam));
   castAll(root, true, true);
   const all = updatesOf(root); for (const f of ups) if (!all.includes(f)) all.push(f);

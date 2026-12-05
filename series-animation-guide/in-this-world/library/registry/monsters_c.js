@@ -145,8 +145,8 @@ ITEMS.push({ id: 'monsters_c_moth_scale', cat: 'monsters_c', title: 'The Moth Sa
 ITEMS.push({ id: 'monsters_c_moth_face', cat: 'monsters_c', title: 'The Moth Saint, face', note: 'serene closed-eyed wax face, a smile full of baby teeth, antennae, the teeth halo behind', stage: NAVE, post: POST_M,
   build() { const S = mothScene(); return { obj: S.g, cam: { pos: [0.9, 4.1, 3.6], target: [0, 4.15, 0.2], fov: 30, keyDist: 6 }, update: mothUpd(S, (t) => ({ ...MOTH_POSES.idle(t), hx: 0.22, hz: 0.12, jaw: 0.1 })) }; } });
 ITEMS.push({ id: 'monsters_c_moth_reach', cat: 'monsters_c', title: 'The Moth Saint, reach', note: 'a long pale hand reaching down at someone frozen on the road', stage: NAVE, post: POST_M,
-  build() { const S = mothScene(); const v = hero(-0.8, 2.7, Math.PI - 0.4, 'cower'); S.g.add(v.root);
-    return { obj: S.g, cam: { pos: [-4.4, 1.5, 8.4], target: [-0.6, 2.4, 1.6], fov: 50, keyDist: 10 }, update: mothUpd(S, MOTH_POSES.reach) }; } });
+  build() { const S = mothScene(); const v = hero(0.5, 2.5, Math.PI + 0.3, 'cower'); S.g.add(v.root);
+    return { obj: S.g, cam: { pos: [-4.6, 1.3, 8.0], target: [-0.1, 2.4, 1.6], fov: 50, keyDist: 10 }, update: mothUpd(S, MOTH_POSES.reach) }; } });
 ITEMS.push({ id: 'monsters_c_moth_bless', cat: 'monsters_c', title: 'The Moth Saint, bless', note: 'signature: arms raised, eyes open on gold rings, proboscis unrolling from the smile', stage: NAVE, post: POST_M,
   build() { const S = mothScene(); return { obj: S.g, cam: { pos: [3.6, 3.0, 7.0], target: [0, 3.1, 0.6], fov: 44, keyDist: 8 }, update: mothUpd(S, (t) => MOTH_POSES.bless(t + 3.8)) }; } });
 ITEMS.push({ id: 'monsters_c_moth_wing', cat: 'monsters_c', title: 'The Moth Saint, wing', note: 'close on a hindwing: the staring eye spot, powdery scales, frayed edge', stage: NAVE, post: POST_M,

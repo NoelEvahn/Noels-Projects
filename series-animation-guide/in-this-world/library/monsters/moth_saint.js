@@ -54,7 +54,7 @@ function wingTex(kind, seed) {
     c = mix(c, DK, (1 - clamp(depth * 1.5 - 0.2, 0, 1)) * 0.75);                                  // dark outer margin
     c = mix(c, [96, 84, 66], clamp(1 - u * 5, 0, 1) * 0.8);                                      // hairy root
     const band = sin(u * 30 + sin(v * 5 + seed) * 0.9), band2 = sin(u * 14 - v * 5 + 2) ;
-    if (band > 0.94) c = mix(c, BN, 0.22); if (band2 > 0.96) c = mix(c, DK, 0.18);                // wavy cross-bands like a real moth
+    if (band > 0.95) c = mix(c, BN, 0.12); if (band2 > 0.97) c = mix(c, DK, 0.1);                // wavy cross-bands like a real moth
     const ang = Math.atan2(v - (kind === 'fore' ? 0.42 : 0.62), u + 0.0001); if (Math.abs(sin(ang * 11)) > 0.985 && u > 0.12) c = mix(c, VEIN, 0.18);   // radiating veins
     c = c.map((q) => q * (0.9 + 0.2 * fine));                                                     // powdery scales
     // eye spots
@@ -298,7 +298,7 @@ export const MOTH_POSES = {
     lLf: -0.45 + 0.1 * sin(t * 1.6), lRf: -0.5 + 0.1 * sin(t * 1.6 + 1), lLk: 0.5, lRk: 0.4, wo: 0.5, wa: 0.3, wf: 0.8 }),
   loom: (t = 0) => ({ bob: 0.12 + 0.05 * sin(t * 0.9), lean: 0.2 + 0.02 * sin(t * 0.8), hx: 0.34, hy: 0.06 * sin(t * 0.5), hz: 0.14, jaw: 0.1 + 0.02 * sin(t * 1.1), eo: 0, aLs: 0.7, aRs: 0.7, aLf: 0.2, aRf: 0.2, aLe: 0.3, aRe: 0.3, aLr: -0.3, aRr: -0.3, cL: 0.15 + 0.05 * sin(t * 1.4), cR: 0.15 + 0.05 * sin(t * 1.6),
     lLf: 0.1, lRf: 0.05, lLk: 0.25, lRk: 0.2, wo: 1, wa: 0.05, wf: 0.5 }),
-  reach: (t = 0) => ({ bob: 0.14, lean: 0.4, hx: 0.34, hz: 0.12, jaw: 0.22, eo: 0.2, aRf: 1.0 + 0.04 * sin(t * 1.3), aRs: 0.02, aRe: 0.14, cR: 0.05 + 0.04 * sin(t * 2), aLf: 0.55, aLs: 0.5, aLe: 0.3, cL: 0.3, lLf: 0.35, lRf: -0.25, lLk: 0.5, lRk: 0.3, wo: 0.9, wa: 0.06, wf: 0.5, twist: -0.12 }),
+  reach: (t = 0) => ({ bob: 0.14, lean: 0.4, hx: 0.34, hz: 0.12, jaw: 0.22, eo: 0.2, aRf: 1.0 + 0.04 * sin(t * 1.3), aRs: -0.3, aRe: 0.14, cR: 0.05 + 0.04 * sin(t * 2), aLf: 0.55, aLs: 0.5, aLe: 0.3, cL: 0.3, lLf: 0.35, lRf: -0.25, lLk: 0.5, lRk: 0.3, wo: 0.9, wa: 0.06, wf: 0.5, twist: -0.12 }),
   grab: (t = 0) => { const u = (t % 3.4) / 3.4, out = ss(0, 0.3, u) * (1 - ss(0.65, 0.92, u)), close = ss(0.28, 0.46, u) * (1 - ss(0.9, 1.0, u));
     return { bob: 0.14, lean: 0.22 + 0.32 * out, hx: 0.28, jaw: 0.2, eo: 0.1, aRf: 0.5 + 0.95 * out, aRs: 0.05, aRe: 0.4 - 0.3 * out, cR: 0.05 + 0.95 * close, aLf: 0.4, aLs: 0.45, aLe: 0.3, cL: 0.3, lLf: 0.2, lRf: -0.2, lLk: 0.4, lRk: 0.3, wo: 0.95, wa: 0.06, wf: 0.5, twist: -0.1 * out }; },
   // signature: arms rise, wings stand wide, the head tips back, eyes open on the gold rings and the proboscis unrolls from the smiling mouth
