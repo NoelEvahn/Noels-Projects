@@ -61,5 +61,5 @@ function draw(i) {
 window.renderOut = (t) => draw(Math.min(TL.FRAMES - 1, Math.round(t * TL.FPS)));
 window.renderFrame = (i) => { draw(i); return out.toDataURL('image/jpeg', parseFloat(q.get('q') || '0.92')); };
 window.VH_SCENES = TL.SHOTS.map((s) => ({ name: s.id, t0: s.t, t1: s.t + s.d }));
-window.__dbg = { world, camera, THREE, TL };
+window.__dbg = { world, camera, THREE, TL, renderer, post, gl };
 window.READY = true;

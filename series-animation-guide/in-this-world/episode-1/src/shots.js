@@ -21,7 +21,7 @@ export const SHOT_FNS = {
   // ================================================================ I. THE RULE
   bed_face(u, d, W, T) {   // Jonah sits up in bed, the red clock lights his face
     W.put('jonah', [-4.05, 3.38, -3.1], PI / 2, 'hideUnderBlanket', T, { face: 'scared' }); W.fill([-3.3, 4.3, -2.2], 6, 0xff6a48);
-    return { cam: mv(u, d, C([-2.15, 4.7, -2.7], [-4.05, 4.55, -3.1], 38), C([-2.65, 4.68, -2.8], [-4.05, 4.55, -3.1], 34)) };
+    return { cam: mv(u, d, C([-2.3, 4.3, -3.45], [-4.05, 4.6, -3.1], 38), C([-2.7, 4.4, -3.3], [-4.05, 4.6, -3.1], 34)) };
   },
   clock(u, d, W, T) {      // the red 3:00, Jonah blurred behind it
     W.put('jonah', [-4.05, 3.38, -3.1], PI / 2, 'hideUnderBlanket', T, { face: 'scared' });
@@ -137,22 +137,22 @@ export const SHOT_FNS = {
     return { cam: mv(u, d, C([0.9, 1.5, -5.2], [0, 1.3, 0], 46), C([0.8, 1.5, -4.4], [0, 1.3, 0], 42)) };
   },
   jonah_face(u, d, W, T) {
-    W.put('jonah', [0.0, 0, -2.5], 0, 'frozen', T, { face: 'terror' }); W.fill([0.4, 2.2, -0.5], 12, 0xffc890); W.door(0, 0.2);
-    return { cam: mv(u, d, C([0.35, 1.8, -0.4], [0.0, 1.78, -2.5], 36), C([0.25, 1.8, -0.5], [0.0, 1.78, -2.5], 30)) };
+    W.put('jonah', [0.0, 0, -3.7], 0, 'frozen', T, { face: 'terror' }); W.fill([0.5, 2.3, -1.2], 16, 0xffc890); W.door(0, 0.2);
+    return { cam: mv(u, d, C([0.3, 1.8, -0.4], [0.0, 1.7, -3.7], 38), C([0.25, 1.8, -0.55], [0.0, 1.72, -3.7], 34)) };
   },
-  mum_tilt(u, d, W, T) {
-    W.putTM([2.35, 0, -2.6], -PI / 2, TP.headTilt(T + 1.5 + u * 0.4), T, 1); W.fill([0.2, 1.9, -2.1], 8, 0xb8ccff);
-    return { cam: mv(u, d, C([-0.6, 1.5, -2.6], [2.3, 1.85, -2.6], 52), C([-0.2, 1.55, -2.62], [2.3, 1.95, -2.6], 46)) };
+  mum_tilt(u, d, W, T) {   // from inside the kitchen: Mum in the lit hall doorway, head tilted
+    W.putTM([1.9, 0, -2.6], PI / 2, TP.headTilt(T + 1.5 + u * 0.4), T, 1); W.fill([0.4, 2.0, -2.2], 14, 0xb8ccff);
+    return { cam: mv(u, d, C([4.8, 1.45, -2.6], [1.9, 1.35, -2.6], 56), C([4.5, 1.5, -2.6], [1.9, 1.45, -2.6], 50)) };
   },
-  scale(u, d, W, T) {      // Mum towers over the kids: low camera behind her, the kids tiny in the light by the door
+  scale(u, d, W, T) {      // Mum towers over the kids: low camera behind her, the kids small in the light by the door
     W.put('jonah', [-0.4, 0, -1.9], 0, 'frozen', T, { face: 'terror' }); W.put('mara', [0.3, 0, -1.7], 0, 'frozen', T, { face: 'scared' }); W.put('pip', [-0.05, 0, -1.5], 0, 'cower', T, { face: 'terror' });
     W.putTM([0.1, 0, lerp(-5.9, -5.4, sm(u / d))], 0, TP.idle(T), T, 1); W.fill([0.2, 1.6, -3.4], 10, 0xffd0a0);
-    return { cam: mv(u, d, C([0.5, 0.5, -8.8], [0.0, 1.9, -1.2], 60), C([0.35, 0.55, -8.5], [0.0, 1.95, -1.2], 56)) };
+    return { cam: mv(u, d, C([0.4, 1.0, -8.8], [0.0, 1.6, -1.2], 68), C([0.3, 1.0, -8.5], [0.0, 1.65, -1.2], 62)) };
   },
   to_door(u, d, W, T) {
     const k = sm(u / d), z = lerp(-2.8, -1.0, k);
     W.put('jonah', [0.4, 0, z], 0, 'walk', T * 0.5, { face: 'numb' }); W.put('mara', [-0.5, 0, -3.1], 0, 'reach', T, { face: 'terror', over: { armR: [1.5, 0, 0.1] } }); W.door(0, kp(T) * 0.2);
-    return { cam: mv(u, d, C([-0.5, 1.5, -6.2], [0.3, 1.3, -0.5], 48), C([-0.4, 1.5, -5.2], [0.3, 1.3, -0.4], 44)) };
+    return { cam: mv(u, d, C([0.3, 1.5, -6.4], [0.1, 1.3, -0.5], 48), C([0.3, 1.5, -5.4], [0.1, 1.3, -0.4], 44)) };
   },
   mum_dont(u, d, W, T) {
     W.putTM([0.55, 0, -4.8], 0, { ...idleTM(T), hz: 0.12 }, T, 1); W.fill([0.3, 2.2, -2.6], 14, 0xffc890);
@@ -161,12 +161,12 @@ export const SHOT_FNS = {
   hand_knob(u, d, W, T) {
     W.door(0, 0);
     W.put('jonah', [0.05, 0, -0.95], 0, 'reach', T, { face: 'scared' }); W.fill([1.0, 2.0, -2.2], 10, 0xffc890);
-    return { cam: mv(u, d, C([1.25, 1.65, -4.4], [0.2, 1.2, -0.4], 36), C([1.1, 1.55, -3.6], [0.2, 1.15, -0.35], 32)) };
+    return { cam: mv(u, d, C([1.3, 1.55, -2.6], [0.25, 1.5, -0.6], 54), C([1.2, 1.55, -2.2], [0.25, 1.45, -0.55], 48)) };
   },
   open(u, d, W, T) {
     const o = sm(u / 1.6) * 1.45; W.door(o, 0); W.spill.intensity = 130 * sm(u / 1.2); W.porchKey.intensity = 12 * sm(u / 1.0);
     W.put('jonah', [-0.35, 0, -1.2 - 0.3 * sm(u / d)], 0, 'stumbleBack', T * 0.3, { face: 'scared', over: { body: { rx: 0 }, lean: [0.0, 0, 0] } }); W.put('realMum', [0.2, 0, 1.45], PI, 'idle', T, { face: 'crying' });
-    return { cam: mv(u, d, C([0.8, 1.5, -5.0], [0.2, 1.4, 0.4], 50), C([0.7, 1.5, -4.0], [0.2, 1.5, 0.6], 46)) };
+    return { cam: mv(u, d, C([0.9, 1.5, -7.6], [0.1, 1.5, 0.6], 44), C([0.8, 1.5, -6.6], [0.1, 1.5, 0.6], 42)) };
   },
 
   // ================================================================ IV. THE DOOR

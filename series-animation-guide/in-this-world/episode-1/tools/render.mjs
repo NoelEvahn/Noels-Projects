@@ -28,6 +28,7 @@ async function worker(id) {
   page.on('console', (m) => { if ((m.type() === 'error' || m.type() === 'warning') && !/GPU stall|GL Driver/.test(m.text())) console.log(`[w${id}]`, m.text().slice(0, 300)); });
   await page.goto(`http://127.0.0.1:${port}/ep/index.html?scale=${scale}&q=${quality}`, { waitUntil: 'load' });
   await page.waitForFunction('window.READY === true', null, { timeout: 300000 });
+  await page.evaluate((i) => window.renderFrame(i), frames[0] ?? 0).catch(() => {});   // warm-up draw (shader compile / first texture uploads), result discarded
   while (true) {
     const k = next++; if (k >= frames.length) break; const i = frames[k];
     try { const url = await page.evaluate((i) => window.renderFrame(i), i); fs.writeFileSync(path.join(out, `f${String(i).padStart(5, '0')}.jpg`), Buffer.from(url.split(',')[1], 'base64')); }
