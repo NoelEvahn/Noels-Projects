@@ -180,7 +180,8 @@ export function makeSteamSea(opts = {}) {
 export function makeWorldBelow(opts = {}) {
   const o = { seed: 6, mood: 'day', baseY: -900, rainbow: true, ...opts };
   const g = new THREE.Group(); g.name = 'worldBelow';
-  const wr = makeMountainRange({ seed: o.seed, peaks: 'ring', size: 4200, res: 330, lush: true, baseY: o.baseY, snowLine: 520, treeLine: 190, waterY: 14, pines: 2600, mood: o.mood }); g.add(wr.group);
+  const peaks = []; { const r = rng(o.seed + 31); for (let i = 0; i < 12; i++) { const an = i / 12 * TAU + r() * 0.3, d = 1250 + r() * 750; peaks.push({ x: Math.cos(an) * d, z: Math.sin(an) * d, R: 380 + r() * 200, H: 230 + r() * 300 }); } }
+  const wr = makeMountainRange({ seed: o.seed, peaks, size: 4200, res: 330, lush: true, baseY: o.baseY, snowLine: 520, treeLine: 190, waterY: 14, pines: 2600, mood: o.mood }); g.add(wr.group);
   // villages: little red-roofed cottages on the meadows near the river
   const r = rng(o.seed + 9), hs = new THREE.BoxGeometry(5, 3.2, 6), rf = new THREE.ConeGeometry(4.6, 3, 4); rf.rotateY(Math.PI / 4); rf.translate(0, 3.1, 0);
   const sites = [[-360, 120], [-420, 260], [160, -900], [320, -960], [-1100, 700]], houses = [];

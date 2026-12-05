@@ -91,15 +91,15 @@ reg('people_calendar_clock_day', 'Calendar, clock (normal)', 'calendar({ day, ci
 });
 
 // ---------------------------------------------------------------- phone
-reg('people_phone_day', 'Phone (normal)', 'phone({ day: true, lines }) — sunny lock screen, friendly messages from mum and friends; lies on a bright duvet', DAY.interior, POST, () => {
+reg('people_phone_day', 'Phone (normal)', 'phone({ day: true, lines }) — sunny lock screen, friendly messages from mum and friends; lies on a bright duvet', DAY.interior, { ...POST, bloom: 0.06, threshold: 1.5 }, () => {
   const g = new THREE.Group();
   const sheet = new THREE.Mesh(new THREE.PlaneGeometry(4, 4, 40, 40), surface('cloth', { color: 0xf4c8d8, dark: 0xe0a8c0, repeat: [3, 3], dirt: 0.0, seed: 5, normal: 0.6 })); sheet.rotation.x = -Math.PI / 2;
   { const p = sheet.geometry.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), d = Math.hypot(x - 0.05, y); p.setZ(i, Math.sin(x * 3.1 + 1) * Math.cos(y * 2.3) * 0.02 * Math.min(1, d * 3)); } sheet.geometry.computeVertexNormals(); } sheet.receiveShadow = true; g.add(sheet);
   const ph = phone({ day: true, light: false, time: '3:15', date: 'Saturday 14 June', lines: [['MUM', "Dinner's at 6, love you x"], ['Dez', 'u coming to the park?'], ['Ivy', 'see you tomorrow :)']] }); ph.rotation.set(-Math.PI / 2, 0, 0.35); ph.position.set(0.05, 0.007, 0.0); g.add(ph);
   add(g, rbox(0.7, 0.14, 0.4, 0.06), surface('cloth', { color: 0xfff6f0, dark: 0xf0dcd8, repeat: [1, 1], normal: 0.4 }), [-0.5, 0.075, -0.32], [0, 0.3, 0]);
   add(g, cyl(0.04, 0.035, 0.09, 16), mat(0xf0f0f0, { rough: 0.4 }), [0.28, 0.045, -0.12]);                     // mug
-  g.add(pointLight(0xfff0d8, 1.1, 8, [-1.5, 2.4, 2.4])); g.add(pointLight(0xd8e8ff, 0.7, 8, [2.0, 1.8, 2.0]));
-  return { obj: g, cam: { pos: [0.2, 0.36, 0.36], target: [0.05, 0.015, 0.0], fov: 38 }, update: ups(ph) };
+  g.add(pointLight(0xfff0d8, 1.0, 8, [-0.6, 3.0, 0.3])); g.add(pointLight(0xd8e8ff, 0.6, 8, [0.9, 2.6, -0.6]));
+  return { obj: g, cam: { pos: [0.14, 0.27, 0.25], target: [0.05, 0.012, 0.0], fov: 38 }, update: ups(ph) };
 });
 
 // ---------------------------------------------------------------- flashlight
@@ -125,7 +125,7 @@ reg('people_candles_day', 'Candles (normal)', 'candles({ waxColor, light: false 
   add(g, cyl(0.14, 0.09, 0.07, 22), mat(0xf4f0e8, { rough: 0.4 }), [0.5, 0.82, 0.3]);
   for (const [x, z, c] of [[0.46, 0.28, 0xe03a2a], [0.54, 0.33, 0xf0b020], [0.5, 0.24, 0x7ac040]]) add(g, sph(0.045, 12, 10), mat(c, { rough: 0.5 }), [x, 0.88, z]);
   soft(g);
-  return { obj: g, cam: { pos: [0.05, 1.15, 1.75], target: [0.02, 0.97, 0.15], fov: 36 }, update: ups(cl) };
+  return { obj: g, cam: { pos: [-0.05, 1.2, 1.95], target: [-0.06, 0.98, 0.15], fov: 38 }, update: ups(cl) };
 });
 
 // ---------------------------------------------------------------- mirror
@@ -150,7 +150,7 @@ reg('people_knife_block_day', 'Knife block (normal)', 'knifeBlock({ missing: [] 
   for (const [x, z, c, r] of [[0.14, 0.08, 0xe03a2a, 0.035], [0.24, 0.13, 0xe03a2a, 0.032], [0.3, 0.04, 0xf2d020, 0.032]]) add(g, sph(r, 14, 10), mat(c, { rough: 0.45 }), [x, 0.026 + r, z]);
   add(g, rbox(0.2, 0.06, 0.07, 0.03), mat(0xc88a42, { rough: 0.8 }), [0.4, 0.03, -0.18], [0, 0.4, 0]);
   g.add(pointLight(0xfff0d8, 3, 5, [-0.6, 0.9, 0.9])); g.add(pointLight(0xd8e8ff, 2, 5, [1.0, 1.0, 1.0]));
-  return { obj: g, cam: { pos: [0.3, 0.42, 1.15], target: [0.08, 0.14, 0.0], fov: 38 } };
+  return { obj: g, cam: { pos: [0.34, 0.45, 1.25], target: [0.12, 0.14, 0.0], fov: 40 } };
 });
 reg('people_tap_day', 'Kitchen tap (normal)', 'drippingTap({ day: true, rate: 0.4 }) — clean white-tiled sink, bright water, a yellow sponge, a green soap bottle and a mug; the tap drips slowly', DAY.interior, POST, () => {
   const g = new THREE.Group(); const tp = drippingTap({ day: true, rate: 0.4 }); g.add(tp);
@@ -172,10 +172,10 @@ reg('people_drawing_day', 'Child\'s drawing (normal)', 'childDrawing({ day: true
 // ---------------------------------------------------------------- porch shoes
 reg('people_shoes_day', 'Porch shoes (normal)', 'shoePile("tidy") — everyone\'s shoes in neat pairs on the mat: dad\'s boots, mum\'s pink flats, the hero\'s sneakers, Pip\'s green wellies; sunny porch with potted flowers', DAY.sunny, { ...GRADE.sunny, bloom: 0.25, threshold: 1.1 }, () => {
   const g = new THREE.Group();
-  const wall = new THREE.Mesh(new THREE.PlaneGeometry(6, 3), surface('plaster', { color: 0xf6ead0, dark: 0xe8d8b8, stain: 0xd8c8a8, repeat: [1, 1], seed: 4, normal: 0.4 })); wall.material.map.repeat.set(2, 1.4); wall.position.set(0, 1.5, -0.4); g.add(wall);
-  const deck = new THREE.Mesh(new THREE.PlaneGeometry(6, 3), dayWood(0xd8b078, 1, 1, 10, 6)); deck.rotation.x = -Math.PI / 2; deck.position.set(0, 0, 1.0); deck.receiveShadow = true; g.add(deck);
+  const wall = new THREE.Mesh(new THREE.PlaneGeometry(12, 3), surface('plaster', { color: 0xf6ead0, dark: 0xe8d8b8, stain: 0xd8c8a8, repeat: [1, 1], seed: 4, normal: 0.4 })); wall.material.map.repeat.set(2, 1.4); wall.position.set(0, 1.5, -0.4); g.add(wall);
+  const deck = new THREE.Mesh(new THREE.PlaneGeometry(12, 6), dayWood(0xd8b078, 2, 1, 10, 6)); deck.rotation.x = -Math.PI / 2; deck.position.set(0, 0.01, 2.0); deck.receiveShadow = true; g.add(deck);
   const dm = doormat({ w: 1.3, d: 0.8, worn: false, color: 0xd8b878, dark: 0xb89858, ink: '#7a4a2a' }); g.add(dm);
   const pile = shoePile('tidy'); pile.position.set(0, 0.026, 0); g.add(pile);
   g.add(pot(-0.95, -0.1, 0.9)); g.add(pot(0.98, -0.12, 0.8, 0xb07af0));
-  return { obj: g, cam: { pos: [0.05, 1.0, 1.75], target: [0.0, 0.06, 0.0], fov: 42 } };
+  return { obj: g, cam: { pos: [0.05, 1.15, 2.05], target: [0.0, 0.08, 0.0], fov: 42 } };
 });

@@ -50,11 +50,11 @@ export function buildFxDemo({ hero = true, shadow = 'stalk', seed = 5 } = {}) {
     const em = embers({ area: [0.5, 0.05, 0.5], center: [3.6, 0.9, -1.4], count: 90, height: 3.4, wind: [0.5, 0, -0.1], size: 0.05 }); root.add(em); const pl = lightPool(0xff7a30, 2.4, 0.5, 0.04); pl.position.set(0, 0, 0); b.add(pl);
     ups.push((t) => { const f = flicker(t, { seed: 12, rate: 9, depth: 0.3, drop: 0.04, dropRate: 3, dropLen: 0.15 }); fl.intensity = 14 * f; coal.emissiveIntensity = 2.4 * f; h.material.opacity = 0.45 + 0.55 * f; pl.material.opacity = 0.4 + 0.6 * f; em.userData.update(t); }); }
   // the hero, frozen, breathing visible vapour
-  if (hero) { const p = makeR6(R6_PRESETS.hero); p.root.position.set(-0.4, 0, -0.5); p.root.rotation.y = 0.35; root.add(p.root);
+  if (hero) { const p = makeR6(R6_PRESETS.hero); p.root.position.set(-0.4, 0, -0.5); p.root.rotation.y = 0.35; root.add(p.root); p.root.traverse((m) => { if (m.isMesh && m.material) { const dim = (q) => { if (!q || !q.clone || !q.color) return q; const c = q.clone(); c.color.multiplyScalar(0.42); return c; }; m.material = Array.isArray(m.material) ? m.material.map(dim) : dim(m.material); } });
     const v = breathVapour({ origin: [0, -0.06, 0.28], dir: [0, 0.12, 1], period: 2.6, hold: 0.8, size: 0.34 }); p.parts.head.add(v);
     ups.push((t, cam) => { p.act('frozen', t); v.userData.update(t, cam); }); }
   // a looming silhouette cast on the wall (the monster itself is never in the frame)
-  { const sc = shadowCaster({ light: [3.6, 0.55, 3.4], target: [0.4, 2.2, -3.15], kind: shadow, dist: 4.4, scale: 1.0, intensity: 70, decay: 0.6, angle: 0.7, color: 0xffc890, k: 0.5, floorY: -0.9, side: 1, reach: 0.6, soft: 3, shadowSize: 512 }); root.add(sc.obj); ups.push((t) => sc.update(t)); }
+  { const sc = shadowCaster({ light: [3.6, 0.55, 3.4], target: [0.4, 2.2, -3.15], kind: shadow, dist: 4.4, scale: 1.0, height: 4.4, intensity: 30, decay: 0.6, angle: 0.7, color: 0xffc890, k: 0.5, floorY: -0.9, side: 1, reach: 0.6, soft: 5, shadowSize: 512 }); root.add(sc.obj); ups.push((t) => sc.update(t)); }
   const fogs = fogCards({ count: 14, area: [20, 14], y: [0.2, 1.4], size: 5, opacity: 0.16, color: 0x5a6d90, speed: 0.3, seed: 2 }); fogs.position.set(0, 0, 0); root.add(fogs); ups.push((t, cam) => fogs.userData.update(t, cam));
   castAll(root, true, true);
   const all = updatesOf(root); for (const f of ups) if (!all.includes(f)) all.push(f);

@@ -163,8 +163,8 @@ export function calendar({ month = 'NOVEMBER', crossed = 17, circle = 18, startD
   }
   if (!day) { c.fillStyle = 'rgba(0,0,0,0.12)'; c.fillRect(24, 24, W - 48, 268); }
   c.fillStyle = '#2a2018'; c.font = '800 44px Inter, sans-serif'; c.textAlign = 'center'; c.fillText(month, W / 2, 352);
-  c.font = '700 22px Inter, sans-serif'; c.fillStyle = '#5a4a3a'; ['S', 'M', 'T', 'W', 'T', 'F', 'S'].forEach((d, i) => c.fillText(d, 44 + i * 70.5 + 35, 396));
-  const cell = (d) => { const i = d - 1 + startDay, col = i % 7, row = Math.floor(i / 7); return [44 + col * 70.5 + 35, 440 + row * 58]; };
+  c.font = '700 22px Inter, sans-serif'; c.fillStyle = '#5a4a3a'; ['S', 'M', 'T', 'W', 'T', 'F', 'S'].forEach((d, i) => c.fillText(d, 44 + i * 60 + 30, 396));
+  const cell = (d) => { const i = d - 1 + startDay, col = i % 7, row = Math.floor(i / 7); return [44 + col * 60 + 30, 440 + row * 58]; };
   c.font = '600 26px Inter, sans-serif';
   for (let d = 1; d <= days; d++) { const [x, y] = cell(d); c.fillStyle = (d - 1 + startDay) % 7 === 0 ? '#a83a30' : '#2a2018'; c.fillText(String(d), x, y); }
   c.strokeStyle = 'rgba(60,50,40,0.5)'; c.lineWidth = 1.2; for (let i = 0; i <= 5; i++) { c.beginPath(); c.moveTo(44, 410 + i * 58); c.lineTo(W - 44, 410 + i * 58); c.stroke(); }
@@ -253,8 +253,8 @@ export function phone({ lines = [['MUM', '7 missed calls'], ['Unknown', "don't g
   const CW = 288, CH = 608, [cv, c] = newCanvas(CW, CH);
   const draw = (t) => {
     const gr = c.createLinearGradient(0, 0, 0, CH); if (day) { gr.addColorStop(0, '#4aa8f0'); gr.addColorStop(0.6, '#8ad0ff'); gr.addColorStop(1, '#ffd890'); } else { gr.addColorStop(0, '#0b1a33'); gr.addColorStop(1, '#14284a'); } c.fillStyle = gr; c.fillRect(0, 0, CW, CH);
-    c.fillStyle = '#c8d8f0'; c.textAlign = 'center'; c.font = '600 18px Inter, sans-serif'; c.fillText(date, CW / 2, 92);
-    c.font = '800 96px Inter, sans-serif'; c.fillStyle = '#f2f6ff'; c.fillText(time, CW / 2, 182);
+    c.fillStyle = day ? '#24467c' : '#c8d8f0'; c.textAlign = 'center'; c.font = '600 18px Inter, sans-serif'; c.fillText(date, CW / 2, 92);
+    c.font = '800 96px Inter, sans-serif'; c.fillStyle = day ? '#17336a' : '#f2f6ff'; c.fillText(time, CW / 2, 182);
     c.font = '600 14px Inter, sans-serif'; c.fillStyle = '#8fa8d0'; c.textAlign = 'left'; c.fillText('LTE', 22, 30); c.textAlign = 'right'; c.fillText('4%', CW - 22, 30);
     c.fillStyle = '#d04040'; c.fillRect(CW - 62, 20, 14, 8);
     lines.forEach(([who, txt], i) => { const y = 240 + i * 92; c.fillStyle = day ? 'rgba(255,255,255,0.8)' : 'rgba(255,255,255,0.14)'; c.beginPath(); c.roundRect(16, y, CW - 32, 80, 16); c.fill(); c.fillStyle = day ? '#2a6ac0' : (who === 'Unknown' ? '#ff8a7a' : '#9ec8ff'); c.font = '700 15px Inter, sans-serif'; c.textAlign = 'left'; c.fillText(who, 32, y + 28); c.fillStyle = day ? '#1a2a40' : '#eef3ff'; c.font = '500 19px Inter, sans-serif'; c.fillText(txt, 32, y + 56); });
@@ -262,7 +262,7 @@ export function phone({ lines = [['MUM', '7 missed calls'], ['Unknown', "don't g
     c.fillStyle = 'rgba(255,255,255,0.8)'; c.beginPath(); c.roundRect(CW / 2 - 52, CH - 20, 104, 5, 3); c.fill();
   };
   draw(0); const tex = ctex(cv);
-  const scr = new THREE.Mesh(new THREE.PlaneGeometry(PW - 0.006, PH - 0.01), new THREE.MeshStandardMaterial({ map: tex, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: day ? 0.16 : 1.5, roughness: 0.15, toneMapped: !!day })); scr.position.z = PD / 2 + 0.0004; g.add(scr);
+  const scr = new THREE.Mesh(new THREE.PlaneGeometry(PW - 0.006, PH - 0.01), new THREE.MeshStandardMaterial({ map: tex, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: day ? 0.16 : 1.5, roughness: day ? 0.75 : 0.15, toneMapped: !!day })); scr.position.z = PD / 2 + 0.0004; g.add(scr);
   add(g, cyl(0.0035, 0.0035, 0.002, 10), mat(0x050505), [0, PH / 2 - 0.007, PD / 2 + 0.0008], [Math.PI / 2, 0, 0]);
   add(g, rbox(0.03, 0.03, 0.002, 0.008), mat(0x1a1a22, { rough: 0.3 }), [-PW / 2 + 0.0, PH / 2 - 0.02, -PD / 2 - 0.0008]);
   const pl = new THREE.PointLight(0x7aa8ff, light ? 0.06 : 0, 1.6, 2); pl.position.set(0, 0, 0.12); g.add(pl);

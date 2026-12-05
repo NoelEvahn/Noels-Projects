@@ -28,7 +28,7 @@ ITEMS.push({ id: 'ice_village_hero', cat: 'ice', title: 'Icy mountain village (d
   build({ stage }) {
     tune(stage, 80, 400); stage.keyDir = [-0.55, 0.7, 0.55];
     const w = iceWorld();
-    return { obj: w.g, cam: { pos: [-14, 4.4, 36], target: [9, 6.5, -14], fov: 62, keyDist: 120 }, update: w.update };
+    return { obj: w.g, cam: { pos: [-8, 3.0, 24], target: [9, 5, -16], fov: 62, keyDist: 120 }, update: w.update };
   } });
 const villageShot = (id, title, note, cam, o = {}) => ITEMS.push({ id, cat: 'ice', title, note, stage: { ...VDAY, ...(o.stage ?? {}) }, post: o.post ?? GRADE.sunny,
   build({ stage }) { tune(stage, o.ext ?? 40, 300); stage.keyDir = o.keyDir ?? [-0.5, 0.75, 0.5]; const w = iceWorld({ mood: o.mood ?? 'normal', steamLift: o.lift ?? 0 }); return { obj: w.g, cam: { ...cam, keyDist: 80 }, update: (t, c) => w.update(t + (o.t0 ?? 0), c) }; } });
@@ -75,13 +75,13 @@ ITEMS.push({ id: 'ice_bunker_open', cat: 'ice', title: 'Bunker hatch (open)', no
 
 // ---------------------------------------------------------------- steam sea, world below, night, horror
 import { makeCreatureSwarm } from '../sets/mountains.js';
-const rimHero = (g, w, pose = 'idle', face = 'neutral', tweak = {}) => heroAt(g, 1.8, w.v.heightAt(1.8, 44) , 44, 0, pose, 0, tweak, face);
+const rimHero = (g, w, pose = 'idle', face = 'neutral', tweak = {}) => heroAt(g, 18, w.v.heightAt(18, 43), 43, 0.785, pose, 0, tweak, face);
 ITEMS.push({ id: 'ice_steam_sea', cat: 'ice', title: 'The steam sea (day)', note: 'the cliff edge, the sea of steam hiding the world, peaks poking through', stage: VDAY, post: GRADE.sunny,
   build({ stage }) { tune(stage, 60, 300); stage.keyDir = [-0.55, 0.7, 0.55]; const w = iceWorld(); rimHero(w.g, w);
-    return { obj: w.g, cam: { pos: [-1.5, 3.4, 37.5], target: [3, 0.0, 120], fov: 62, keyDist: 100 }, update: w.update }; } });
+    return { obj: w.g, cam: { pos: [12.5, 3.3, 36.5], target: [420, 60, 440], fov: 62, keyDist: 100 }, update: w.update }; } });
 ITEMS.push({ id: 'ice_world_below', cat: 'ice', title: 'The world below (steam lifted)', note: 'the beautiful world: meadows, forests, lakes, villages, rainbow', stage: { ...VDAY, fog: [0xcfe2f4, 1200, 5200] }, post: GRADE.sunny,
   build({ stage }) { tune(stage, 60, 300); stage.keyDir = [-0.5, 0.75, 0.45]; const w = iceWorld({ steamLift: 1, peaks: false, below: true }); rimHero(w.g, w, 'idle', 'smile', { head: [0.25, 0, 0] });
-    return { obj: w.g, cam: { pos: [-1.5, 3.2, 38.0], target: [4, -30, 140], fov: 66, keyDist: 100 }, update: w.update }; } });
+    return { obj: w.g, cam: { pos: [12.5, 3.3, 36.5], target: [420, -120, 440], fov: 66, keyDist: 100 }, update: w.update }; } });
 const VNIGHT = { ...NIGHT.moon, fog: [0x141b2c, 400, 3200], keyI: 1.0, hemiI: 0.4, rimI: 1.6, shadow: { size: 2048, extent: 80 }, ground: null };
 ITEMS.push({ id: 'ice_mountains_night', cat: 'ice', title: 'Snowy mountain range (night)', note: 'same range under the moon', stage: { ...NIGHT.moon, ground: null, fog: [0x141b2c, 1500, 5200], keyI: 1.1, hemiI: 0.45, shadow: { size: 2048, extent: 200 } }, post: GRADE.moon,
   build({ stage }) { tune(stage, 600, 3000); stage.keyDir = [-0.75, 0.5, 0.5]; const m = makeMountainRange({ peaks: 'range', size: 4200, res: 360, snowLine: 200, treeLine: 150 }); const g = new THREE.Group(); g.add(m.group);
@@ -89,7 +89,7 @@ ITEMS.push({ id: 'ice_mountains_night', cat: 'ice', title: 'Snowy mountain range
 const HORRORSKY = { sky: ['#12060e', '#5a1c2a', '#d4602a'], fog: [0x5a2630, 300, 3200], key: 0xff7a58, keyI: 1.0, hemiI: 0.4, hemiSky: 0x9a506a, hemiGround: 0x2a1a20, fillC: 0x6a3050, fillI: 0.3, rimC: 0xff9a70, rimI: 1.2, ground: null, env: 0.22, keyPos: [-8, 5, 10], shadow: { size: 2048, extent: 80 } };
 const HORRORGRADE = { tint: [1.14, 0.9, 0.9], saturation: 0.9, contrast: 1.12, bloom: 0.8, vignette: 0.5, grain: 0.04 };
 ITEMS.push({ id: 'ice_village_horror', cat: 'ice', title: 'Icy mountain village (horror: the sky goes dark)', note: 'everyone stands still facing the hole, red sky, limp flags', stage: HORRORSKY, post: HORRORGRADE,
-  build({ stage }) { tune(stage, 80, 400); stage.keyDir = [-0.7, 0.35, 0.6]; const w = iceWorld({ mood: 'horror' }); return { obj: w.g, cam: { pos: [-14, 4.4, 36], target: [9, 6.5, -14], fov: 62, keyDist: 120 }, update: w.update }; } });
+  build({ stage }) { tune(stage, 80, 400); stage.keyDir = [-0.7, 0.35, 0.6]; const w = iceWorld({ mood: 'horror' }); return { obj: w.g, cam: { pos: [-8, 3.0, 24], target: [9, 5, -16], fov: 62, keyDist: 120 }, update: w.update }; } });
 ITEMS.push({ id: 'ice_cliff_swarm', cat: 'ice', title: 'They climb up the cliff (horror)', note: 'dark many-legged things pour over the rim into the village', stage: HORRORSKY, post: HORRORGRADE,
   build({ stage }) { tune(stage, 80, 400); stage.keyDir = [-0.5, 0.4, 0.8]; const w = iceWorld({ mood: 'horror' }); const sw = makeCreatureSwarm({ count: 220, from: [0, -70, 66], to: [0, 1.0, 49], spread: 56, scale: 1.1 }); w.g.add(sw);
     return { obj: w.g, cam: { pos: [2, 2.6, 16], target: [0, 4.0, 52], fov: 62, keyDist: 100 }, update: (t, c) => { w.update(t, c); sw.userData.update(t); } }; } });

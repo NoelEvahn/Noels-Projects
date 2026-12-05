@@ -12,8 +12,8 @@ function box(parent, w, h, d, x, y, z) { const m = new THREE.Mesh(new THREE.BoxG
 function figure() {
   // a tall, thin, wrong figure: long tapering body that rises from below the floor line, narrow shoulders, long neck, small tilted head, very long arms, long jointed fingers
   const root = new THREE.Group(), body = new THREE.Group(); root.add(body);
-  const col = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.22, 4.4, 8), ghost); col.castShadow = true; col.position.set(0, 0.0, 0); body.add(col);   // body column (runs far below the floor)
-  box(body, 0.42, 0.8, 0.14, 0, 2.55, 0);              // chest
+  const col = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.12, 4.4, 8), ghost); col.castShadow = true; col.position.set(0, 0.0, 0); body.add(col);   // body column (runs far below the floor)
+  box(body, 0.26, 0.8, 0.14, 0, 2.55, 0);              // chest
   box(body, 0.06, 0.62, 0.06, 0, 3.15, 0);              // neck
   const head = new THREE.Group(); head.position.set(0, 3.42, 0); body.add(head);
   const sk = new THREE.Mesh(new THREE.SphereGeometry(0.15, 10, 8), ghost); sk.scale.set(0.78, 1.5, 0.9); sk.castShadow = true; sk.position.y = 0.16; head.add(sk);
@@ -59,7 +59,7 @@ export function shadowCaster(o = {}) {
       case 'stalk': { const r = st.reach, sw2 = Math.sin(t * 0.9);
         fig.head.rotation.z = 0.5 + Math.sin(t * 0.45) * 0.06 * sw; fig.head.rotation.x = 0.18; fig.body.rotation.z = -0.07 * st.side; fig.body.rotation.x = 0.03 + br;
         const a1 = A[st.side > 0 ? 1 : 0], a0 = A[st.side > 0 ? 0 : 1], sg = st.side > 0 ? -1 : 1;   // a1 reaches sideways toward the other shadow, a0 hangs
-        a1.sh.rotation.set(0.1, 0, sg * (1.1 + 0.2 * r + sw2 * 0.04)); a1.fore.rotation.set(0, 0, sg * (0.1 + 0.12 * Math.sin(t * 1.3))); a1.hand.rotation.z = sg * (0.2 + 0.15 * Math.sin(t * 2.1));
+        a1.sh.rotation.set(0.1, 0, sg * (0.85 + 0.2 * r + sw2 * 0.04)); a1.fore.rotation.set(0, 0, sg * (0.1 + 0.12 * Math.sin(t * 1.3))); a1.hand.rotation.z = sg * (0.2 + 0.15 * Math.sin(t * 2.1));
         a0.sh.rotation.set(0.04 * sw2, 0, -sg * 0.12); a0.fore.rotation.set(0.08, 0, 0); a0.hand.rotation.z = Math.sin(t * 1.7) * 0.1; break; }
       case 'crouch': { fig.body.position.y = -0.95; fig.body.rotation.x = 0.35; fig.head.rotation.x = 0.35 + Math.sin(t * 0.8) * 0.05; A.forEach((a) => { a.sh.rotation.set(-0.9, 0, a.s * 0.2); a.fore.rotation.set(-0.5, 0, 0); }); break; }
       case 'peer': { fig.body.position.y = -1.3 + 0.55 * Math.min(1, st.reach + 0.3) + Math.sin(t * 0.6) * 0.03; fig.head.rotation.z = Math.sin(t * 0.5 + st.look) * 0.35; fig.head.rotation.y = Math.sin(t * 0.4) * 0.5; A.forEach((a) => hang(a, -0.3, 0.9)); break; }
